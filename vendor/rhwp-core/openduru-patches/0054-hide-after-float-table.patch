@@ -1,0 +1,58 @@
+diff --git a/src/renderer/page_number.rs b/src/renderer/page_number.rs
+index 589fd7f..e1a77fd 100644
+--- a/src/renderer/page_number.rs
++++ b/src/renderer/page_number.rs
+@@ -227,7 +227,18 @@ impl PageControlEvents {
+                         | Control::Table(_)
+                 ) {
+                     let items = by_paragraph.get(&pi).map(Vec::as_slice).unwrap_or(&[]);
+-                    let page = control_page_with_storage(para, ci, items, storage)?;
++                    // 표와 같은 쪽에 붙인 빈 문단은 본문 항목 대신 옆 문단 목록에 있다.
++                    let page = if items.is_empty() && matches!(control, Control::PageHide(_)) {
++                        pages.iter().position(|page| {
++                            page.column_contents.iter().any(|col| {
++                                col.wrap_around_paras.iter().any(|wrap| {
++                                    !wrap.has_text && wrap.para_index == pi
++                                })
++                            })
++                        })
++                    } else {
++                        control_page_with_storage(para, ci, items, storage)?
++                    };
+                     if let Control::PageNumberPos(position) = control {
+                         // 배치되지 않은 문단의 쪽 번호 위치는 종전처럼 구역 첫 쪽부터 건다.
+                         storage.push(
+diff --git a/src/renderer/typeset/section/tail.rs b/src/renderer/typeset/section/tail.rs
+index 54b4faf..41fe69b 100644
+--- a/src/renderer/typeset/section/tail.rs
++++ b/src/renderer/typeset/section/tail.rs
+@@ -592,11 +592,28 @@ impl TypesetEngine {
+         // (조례 [별표] 서식: 표 끝 쪽으로 밀리던 후행 빈 문단 — pi 9쪽 이탈)
+         if let Some(anchor_pi) = st.behind_float_table_para {
+             if !has_table {
++                // 글 뒤·앞 표는 본문 줄을 밀지 않는다. 감추기 부호만 든 줄도
++                // 저장 위치가 표 기준 문단의 바로 다음 줄이면 첫 조각과 같은 쪽이다.
++                let hide_on_anchor_page = anchor_pi.checked_add(1) == Some(para_idx)
++                    && para.column_type == ColumnBreakType::None
++                    && matches!(para.controls.as_slice(), [Control::PageHide(_)])
++                    && !para.stored_text_partition_is_dirty()
++                    && !para.cell_format_vpos_dirty
++                    && matches!(
++                        (paragraphs[anchor_pi].line_segs.as_slice(), para.line_segs.as_slice()),
++                        ([anchor], [line])
++                            if !is_synthetic_line_seg(anchor)
++                                && !is_synthetic_line_seg(line)
++                                && line.vertical_pos > anchor.vertical_pos
++                                && anchor.vertical_pos.checked_add(anchor.line_height)
++                                    .and_then(|end| end.checked_add(anchor.line_spacing))
++                                    == Some(line.vertical_pos)
++                    );
+                 let is_empty_para = para
+                     .text
+                     .chars()
+                     .all(|ch| ch.is_whitespace() || ch == '\r' || ch == '\n')
+-                    && para.controls.is_empty();
++                    && (para.controls.is_empty() || hide_on_anchor_page);
+                 if is_empty_para {
+                     // 표 fragment 가 지연 flush 라 지금은 anchor 단을 특정할 수
+                     // 없다 — 보류 목록에 넣고 페이지 확정 후 일괄 부착.

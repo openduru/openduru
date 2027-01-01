@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="pick" android:enabled="true" android:icon="@drawable/ic_go_pick" android:shortcutShortLabel="@string/go_pick">
+        <intent android:action="com.openduru.app.PICK" android:targetPackage="com.openduru.app" android:targetClass="com.openduru.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="new" android:enabled="true" android:icon="@drawable/ic_go_new" android:shortcutShortLabel="@string/go_new">
+        <intent android:action="com.openduru.app.NEW" android:targetPackage="com.openduru.app" android:targetClass="com.openduru.app.MainActivity" />
+    </shortcut>
+</shortcuts>

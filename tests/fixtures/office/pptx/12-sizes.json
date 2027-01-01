@@ -1,0 +1,145 @@
+{
+    "file":  "12-sizes.pptx",
+    "officeVersion":  "16.0",
+    "officeBuild":  "17932",
+    "unit":  "pt",
+    "slideWidth":  720,
+    "slideHeight":  540,
+    "slideCount":  1,
+    "slides":  [
+                   {
+                       "index":  1,
+                       "png":  "12-sizes.slide1.png",
+                       "exportWidthPx":  1920,
+                       "exportHeightPx":  1440,
+                       "shapes":  [
+                                      {
+                                          "name":  "외곽테두리",
+                                          "id":  2,
+                                          "type":  1,
+                                          "left":  18,
+                                          "top":  18,
+                                          "width":  684,
+                                          "height":  504,
+                                          "rotation":  0,
+                                          "zOrderPosition":  1,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false
+                                      },
+                                      {
+                                          "name":  "중앙안내",
+                                          "id":  3,
+                                          "type":  1,
+                                          "left":  140,
+                                          "top":  170,
+                                          "width":  440,
+                                          "height":  200,
+                                          "rotation":  0,
+                                          "zOrderPosition":  2,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "4:3 표준 슬라이드 크기 시험\r720 × 540 pt (10 × 7.5 in)",
+                                                           "autoSize":  0,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "4:3 표준 슬라이드 크기 시험",
+                                                                             "boundLeft":  218.88,
+                                                                             "boundTop":  243.6,
+                                                                             "boundWidth":  290,
+                                                                             "boundHeight":  26.4,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  22,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  2,
+                                                                             "text":  "720 × 540 pt (10 × 7.5 in)",
+                                                                             "boundLeft":  221.68,
+                                                                             "boundTop":  270,
+                                                                             "boundWidth":  276.63,
+                                                                             "boundHeight":  26.4,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  22,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "좌상표식",
+                                          "id":  4,
+                                          "type":  17,
+                                          "left":  28,
+                                          "top":  24,
+                                          "width":  140,
+                                          "height":  21.81,
+                                          "rotation":  0,
+                                          "zOrderPosition":  3,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "좌상 (18, 18)",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "좌상 (18, 18)",
+                                                                             "boundLeft":  35.2,
+                                                                             "boundTop":  27.6,
+                                                                             "boundWidth":  72.13,
+                                                                             "boundHeight":  14.4,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  12,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "우하표식",
+                                          "id":  5,
+                                          "type":  17,
+                                          "left":  565,
+                                          "top":  488,
+                                          "width":  130,
+                                          "height":  21.81,
+                                          "rotation":  0,
+                                          "zOrderPosition":  4,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "우하 (702, 522)",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "우하 (702, 522)",
+                                                                             "boundLeft":  572.2,
+                                                                             "boundTop":  491.6,
+                                                                             "boundWidth":  86.13,
+                                                                             "boundHeight":  14.4,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  12,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      }
+                                  ]
+                   }
+               ]
+}

@@ -1,0 +1,79 @@
+/* PDF 도구·용량 줄이기 창 (.odc-* 틀 위에 얹는다) */
+.odt-dialog { width: min(640px, 96vw); }
+.odt-dialog.wide { width: min(900px, 96vw); }
+.odt-src { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 14px; }
+.odt-grid { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.odt-grid input:not([type=checkbox]), .odt-grid select { height: 34px; padding: 0 8px; border: 1px solid var(--btn-border); border-radius: 8px; }
+.odt-grid input[type=number] { width: 90px; }
+.odt-grid .odt-range { width: 220px; }
+.odt-sub { color: var(--muted); font-size: 12px; }
+.odt-hint { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.odt-files { min-height: 160px; }
+.odt-files li { grid-template-columns: 28px minmax(140px, 1fr) 90px auto !important; }
+.odt-no { color: var(--muted); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.odt-row-btns { display: inline-flex; gap: 2px; }
+.odt-row-btns button { width: 28px; height: 28px; padding: 0; border-color: transparent; font-weight: 400; }
+/* 그림을 고르는 칸: 이름 줄 대신 작은 그림을 차례대로 늘어놓는다 */
+.odt-pics { min-height: 200px; max-height: 46vh; }
+.odt-pics ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; padding: 10px; }
+.odt-pics ul:empty { display: none; }
+.odt-pics li { position: relative; display: flex !important; flex-direction: column; align-items: stretch; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.odt-pics li.sel { border-color: var(--accent); }
+.odt-th { display: grid; place-items: center; height: 128px; border-radius: 6px; background: var(--surface-2); overflow: hidden; color: var(--muted); }
+.odt-th img { max-width: 100%; max-height: 128px; box-shadow: 0 1px 4px rgba(27, 38, 33, .18); }
+.odt-pics li b { position: absolute; left: 10px; top: 10px; min-width: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 6px; background: rgba(27, 38, 33, .72); color: #fff; font-size: 12px; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+.odt-pics .odt-row-btns { justify-content: space-between; }
+.odt-levels { max-height: 34vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.odt-levels table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.odt-levels th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface); }
+.odt-levels td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; cursor: pointer; }
+.odt-levels tr.sel td { background: var(--sel); color: var(--on-sel); }
+.odt-levels tr.bad td { cursor: default; color: var(--muted); }
+.odt-levels td.nm { white-space: nowrap; font-weight: 600; }
+.odt-levels td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.odt-pct { color: var(--muted); font-size: 12px; }
+.odt-ok { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 999px; background: #dcfce7; color: #15803d; }
+:root[data-theme="dark"] .odt-ok { background: #14532d; color: #4ade80; }
+.odt-err { color: var(--danger); }
+.odt-lost { color: inherit; line-height: 1.5; }
+.odt-preview { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.odt-preview[hidden] { display: none; }
+.odt-pv-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.odt-pv { display: flex; gap: 12px; flex-wrap: wrap; }
+.odt-pv figure { margin: 0; text-align: center; }
+.odt-pv img { width: 220px; height: auto; image-rendering: pixelated; border: 1px solid var(--line); background: #fff; display: block; }
+.odt-pv figcaption { font-size: 12px; color: var(--muted); margin-top: 2px; }
+/* 내용이 길면 제목과 닫기 단추는 두고 가운데만 굴린다 */
+.odt-info { overflow: auto; min-height: 0; flex: 1 1 auto; overscroll-behavior: contain; }
+.odt-info .odt-hint { margin-top: 10px; }
+.odt-info dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; font-size: 14px; }
+.odt-info dt { color: var(--muted); }
+.odt-info dd { margin: 0; word-break: break-all; }
+
+/* 실험 기능 안내 */
+.odt-exp { background: color-mix(in srgb, var(--accent, #2563eb) 8%, transparent); border-left: 3px solid var(--accent, #2563eb); padding: 8px 10px; margin: 0 0 10px; font-size: 13px; line-height: 1.55; }
+.odt-exp b { display: inline-block; font-size: 12px; padding: 1px 6px; margin-right: 4px; border-radius: 999px; background: var(--accent); color: var(--on-accent); }
+.odt-bad { color: var(--danger); }
+.odt-one { min-height: 150px; max-height: none; }
+.odt-one li { grid-template-columns: minmax(140px, 2fr) minmax(80px, 2fr) auto !important; }
+.odt-one .odt-row-btns button { width: auto; padding: 0 8px; }
+.odt-grid .odt-unit { width: 70px; }
+.odt-imgopts { display: flex; gap: 10px 20px; flex-wrap: wrap; }
+.odt-fonts { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; }
+.odt-fonts th { text-align: left; color: var(--muted); font-weight: 600; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+.odt-fonts td { padding: 5px 8px; border-bottom: 1px solid var(--line); }
+.odt-info .trouble { margin: 8px 0; padding: 10px 12px; max-height: 46vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font: 12px/1.6 var(--mono), monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.odt-info a { color: var(--accent); }
+.odt-dialog > footer { justify-content: flex-end; }
+.odt-one:has(li) { min-height: 0; }
+
+/* 'PDF를 한글·워드로 변환'의 두 방식 */
+.odt-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 8px; }
+.odt-ways label { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center; padding: 10px 12px; border: 1px solid var(--line, #d0d5dd); border-radius: 8px; cursor: pointer; }
+.odt-ways label:has(:checked) { border-color: var(--accent, #2563eb); background: color-mix(in srgb, var(--accent, #2563eb) 8%, transparent); }
+@media (max-width: 520px) { .odt-ways { grid-template-columns: 1fr; } }
+
+/* 도구 창 단추의 그림: 글 앞에 나란히 */
+.odc-listbar button:has(> .ic), .odc-dialog > footer button:has(> .ic), .odc-opts button:has(> .ic), .odt-row-btns button:has(> .ic) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.odc-listbar button .ic, .odc-opts button .ic, .odt-row-btns .ic, .odc-dialog > footer button:not(.primary) .ic { color: var(--ic-line); flex: none; }
+.odc-dialog button[hidden] { display: none; }

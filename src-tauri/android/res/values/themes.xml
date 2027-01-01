@@ -1,0 +1,9 @@
+<resources>
+    <!-- 바탕은 위아래 막대와 같은 색이다(style.css의 bar). 상태 표시줄 뒤에도 이 색이 보인다 -->
+    <style name="Theme.openduru" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/duru_bar</item>
+        <item name="android:windowSplashScreenBackground">@color/duru_pine</item>
+    </style>
+    <color name="duru_pine">#17483B</color>
+    <color name="duru_bar">#ffffff</color>
+</resources>

@@ -1,0 +1,63 @@
+/* PDF 쪽 위에 얹는 층: 표시, 고를 수 있는 글, 양식 칸, 고른 표시 */
+.page > canvas.pdf-mk { position: absolute; inset: 0; pointer-events: none; }
+.page > canvas.pdf-mk.hl { mix-blend-mode: multiply; }
+.pdf-text { position: absolute; inset: 0; line-height: 1; user-select: text; -webkit-user-select: text; cursor: default; z-index: 1; }
+.pdf-text span { position: absolute; left: 0; top: 0; color: transparent; white-space: pre; transform-origin: 0 0; cursor: text; font-family: sans-serif; }
+.pdf-text br { user-select: none; }
+.pdf-text ::selection { background: rgba(37, 99, 235, .28); color: transparent; }
+.pdf-form { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.pdf-form > * { position: absolute; box-sizing: border-box; margin: 0; padding: 0 2px; pointer-events: auto; border: 1px solid transparent; border-radius: 1px; background: rgba(31, 122, 92, .12); color: #000; font-family: "Pretendard Variable", sans-serif; resize: none; }
+.pdf-form > textarea { padding: 2px; line-height: 1.2; }
+.pdf-form > input[type=checkbox], .pdf-form > input[type=radio] { accent-color: #1f6a52; background: none; }
+.pdf-form > :focus-visible, .pdf-form > :focus { outline: 2px solid #1f6a52; background: #fff; }
+.pdf-form > .need { border-color: #dc2626; }
+.pdf-form > :disabled { opacity: 1; background: none; }
+.pdf-sel { position: absolute; z-index: 4; box-sizing: border-box; border: 1.5px dashed #1f6a52; cursor: move; touch-action: none; }
+.pdf-sel:focus { outline: none; border-style: solid; }
+.pdf-sel i { position: absolute; right: -7px; bottom: -7px; width: 13px; height: 13px; border-radius: 50%; background: #fff; border: 2px solid #1f6a52; box-sizing: border-box; cursor: nwse-resize; }
+.pdf-sel i::after { content: ""; position: absolute; inset: -9px; }
+.pdf-live { position: absolute; inset: 0; z-index: 5; pointer-events: none; width: 100%; height: 100%; }
+.pdf-area { position: absolute; z-index: 5; pointer-events: none; background: rgba(253, 224, 71, .4); outline: 1px solid #ca8a04; }
+.pdf-type { position: absolute; z-index: 6; box-sizing: content-box; margin: 0; padding: 0; border: 0; outline: 1.5px dashed #1f6a52; outline-offset: 3px; background: rgba(255, 255, 255, .8); overflow: hidden; white-space: pre; resize: none; font-family: "Pretendard Variable", sans-serif; line-height: 1.35; transform-origin: 0 0; field-sizing: content; min-width: 2em; }
+.pdf-memo { position: absolute; z-index: 7; width: 230px; background: #fffbe6; color: #1f2937; border: 1px solid #d6b656; border-radius: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); padding: 8px; font-size: 13px; }
+.pdf-memo textarea { width: 100%; height: 84px; box-sizing: border-box; border: 0; background: none; color: inherit; font: inherit; resize: vertical; outline: none; }
+.pdf-memo div { display: flex; justify-content: flex-end; gap: 6px; }
+.pdf-memo button { min-height: 28px; }
+body[data-pdf-tool] #pages .page { touch-action: none; }
+body[data-pdf-tool] #pages .pdf-form > * { pointer-events: none; }
+body[data-pdf-tool]:not([data-pdf-tool=hl]):not([data-pdf-tool=ul]):not([data-pdf-tool=st]):not([data-pdf-tool=rd]) #pages .pdf-text, body[data-pdf-tool]:not([data-pdf-tool=hl]):not([data-pdf-tool=ul]):not([data-pdf-tool=st]):not([data-pdf-tool=rd]) #pages .pdf-text span { pointer-events: none; user-select: none; }
+body:is([data-pdf-tool=note], [data-pdf-tool=text], [data-pdf-tool=check], [data-pdf-tool=cross], [data-pdf-tool=circle], [data-pdf-tool=img]) #pages .page { cursor: copy; }
+body[data-pdf-tool=ink] #pages .page, body:is([data-pdf-tool=hl], [data-pdf-tool=ul], [data-pdf-tool=st]) #pages .page { cursor: crosshair; }
+body[data-pdf-tool=erase] #pages .page { cursor: cell; }
+.pdf-picking .pdf-text, .pdf-picking .pdf-form { display: none; }
+.sign-pad { display: block; width: 100%; height: 190px; border: 1px solid var(--line); border-radius: 6px; background: #fff; touch-action: none; cursor: crosshair; }
+.sign-ways { display: flex; gap: 14px; margin: 8px 0; }
+.sign-saved { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.sign-saved span { position: relative; }
+.sign-saved button.pic { width: 120px; height: 62px; padding: 4px; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
+.sign-saved button.pic img { width: 100%; height: 100%; object-fit: contain; }
+.sign-saved button.no { position: absolute; right: -7px; top: -7px; width: 24px; height: 24px; min-height: 0; padding: 0; border-radius: 50%; }
+.pdf-dlg-grid { display: grid; grid-template-columns: max-content 1fr; gap: 10px 14px; align-items: center; margin: 10px 0; }
+.pdf-dlg-grid input[type=text] { width: 100%; box-sizing: border-box; }
+.pdf-dlg-grid .nb { width: 108px; height: 32px; }
+.pdf-prev { display: grid; place-items: center; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px; min-height: 240px; }
+.pdf-prev canvas { max-width: 100%; max-height: 260px; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
+@media print {
+  .pdf-sel, .pdf-memo, .pdf-type, .page mark.hit { display: none !important; }
+  .pdf-form > *, .pdf-form > .need { background: none; border-color: transparent; }
+}
+.mk-color i { display: block; width: 20px; height: 20px; border-radius: 4px; background: var(--c, #ffe066); border: 1px solid #65726c; }
+.mk-color:disabled i { opacity: .35; }
+/* PDF에서는 찾기만 된다 */
+body.pdf-doc #findpanel :is(#find-r, #replace-one, #replace-all, #find-fmt, #rep-fmt), body.pdf-doc #findpanel label:has(#find-josa) { display: none; }
+.pdf-form, .pdf-type, .pdf-memo { color-scheme: light; }
+.pdf-dlg-grid input[type=text], .odt-dialog input.name { height: 32px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+.pdf-dlg-grid input[type=range] { accent-color: #1f6a52; vertical-align: middle; }
+.pdf-block { position: absolute; z-index: 4; pointer-events: none; transform-origin: 0 0; outline: 1.5px solid #1f6a52; outline-offset: 2px; background: rgba(31, 122, 92, .08); }
+.pdf-block.moving { outline-style: dashed; background: rgba(31, 122, 92, .18); }
+.pdf-retext { position: absolute; z-index: 6; transform-origin: 0 0; }
+.pdf-retext textarea { display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 0; border: 0; outline: 1.5px dashed #1f6a52; outline-offset: 3px; background: #fff; color: #111827; overflow: hidden; resize: none; }
+body[data-pdf-tool=edit] #pages .page { cursor: text; }
+body[data-pdf-tool=rd] #pages .page { cursor: crosshair; }
+.rd-find { display: flex; gap: 8px; margin: 10px 0; }
+.rd-find input { flex: 1; min-width: 0; min-height: 34px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font: inherit; }

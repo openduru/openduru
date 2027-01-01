@@ -1,0 +1,562 @@
+{
+    "file":  "02-wrap.pptx",
+    "officeVersion":  "16.0",
+    "officeBuild":  "17932",
+    "unit":  "pt",
+    "slideWidth":  960,
+    "slideHeight":  540,
+    "slideCount":  1,
+    "slides":  [
+                   {
+                       "index":  1,
+                       "png":  "02-wrap.slide1.png",
+                       "exportWidthPx":  1920,
+                       "exportHeightPx":  1080,
+                       "shapes":  [
+                                      {
+                                          "name":  "제목",
+                                          "id":  2,
+                                          "type":  17,
+                                          "left":  48,
+                                          "top":  24,
+                                          "width":  864,
+                                          "height":  36.35,
+                                          "rotation":  0,
+                                          "zOrderPosition":  1,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "줄 바꿈 및 줄 간격 세 가지 시험 (가상 문장)",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "줄 바꿈 및 줄 간격 세 가지 시험 (가상 문장)",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  27.6,
+                                                                             "boundWidth":  477.76,
+                                                                             "boundHeight":  28.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  24,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "라벨_1",
+                                          "id":  3,
+                                          "type":  17,
+                                          "left":  48,
+                                          "top":  82,
+                                          "width":  264,
+                                          "height":  24.23,
+                                          "rotation":  0,
+                                          "zOrderPosition":  2,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "줄 간격 1.0배",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "줄 간격 1.0배",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  85.6,
+                                                                             "boundWidth":  85.63,
+                                                                             "boundHeight":  16.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "줄간격_1",
+                                          "id":  4,
+                                          "type":  17,
+                                          "left":  48,
+                                          "top":  114,
+                                          "width":  264,
+                                          "height":  159.95,
+                                          "rotation":  0,
+                                          "zOrderPosition":  3,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "동해물과 가상 산맥 사이로 흐르는 작은 하천의 유량은 2026년 1월 15일 기준 123.45 L/s였으며, Test-A20 모듈과 Sample_09 장치에서 측정한 평균 수온은 14.8℃로 기록되었습니다. 긴 한글 문단과 영어 및 숫자 문자열이 섞였을 때 정품 파워포인트가 어느 단어에서 줄을 바꾸는지 비교하기 위한 지어낸 글입니다.",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "동해물과 가상 산맥 사이로 흐르는 작은 ",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  117.6,
+                                                                             "boundWidth":  253.25,
+                                                                             "boundHeight":  16.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  2,
+                                                                             "text":  "하천의 유량은 2026년 1월 15일 기준 ",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  134.4,
+                                                                             "boundWidth":  237.5,
+                                                                             "boundHeight":  16.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  3,
+                                                                             "text":  "123.45 L/s였으며, Test-A20 모듈과 ",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  151.2,
+                                                                             "boundWidth":  220.98,
+                                                                             "boundHeight":  16.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  4,
+                                                                             "text":  "Sample_09 장치에서 측정한 평균 수온",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  168,
+                                                                             "boundWidth":  241.63,
+                                                                             "boundHeight":  16.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  5,
+                                                                             "text":  "은 14.8℃로 기록되었습니다. 긴 한글 문",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  184.8,
+                                                                             "boundWidth":  249.13,
+                                                                             "boundHeight":  16.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  6,
+                                                                             "text":  "단과 영어 및 숫자 문자열이 섞였을 때 ",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  201.6,
+                                                                             "boundWidth":  244.13,
+                                                                             "boundHeight":  16.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  7,
+                                                                             "text":  "정품 파워포인트가 어느 단어에서 줄을 ",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  218.4,
+                                                                             "boundWidth":  248.38,
+                                                                             "boundHeight":  16.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  8,
+                                                                             "text":  "바꾸는지 비교하기 위한 지어낸 글입니",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  235.2,
+                                                                             "boundWidth":  243.5,
+                                                                             "boundHeight":  16.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  9,
+                                                                             "text":  "다.",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  252,
+                                                                             "boundWidth":  17.13,
+                                                                             "boundHeight":  16.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "라벨_1.3",
+                                          "id":  5,
+                                          "type":  17,
+                                          "left":  348,
+                                          "top":  82,
+                                          "width":  264,
+                                          "height":  24.23,
+                                          "rotation":  0,
+                                          "zOrderPosition":  4,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "줄 간격 1.3배",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "줄 간격 1.3배",
+                                                                             "boundLeft":  355.2,
+                                                                             "boundTop":  85.6,
+                                                                             "boundWidth":  85.63,
+                                                                             "boundHeight":  16.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "줄간격_1.3",
+                                          "id":  6,
+                                          "type":  17,
+                                          "left":  348,
+                                          "top":  114,
+                                          "width":  264,
+                                          "height":  203.32,
+                                          "rotation":  0,
+                                          "zOrderPosition":  5,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "동해물과 가상 산맥 사이로 흐르는 작은 하천의 유량은 2026년 1월 15일 기준 123.45 L/s였으며, Test-A20 모듈과 Sample_09 장치에서 측정한 평균 수온은 14.8℃로 기록되었습니다. 긴 한글 문단과 영어 및 숫자 문자열이 섞였을 때 정품 파워포인트가 어느 단어에서 줄을 바꾸는지 비교하기 위한 지어낸 글입니다.",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "동해물과 가상 산맥 사이로 흐르는 작은 ",
+                                                                             "boundLeft":  355.2,
+                                                                             "boundTop":  117.6,
+                                                                             "boundWidth":  253.25,
+                                                                             "boundHeight":  21.84,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  2,
+                                                                             "text":  "하천의 유량은 2026년 1월 15일 기준 ",
+                                                                             "boundLeft":  355.2,
+                                                                             "boundTop":  139.44,
+                                                                             "boundWidth":  237.5,
+                                                                             "boundHeight":  21.84,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  3,
+                                                                             "text":  "123.45 L/s였으며, Test-A20 모듈과 ",
+                                                                             "boundLeft":  355.2,
+                                                                             "boundTop":  161.28,
+                                                                             "boundWidth":  220.98,
+                                                                             "boundHeight":  21.84,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  4,
+                                                                             "text":  "Sample_09 장치에서 측정한 평균 수온",
+                                                                             "boundLeft":  355.2,
+                                                                             "boundTop":  183.12,
+                                                                             "boundWidth":  241.63,
+                                                                             "boundHeight":  21.84,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  5,
+                                                                             "text":  "은 14.8℃로 기록되었습니다. 긴 한글 문",
+                                                                             "boundLeft":  355.2,
+                                                                             "boundTop":  204.96,
+                                                                             "boundWidth":  249.13,
+                                                                             "boundHeight":  21.84,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  6,
+                                                                             "text":  "단과 영어 및 숫자 문자열이 섞였을 때 ",
+                                                                             "boundLeft":  355.2,
+                                                                             "boundTop":  226.8,
+                                                                             "boundWidth":  244.13,
+                                                                             "boundHeight":  21.84,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  7,
+                                                                             "text":  "정품 파워포인트가 어느 단어에서 줄을 ",
+                                                                             "boundLeft":  355.2,
+                                                                             "boundTop":  248.64,
+                                                                             "boundWidth":  248.38,
+                                                                             "boundHeight":  21.84,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  8,
+                                                                             "text":  "바꾸는지 비교하기 위한 지어낸 글입니",
+                                                                             "boundLeft":  355.2,
+                                                                             "boundTop":  270.48,
+                                                                             "boundWidth":  243.5,
+                                                                             "boundHeight":  21.84,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  9,
+                                                                             "text":  "다.",
+                                                                             "boundLeft":  355.2,
+                                                                             "boundTop":  292.32,
+                                                                             "boundWidth":  17.13,
+                                                                             "boundHeight":  19.44,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "라벨_1.8",
+                                          "id":  7,
+                                          "type":  17,
+                                          "left":  648,
+                                          "top":  82,
+                                          "width":  264,
+                                          "height":  24.23,
+                                          "rotation":  0,
+                                          "zOrderPosition":  6,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "줄 간격 1.8배",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "줄 간격 1.8배",
+                                                                             "boundLeft":  655.2,
+                                                                             "boundTop":  85.6,
+                                                                             "boundWidth":  85.63,
+                                                                             "boundHeight":  16.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "줄간격_1.8",
+                                          "id":  8,
+                                          "type":  17,
+                                          "left":  648,
+                                          "top":  114,
+                                          "width":  264,
+                                          "height":  277.54,
+                                          "rotation":  0,
+                                          "zOrderPosition":  7,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "동해물과 가상 산맥 사이로 흐르는 작은 하천의 유량은 2026년 1월 15일 기준 123.45 L/s였으며, Test-A20 모듈과 Sample_09 장치에서 측정한 평균 수온은 14.8℃로 기록되었습니다. 긴 한글 문단과 영어 및 숫자 문자열이 섞였을 때 정품 파워포인트가 어느 단어에서 줄을 바꾸는지 비교하기 위한 지어낸 글입니다.",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "동해물과 가상 산맥 사이로 흐르는 작은 ",
+                                                                             "boundLeft":  655.2,
+                                                                             "boundTop":  117.6,
+                                                                             "boundWidth":  253.25,
+                                                                             "boundHeight":  30.24,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  2,
+                                                                             "text":  "하천의 유량은 2026년 1월 15일 기준 ",
+                                                                             "boundLeft":  655.2,
+                                                                             "boundTop":  147.84,
+                                                                             "boundWidth":  237.5,
+                                                                             "boundHeight":  30.24,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  3,
+                                                                             "text":  "123.45 L/s였으며, Test-A20 모듈과 ",
+                                                                             "boundLeft":  655.2,
+                                                                             "boundTop":  178.08,
+                                                                             "boundWidth":  220.98,
+                                                                             "boundHeight":  30.24,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  4,
+                                                                             "text":  "Sample_09 장치에서 측정한 평균 수온",
+                                                                             "boundLeft":  655.2,
+                                                                             "boundTop":  208.32,
+                                                                             "boundWidth":  241.63,
+                                                                             "boundHeight":  30.24,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  5,
+                                                                             "text":  "은 14.8℃로 기록되었습니다. 긴 한글 문",
+                                                                             "boundLeft":  655.2,
+                                                                             "boundTop":  238.56,
+                                                                             "boundWidth":  249.13,
+                                                                             "boundHeight":  30.24,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  6,
+                                                                             "text":  "단과 영어 및 숫자 문자열이 섞였을 때 ",
+                                                                             "boundLeft":  655.2,
+                                                                             "boundTop":  268.8,
+                                                                             "boundWidth":  244.13,
+                                                                             "boundHeight":  30.24,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  7,
+                                                                             "text":  "정품 파워포인트가 어느 단어에서 줄을 ",
+                                                                             "boundLeft":  655.2,
+                                                                             "boundTop":  299.04,
+                                                                             "boundWidth":  248.38,
+                                                                             "boundHeight":  30.24,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  8,
+                                                                             "text":  "바꾸는지 비교하기 위한 지어낸 글입니",
+                                                                             "boundLeft":  655.2,
+                                                                             "boundTop":  329.28,
+                                                                             "boundWidth":  243.5,
+                                                                             "boundHeight":  30.24,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  9,
+                                                                             "text":  "다.",
+                                                                             "boundLeft":  655.2,
+                                                                             "boundTop":  359.52,
+                                                                             "boundWidth":  17.13,
+                                                                             "boundHeight":  25.74,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      }
+                                  ]
+                   }
+               ]
+}

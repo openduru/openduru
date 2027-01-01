@@ -1,0 +1,21 @@
+node_modules/
+dist/
+dist-web/
+target/
+src-tauri/gen/
+*.log
+.DS_Store
+tests/fixtures/real/*
+!tests/fixtures/real/README.md
+dist-android/
+.cargo/
+
+# 스위프트 시험 빌드(swift test --package-path tools/ios/test)
+tools/ios/test/.build/
+tools/ios/test/.swiftpm/
+
+# 영상 재생기(100MB). 받는 법: node tools/mpv/get.mjs
+src-tauri/mpv/libmpv-2.dll
+
+# ODT 도우미(npm run tauri가 만든다)
+src-tauri/odt/

@@ -1,0 +1,19 @@
+/* 틀린 말의 물결 줄: 쪽 위에만 얹는다 */
+.page > .od-spell { position: absolute; pointer-events: none; z-index: 1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='4' viewBox='0 0 6 4'%3E%3Cpath d='M0 3Q1.5 0 3 2T6 3' transform='translate(0 -.2)' fill='none' stroke='%23dc2626' stroke-width='1.1'/%3E%3C/svg%3E") left bottom / 6px 4px repeat-x; margin-top: 2px; }
+@media print { .page > .od-spell { display: none !important; } }
+.od-spell-panel { position: fixed; right: 28px; bottom: 44px; z-index: 60; width: min(520px, 94vw); display: grid; grid-template-columns: minmax(0, 1fr) auto; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-float); font-size: 14px; }
+.od-spell-panel.up { bottom: auto; top: 190px; }
+.od-spell-panel header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--line); cursor: move; touch-action: none; }
+.od-spell-panel h2 { margin: 0; font-size: 15px; } .od-spell-panel header button { width: 30px; height: 30px; padding: 0; border-color: transparent; background: none; }
+.sp-main { padding: 12px 14px 14px; min-width: 0; min-height: 178px; } .sp-main p { margin: 0; }
+.sp-state { color: var(--muted); font-size: 13px; }
+.sp-line { margin: 8px 0 10px !important; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; } .sp-line mark { background: none; color: var(--danger); font-weight: 700; text-decoration: underline wavy 1px; text-underline-offset: 4px; white-space: pre-wrap; }
+.sp-hit label { display: grid; gap: 4px; font-size: 13px; } .sp-hit input { width: 100%; height: 34px; font-size: 15px; box-sizing: border-box; }
+.sp-alts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; } .sp-alts button { height: 28px; padding: 0 10px; font-size: 13px; } .sp-alts [aria-selected=true] { border-color: var(--accent); color: var(--accent); }
+.sp-why { margin-top: 10px !important; font-size: 13px; line-height: 1.5; }
+.sp-side { display: flex; flex-direction: column; gap: 6px; padding: 12px 12px 14px 0; } .sp-side button { height: 32px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
+.sp-official { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-top: 1px solid var(--line); font-size: 13px; }
+@media (max-width: 520px) { .od-spell-panel { right: 3vw; grid-template-columns: 1fr; } .sp-side { flex-flow: row wrap; padding: 0 14px 14px; } }
+.od-spell-get { position: fixed; right: 28px; bottom: 44px; z-index: 70; width: min(320px, 90vw); padding: 14px 16px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-float); font-size: 14px; }
+.od-spell-get p { margin: 0 0 8px; } .od-spell-get progress { width: 100%; accent-color: var(--accent); } .od-spell-get div { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; color: var(--muted); font-size: 13px; } .od-spell-get button { height: 30px; font-size: 13px; }
+.sp-hit input { padding: 0 10px; border: 1px solid var(--btn-border); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; font-size: 15px; }

@@ -1,0 +1,74 @@
+/* 압축 파일 탭: 탐색기처럼 한 화면 가득 파일 목록 */
+#archive-page { position: absolute; inset: 0; z-index: 3; background: var(--surface); color: var(--text); }
+#archive-page[hidden], [data-app][hidden] { display: none !important; }
+.oar { display: flex; flex-direction: column; height: 100%; }
+.oar-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.oar-bar .oar-up { flex: none; width: 32px; height: 32px; }
+.oar-path { flex: 1; min-width: 0; display: flex; align-items: center; height: 32px; padding: 0 4px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.oar-path button { display: inline-flex; align-items: center; gap: 6px; min-width: 24px; height: 26px; padding: 0 7px; border: 0; border-radius: 6px; font-size: 13px; font-weight: 400; }
+.oar-path button:last-of-type { font-weight: 600; } .oar-path button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oar-path button:focus-visible { outline-offset: -2px; }
+.oar-path .ic, .oar-side .ic, .oar-art .ic { flex: none; color: var(--ic-line); }
+.oar-path i { color: var(--faint); font-style: normal; }
+.oar-find { position: relative; flex: 0 1 260px; min-width: 120px; } .oar-find .ic { position: absolute; left: 9px; top: 8px; color: var(--faint); --ic-point: currentColor; }
+.oar-find input { width: 100%; height: 32px; padding: 0 10px 0 31px; border: 1px solid var(--btn-border); border-radius: 8px; font-size: 13px; }
+.oar-warn { margin: 0; padding: 8px 14px; border-left: 4px solid var(--warning); background: var(--warn-bg); color: var(--warn-fg); font-size: 13px; }
+.oar-warn[hidden], .oar-side[hidden], .oar-work[hidden], .oar-work [hidden] { display: none; }
+.oar-body { flex: 1; min-height: 0; display: flex; }
+.oar-side { flex: none; width: 240px; overflow: auto; padding: 6px; border-right: 1px solid var(--line); background: var(--surface-2); }
+.oar-side button { display: flex; align-items: center; gap: 6px; width: 100%; height: 28px; padding: 0 8px; border: 0; border-radius: 6px; font-size: 13px; font-weight: 400; }
+.oar-side button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oar-side button[aria-selected="true"] { background: var(--sel); color: var(--on-sel); }
+.oar-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.oar-head, .oar-row { display: grid; grid-template-columns: var(--oar-pick, 36px) minmax(160px, 1fr) 92px 104px 104px 136px; align-items: center; font-size: 13px; }
+.oar-head { height: 30px; border-bottom: 1px solid var(--line); color: var(--muted); }
+.oar-head button { height: 28px; padding: 0 8px; border: 0; border-radius: 0; font-size: 12px; font-weight: 600; color: inherit; text-align: left; white-space: nowrap; }
+.oar-head .h-size, .oar-head .h-packed { text-align: right; } .oar-head i { margin-left: 4px; font-style: normal; color: var(--accent); }
+.oar-list { flex: 1; overflow-y: scroll; overflow-x: hidden; position: relative; scrollbar-width: auto; user-select: none; }
+.oar-list:focus, .oar-list:focus-visible { outline: none; }
+.oar-tall { position: relative; min-height: 100%; }
+.oar-row { position: absolute; left: 0; right: 0; height: var(--oar-row, 32px); cursor: default; }
+.oar-row:hover { background: var(--hover); }
+.oar-row[aria-selected="true"] { background: var(--sel); color: var(--on-sel); }
+.oar-list:focus-visible .oar-row.cur { box-shadow: inset 0 0 0 2px var(--accent); }
+.oar-row > span { padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oar-row .s, .oar-row .p, .oar-row .k, .oar-row .t { color: var(--muted); font-variant-numeric: tabular-nums; } .oar-row .s, .oar-row .p { text-align: right; }
+.oar-row[aria-selected="true"] :is(.s, .p, .k, .t, .fr, .lk) { color: inherit; }
+.oar .c { display: grid; place-items: center; padding: 0 !important; } .oar .c input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.oar-row .n { display: flex; align-items: center; gap: 8px; } .oar-row .nm { overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.oar-row .n > :not(.nm, .fr) { flex: none; } .oar-art { display: inline-grid; place-items: center; width: 34px; } .oar-row .tab-kind { width: 34px; } .oar-row .tab-kind svg { width: 18px; height: 18px; }
+.oar-row .ext { width: 34px; padding: 1px 0; border-radius: 4px; background: var(--surface-2); color: var(--muted); font-size: 10px; font-weight: 700; text-align: center; }
+.oar-row .lk { font-size: 11px; color: var(--muted); } .oar-row .fr { min-width: 40px; flex: 0 2 auto; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--faint); }
+.oar-none { margin: 0; padding: 48px 0; text-align: center; color: var(--muted); }
+.oar-foot { display: flex; gap: 16px; align-items: center; min-height: 28px; padding: 0 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.oar-foot span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .oar-foot .grow { flex: 1; } .oar-sum { flex: none; color: var(--text); font-weight: 600; }
+.oar-work { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 14px; border-top: 1px solid var(--line); background: var(--surface-2); font-size: 13px; }
+.oar-gauge { flex: 0 0 220px; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; } .oar-gauge i { display: block; height: 100%; background: var(--accent); }
+.oar-say { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.oar-work button { height: 30px; font-size: 13px; }
+.oar-acts { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); } .oar-acts button { flex: 1; min-height: 44px; padding: 0 8px; }
+@media (pointer: coarse) { .oar .c input { width: 22px; height: 22px; } .oar-path button, .oar-path { height: 40px; } .oar-find input { height: 40px; } .oar-find .ic { top: 12px; } .oar-bar .oar-up { width: 40px; height: 40px; } }
+.oar-dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; } .oar-dl dt { color: var(--muted); } .oar-dl dd { margin: 0; overflow-wrap: anywhere; }
+.oar-note { max-height: 200px; overflow: auto; padding: 10px; border-radius: 8px; background: var(--surface-2); white-space: pre-wrap; font: inherit; font-size: 13px; }
+.oar-new { width: 100%; height: 36px; padding: 0 10px; border: 1px solid var(--btn-border); border-radius: 8px; }
+@media (max-width: 1000px) { .oar-head, .oar-row { grid-template-columns: var(--oar-pick, 36px) minmax(140px, 1fr) 84px 0 90px 130px; } .oar-head .h-packed, .oar-row .p { visibility: hidden; padding: 0; } }
+@media (max-width: 720px) {
+  .oar-head, .oar-row { grid-template-columns: 40px minmax(120px, 1fr) 80px; } .oar-head :is(.h-packed, .h-kind, .h-time), .oar-row :is(.p, .k, .t) { display: none; }
+  .oar-bar { flex-wrap: wrap; } .oar-find { flex: 1 1 100%; } .oar-side { width: 160px; } .oar-gauge { flex-basis: 80px; }
+}
+/* 묶기 창 */
+.oar-pack li { grid-template-columns: minmax(140px, 1fr) 90px auto !important; }
+.oar-pack .odc-opts { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: center; }
+.oar-pack .odc-opts > .k { color: var(--muted); }
+.oar-pack .odc-opts input[type=text], .oar-pack .odc-opts input[type=password], .oar-pack .odc-opts select { height: 34px; padding: 0 10px; border: 1px solid var(--btn-border); border-radius: 8px; background: var(--surface); color: var(--text); min-width: 0; }
+.oar-pack .row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.oar-pack .row .grow { flex: 1; min-width: 160px; }
+
+.oar-pack .oar-dir { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; } .oar-pack .oar-own input { width: 80px; height: 34px; }
+.oar-pack [hidden] { display: none !important; } .oar-pack .row > select.grow { flex: 1; min-width: 120px; } .oar-ways { display: grid; gap: 6px; } .oar-what { margin: 0 0 12px; font-weight: 600; overflow-wrap: anywhere; } .oar-pack .row button { height: 34px; }
+/* 체크섬 창 */
+.oar-hash { max-height: 50vh; overflow: auto; } .oar-hash h3 { margin: 12px 0 6px; font-size: 14px; } .oar-hash h3 small { margin-left: 8px; font-weight: 400; color: var(--muted); }
+.oar-hash dl { display: grid; grid-template-columns: 64px 1fr; gap: 4px 10px; margin: 0; font-size: 13px; } .oar-hash dt { color: var(--muted); line-height: 28px; } .oar-hash dd { display: flex; align-items: center; gap: 8px; margin: 0; }
+.oar-hash code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-family: var(--mono); font-size: 12px; user-select: text; } .oar-hash dd button { flex: none; height: 26px; padding: 0 8px; font-size: 12px; }
+.oar-same { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; } .oar-same input { flex: 1; height: 34px; padding: 0 10px; border: 1px solid var(--btn-border); border-radius: 8px; font-family: var(--mono); font-size: 12px; }
+.oar-verdict { min-height: 20px; margin: 6px 0 0; font-size: 13px; } .oar-verdict.good { color: var(--success); } .oar-verdict.bad { color: var(--danger); }

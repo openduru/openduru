@@ -1,0 +1,5 @@
+<!-- 화면이 뜨기 전의 바탕. 안드로이드의 시작 화면과 앱의 시작 화면(mobile.html) 사이를 잇는다 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/duru_pine" />
+    <item android:width="200dp" android:height="200dp" android:gravity="center" android:drawable="@mipmap/ic_launcher_foreground" />
+</layer-list>

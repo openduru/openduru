@@ -1,0 +1,11 @@
+/* 선 고르기(line-pick.js): 보이는 것은 그림, 값은 위에 겹친 투명한 고르기 상자 */
+.lp { position: relative; display: flex; align-items: center; flex: 1; min-width: 96px; height: 28px; box-sizing: border-box; padding: 0 20px 0 8px; border: 1px solid var(--btn-border); border-radius: 4px; background: var(--surface); color: var(--text); overflow: hidden; }
+.lp::after { content: ''; position: absolute; right: 8px; top: 9px; width: 6px; height: 6px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.lp:has(select:focus-visible), .lp:has(select[aria-expanded]) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.lp:has(select:disabled) { opacity: .45; }
+.lp.lp > select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.lp-now, .lp-list > div { display: flex; align-items: center; gap: 8px; min-width: 0; } .lp-now { flex: 1; }
+.lp-now svg, .lp-list svg { flex: 1; min-width: 0; width: 100%; height: 20px; }
+.lp-now b, .lp-list b { flex: none; font-weight: 400; font-size: 13px; } [data-lp="width"] .lp-now b, .lp-list.width b { width: 52px; }
+.lp-list { position: fixed; z-index: 1300; box-sizing: border-box; padding: 4px; max-height: calc(100vh - 8px); overflow: auto; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 7px; box-shadow: var(--shadow-float); }
+.lp-list > div { height: 23px; padding: 0 8px; border-radius: 4px; cursor: pointer; } .lp-list > div.on, .lp-list > div:hover { background: var(--hover); } .lp-list > div.now { background: var(--sel); color: var(--on-sel); }

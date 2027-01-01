@@ -1,0 +1,72 @@
+diff -ruN a/betteroffice-xlsx-parse/src/patch.rs b/betteroffice-xlsx-parse/src/patch.rs
+--- a/betteroffice-xlsx-parse/src/patch.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/betteroffice-xlsx-parse/src/patch.rs	2026-12-29 07:23:41.368841200 +0900
+@@ -1546,18 +1546,28 @@
+     height: Option<f64>,
+     hidden_height: Option<f64>,
+ ) {
++    let source = |name: &str| {
++        attributes
++            .iter()
++            .find(|attribute| attribute.local_name() == name)
++            .map(|attribute| attribute.value.clone())
++    };
++    // OpenDuru: an automatic height stays automatic when the row is only hidden or shown.
++    let automatic = source("customHeight").is_none_or(|value| value == "0" || value == "false")
++        && source("ht").is_some_and(|value| value.parse::<f64>().ok() == hidden_height.or(height));
+     remove_attribute(attributes, "ht");
+     remove_attribute(attributes, "customHeight");
+     remove_attribute(attributes, "hidden");
+     if let Some(height) = height {
+         let hidden = height == 0.0;
+-        let value = fmt_num(if hidden {
+-            hidden_height.unwrap_or(height)
+-        } else {
+-            height
+-        });
+-        set_attribute(attributes, "ht", "ht", value);
+-        set_attribute(attributes, "customHeight", "customHeight", "1".to_owned());
++        // OpenDuru: a hidden row of default height carries no height, or Excel keeps it at zero when it is shown.
++        let kept = if hidden { hidden_height } else { Some(height) };
++        if let Some(kept) = kept {
++            set_attribute(attributes, "ht", "ht", fmt_num(kept));
++            if !automatic {
++                set_attribute(attributes, "customHeight", "customHeight", "1".to_owned());
++            }
++        }
+         if hidden {
+             set_attribute(attributes, "hidden", "hidden", "1".to_owned());
+         }
+diff -ruN a/betteroffice-xlsx-parse/src/write.rs b/betteroffice-xlsx-parse/src/write.rs
+--- a/betteroffice-xlsx-parse/src/write.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/betteroffice-xlsx-parse/src/write.rs	2026-12-29 07:23:41.370837100 +0900
+@@ -4372,19 +4372,19 @@
+         start.push_attribute(("customFormat", "1"));
+     }
+     let hidden = sheet.row_heights.get(&row) == Some(&0.0);
+-    let ht = sheet.row_heights.get(&row).map(|h| {
+-        fmt_num(if hidden {
+-            sheet.hidden_row_heights.get(&row).copied().unwrap_or(*h)
+-        } else {
+-            *h
+-        })
+-    });
++    // OpenDuru: a hidden row of default height carries no height, or Excel keeps it at zero when it is shown.
++    let ht = if hidden {
++        sheet.hidden_row_heights.get(&row)
++    } else {
++        sheet.row_heights.get(&row)
++    }
++    .map(|h| fmt_num(*h));
+     if let Some(h) = &ht {
+         start.push_attribute(("ht", h.as_str()));
+         start.push_attribute(("customHeight", "1"));
+-        if hidden {
+-            start.push_attribute(("hidden", "1"));
+-        }
++    }
++    if hidden {
++        start.push_attribute(("hidden", "1"));
+     }
+     w.write_event(Event::Start(start))?;
+     while let Some((addr, cell)) = cells.next_if(|(addr, _)| addr.row == row) {

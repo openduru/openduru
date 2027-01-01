@@ -1,0 +1,8 @@
+node_modules/
+dist/
+release/
+src-tauri/target/
+src-tauri/gen/
+tests/unit/target/
+vendor/
+public/fonts/

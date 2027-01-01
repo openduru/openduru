@@ -1,0 +1,16 @@
+[package]
+name = "openduru-archiver"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "압축 파일을 디스크에서 바로 풀고 묶고 고치는 일꾼. 앱이 자기 자신을 따로 띄워 돌린다"
+
+[dependencies]
+openduru-archive = { path = "../../../engines/archive" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+crc32fast = "1"
+md-5 = "0.11"
+sha1 = "0.11"
+sha2 = "0.11"

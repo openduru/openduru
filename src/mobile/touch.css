@@ -1,0 +1,107 @@
+/* PC 화면의 창과 도구를 손가락으로 쓸 때(휴대폰과 태블릿). 누르는 것은 한 변이 40px보다 작지 않게 한다 */
+.touch { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+.touch .odc-dialog button, .touch .odc-dialog select, .touch .odc-dialog input:not([type=checkbox], [type=radio], [type=range], [type=hidden]) { min-height: 42px; }
+.touch .odc-dialog input:not([type=checkbox], [type=radio], [type=range], [type=hidden]), .touch .odc-dialog select { font-size: 16px; }
+.touch .odc-dialog input[type=checkbox], .touch .odc-dialog input[type=radio] { width: 22px; height: 22px; flex: none; } .touch .odc-dialog label { min-height: 44px; } .touch .odc-opts > label, .touch .odc-dialog footer button { white-space: nowrap; }
+.touch .odc-dialog .hd-picks input, .touch .odc-dialog .hd-tile input { width: 100%; height: 100%; }
+.touch .odc-x { width: 44px; height: 44px; } .touch .odt-row-btns button { min-width: 42px; width: auto; height: 42px; }
+.touch .odc-empty-hint { display: none; } /* 끌어다 놓기 안내 */
+.touch .od-menu button { height: 44px; font-size: 15px; } .touch .od-menu kbd { display: none; } .touch .od-menu { min-width: 240px; }
+.touch .oar-head, .touch .oar-head .c { height: 46px; } .touch .oar-head button { height: 46px; } .touch .oar-row .c { height: 100%; } .touch .oar .c input { width: 24px; height: 24px; } .touch .oar-file .n button, .touch .oar-dir button { height: 46px; } .touch .oar-acts button, .touch .oar-acts input[type=search] { height: 44px; } .touch .oar { --oar-pick: 46px; } .touch .oar-side button { height: 44px; }
+.touch .osh-top button, .touch .osh-find input, .touch .osh-val { height: 40px; min-height: 40px; } .touch .osh-val { line-height: 30px; } .touch .osh .osh-top :is(.osh-look, .osh-unfind, .osh-find button) { width: 44px; } .touch .osh-tools button, .touch .osh-bottom .osh-add { min-width: 44px; height: 44px; } .touch .osh-tools select { height: 44px; font-size: 15px; } .touch .osh-tools select[data-s=font] { width: 148px; } .touch .osh-tools select[data-s=size] { width: 72px; } .touch .osh-bottom { height: 48px; } .touch .osh-tabs button, .touch .osh-zoom button { height: 44px; min-height: 0; min-width: 44px; }
+
+/* 숫자 칸의 위아래 단추: 옆으로 나란히 놓아 하나씩 누르기 쉽게 */
+.touch .nb, .touch .odc-dialog .nb { height: 44px; } .touch .nb .nb-spin, .touch .odc-dialog .nb .nb-spin { grid-template: 1fr / 1fr 1fr; width: 90px; } .touch .nb .nb-spin button, .touch .odc-dialog .nb .nb-spin button { min-height: 0; height: 100%; } .touch .nb .nb-spin button + button { border-top: 0; border-left: 1px solid var(--line); }
+.touch .nb button { color: var(--text); } .touch .nb button svg { width: 14px; height: 9px; stroke-width: 1.7; } .touch .nb .nb-open { width: 40px; } .touch .odc-dialog .nb > input[type="number"] { min-height: 0; } .touch .nb-list li { padding: 11px 14px; font-size: 15px; }
+.touch .hd-num.nb { width: 184px; flex-basis: 184px; }
+
+/* 고를 것: 이름은 왼쪽, 고르는 칸은 오른쪽. 한 줄에 하나씩 놓아 설정 화면처럼 읽힌다 */
+.touch .odc-opts { padding: 4px 16px; border-radius: 14px; }
+.touch .odc-opts.odc-grid, .touch .odc-opts.odt-grid, .touch .odc-opts:has(> label + label) { display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0; }
+.touch .odc-opts > label:not(.k), .touch .odc-opts .odc-cell > label { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 54px; font-size: 15px; }
+.touch .odc-opts > label:not(.k, [hidden]) ~ label:not(.k, [hidden]), .touch .odc-grid > .odc-cell:not(:empty, [hidden]) ~ .odc-cell:not(:empty, [hidden]) { border-top: 1px solid var(--line); } .touch .odc-opts > [hidden] { display: none !important; }
+.touch .odc-opts > label:not(.k) > input:not([type=checkbox], [type=radio]) { flex: 0 1 60%; min-width: 0; max-width: 260px; } .touch .odc-opts > label:not(.k) > select, .touch .odc-cell > label > select { flex: 0 1 auto; min-width: min(56%, 200px); max-width: min(76%, 380px); } /* 고른 글이 잘리지 않게 가장 긴 것에 맞춘다 */ .touch .odc-opts label { word-break: keep-all; } .mobile .odc-cell > label:has(> select) { white-space: nowrap; }
+.touch .odc-mergeopts:not([hidden]) { display: flex; flex-direction: column; gap: 0; width: 100%; } .touch .odc-mergeopts .chk { display: flex; flex-direction: row-reverse; justify-content: space-between; min-height: 50px; padding-left: 14px; font-size: 15px; border-top: 1px solid var(--line); }
+.touch .odc-opts label:has(> select:not([hidden]) ~ select:not([hidden])) { flex-wrap: wrap; justify-content: flex-end; padding: 6px 0; } /* 고르는 칸이 둘이면 이름을 윗줄에 */ .touch .odc-opts label:has(> .nb) > select { flex: 0 0 80px; min-width: 0; } .touch .odc-opts label > .nb { flex: 1 1 0; min-width: 0; max-width: 220px; }
+.touch .odc-opts > button { min-height: 48px; margin: 6px 0; border-radius: 12px; }
+.touch .odc-opts > label.chk, .touch .odc-cell > label.chk { flex-direction: row-reverse; } .touch .odc-opts .odt-sub { padding-top: 12px; font-size: 13px; }
+/* 켜고 끄는 칸은 스위치로 */
+.touch .odc-opts .chk > input[type=checkbox] { appearance: none; box-sizing: border-box; width: 46px; height: 28px; margin: 0; border-radius: 999px; background: var(--btn-border); position: relative; transition: background .15s; }
+.touch .odc-opts .chk > input[type=checkbox]::after { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(27, 38, 33, .3); transition: translate .15s; }
+.touch .odc-opts .chk > input[type=checkbox]:checked { background: var(--accent); } .touch .odc-opts .chk > input[type=checkbox]:checked::after { translate: 18px 0; } .touch .odc-opts .chk > input[type=checkbox]:disabled { opacity: .4; }
+.touch .odc-dialog footer button.primary { font-weight: 700; }
+.touch .oar-pack .odc-opts { padding: 14px 16px; gap: 12px 14px; grid-template-columns: auto minmax(0, 1fr); } .touch .oar-pack .odc-opts > .k, .touch .oar-pack .chk { white-space: nowrap; font-size: 15px; }
+
+/* 휴대폰: 도구는 화면 하나를 다 쓴다. 닫기는 왼쪽 위, 할 일은 아래 단추 하나. 짧게 묻는 창만 아래에서 올라온다 */
+.mobile .odc-backdrop { align-items: flex-end; }
+.mobile .odc-backdrop:not(.odc-ask) { background: var(--surface); }
+.mobile .odc-dialog, .mobile .odt-dialog.wide, .mobile .odt-dialog.ope-dialog, .mobile .odt-dialog.osn-dialog { box-sizing: border-box; width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; border-width: 0; padding: 0 16px; gap: 14px; overflow-y: auto; overscroll-behavior: contain; }
+.mobile .odc-askbox, .mobile .odc-askbox:has(.odc-cards) { height: auto; max-height: 90dvh; border-radius: 20px 20px 0 0; padding: 20px 16px 0; }
+.mobile .odc-dialog > header { position: sticky; top: 0; z-index: 5; flex: none; gap: 4px; min-height: 56px; margin: 0 -16px; padding: 0 12px 0 4px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.mobile .odc-dialog > header .odc-x { order: -1; width: 48px; height: 48px; font-size: 20px; }
+.mobile .odc-dialog h2 { font-size: 18px; }
+.mobile .odc-dialog > footer { position: sticky; bottom: 0; z-index: 5; flex: none; margin: auto -16px 0; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); flex-wrap: wrap; }
+.mobile .odc-askbox > footer { margin-top: 6px; border-top: 0; }
+.mobile .odc-dialog > footer button { flex: 1; min-height: 52px; border-radius: 14px; font-size: 16px; }
+.mobile .odc-dialog:not(.odc-askbox):has(> header .odc-x) > footer:has(.primary:not([data-act="close"])) button[data-act="close"] { display: none; } /* 왼쪽 위의 닫기와 같은 일 */
+.mobile .odc-progress { flex: 1 0 100%; } .mobile .odc-progress:not(:has(.odc-ptext:not(:empty))), .mobile .odc-progress:has(.odc-mark[data-s="idle"]) { display: none; }
+/* 열어 둔 문서가 없으면 '열린 파일에서 고르기'는 할 일이 없다 */
+.mobile.m-none :is([data-act="pickopen"], [data-act="addopen"], .odc-pick-sep) { display: none; }
+/* 파일 고르는 칸: 빈 동안에는 크게, 고른 뒤에는 한 줄 */
+.mobile .odc-list { flex: none; max-height: none; border-radius: 14px; } .mobile .odc-list li { grid-template-columns: minmax(0, 1fr) auto auto; min-height: 56px; } .mobile .odc-list li .fd { display: none; }
+.mobile .odc-pick { width: 100%; } .mobile .odc-pickbtn { flex: 1; width: auto; min-width: 0; height: auto; min-height: 120px; padding: 8px 6px; white-space: normal; }
+.mobile .odt-files li, .mobile .oar-pack li { grid-template-columns: minmax(0, 1fr) auto auto !important; } .mobile .odt-files li .odt-no { display: none; } .mobile .odt-one li { grid-template-columns: minmax(0, 1fr) auto !important; }
+/* 파일을 더하는 단추는 윗줄에 넓게, 고른 파일에 하는 일은 아랫줄에 */
+.mobile .odc-listbar button { flex: 1; min-height: 48px; padding: 0 6px; white-space: nowrap; } .mobile .odc-listbar .grow { display: none; }
+.mobile .odc-listbar:has(> [data-act="remove"]):not([hidden]) { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; } .mobile .odc-listbar:has(> [data-act="remove"]) > button:is([data-act="add"], [data-act="addopen"]) { grid-column: span 3; } .mobile .odc-listbar:has(> [data-act="remove"]) > button:is([data-act="remove"], [data-act="clear"]) { grid-column: span 2; } .mobile.m-none .odc-listbar:has(> [data-act="remove"]) > button[data-act="add"] { grid-column: 1 / -1; } .mobile .odc-listbar:has(> [data-act="remove"]) > :is(.grow, .odc-sep, .odc-count) { display: none; }
+.mobile .odc-list:has(li) { min-height: 0; }
+/* 엑셀: 고른 칸은 윗줄, 찾기는 아랫줄 */
+.mobile .osh-top { flex-wrap: wrap; gap: 6px 8px; } .mobile .osh-at { width: 68px; } .mobile .osh-val { flex: 1 1 calc(100% - 140px); } .mobile .osh-find { flex: 1 1 100%; } .mobile .osh-find input { flex: 1; width: auto; min-width: 0; font-size: 16px; } .mobile .osh-find span { display: inline; min-width: 0; } .mobile .osh-bottom { padding: 0 4px; gap: 4px; }
+/* 사진 고치기: 사진은 위에 남고 도구만 아래에서 넘긴다. 파일 단추가 도구를 가리지 않게 창은 넘기지 않는다 */
+.mobile .odt-dialog.ope-dialog { overflow: hidden; } .touch .ope-empty span { display: none; } .touch .ope-head { gap: 0; margin-right: 0; } .touch .odc-dialog .ope-head button { width: 48px; height: 48px; } .touch .ope-stage .ope-del { height: 44px; } .tablet .ope-tools button, .tablet .ope-find button { height: 48px; }
+.mobile .odc-logwrap summary { min-height: 44px; line-height: 44px; font-size: 14px; }
+.mobile .odt-levels { overflow-x: auto; max-height: none; flex: none; } .mobile .odt-pv img { width: min(42vw, 220px); }
+
+/* 더 넘길 것이 있는 끝을 흐리게(edge.js) */
+.m-edge { --l: 0px; --r: 0px; } .m-edge:is(.m-left, .m-right):not(:has(.rb-group.open, .fb-font-pop:not([hidden]))) { mask-image: linear-gradient(to right, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent); } .m-edge.m-left { --l: 28px; } .m-edge.m-right { --r: 28px; }
+
+/* 태블릿: PC와 같은 도구 모음을 손가락에 맞게 키운다. 작은 단추 세 줄은 두 줄로 놓는다 */
+body.tablet { height: 100dvh; overflow: hidden; touch-action: pan-x pan-y; }
+.tablet #viewer, .tablet #viewer2 { touch-action: pan-x pan-y; overscroll-behavior: contain; } .tablet #pages { will-change: transform; }
+.tablet.od-editing #pages .page { user-select: none; } .tablet .thumb, .tablet .tab, .tablet button { user-select: none; -webkit-touch-callout: none; }
+.tablet #tabbar { min-height: 50px; padding-top: 2px; padding-bottom: 0; } .tablet .tab { height: 48px; min-width: 150px; font-size: 15px; } .tablet .tab.active { height: 48px; } .tablet .tab-x { width: 48px; height: 48px; font-size: 20px; } .tablet #tab-new { width: 48px; height: 48px; font-size: 15px; } .tablet #tabbar .brand { height: 48px; }
+.tablet .rb-top { min-height: 48px; } .tablet .rb-tabs { overflow-x: auto; scrollbar-width: none; } .tablet .rb-tabs [role="tab"] { height: 48px; padding: 0 16px; font-size: 15px; flex: none; } .tablet .rb-icon { width: 48px; height: 48px; }
+/* 태블릿의 도구 모음은 한 줄: 모든 단추가 그림 아래에 이름. 누르는 자리 48은 지키고 높이는 본문에 돌려준다 */
+.tablet .rb-panel { padding: 2px 4px; } .tablet .rb-items { min-height: 56px; gap: 0; } .tablet .rb-label { display: none; }
+.tablet .rb-col { flex-direction: row; align-items: center; } .tablet button.rb-big, .tablet button.rb-sm, .tablet .rb-col:not(:has(> :nth-child(3))) button.rb-sm { flex-direction: column; justify-content: center; height: 56px; min-width: 56px; padding: 2px 6px; font-size: 12px; line-height: 1.2; gap: 3px; } .tablet button:is(.rb-big, .rb-sm) .ic { width: 24px; height: 24px; }
+.tablet .rb-stack { flex-direction: row; align-items: center; } .tablet .rb-stack select, .tablet .rb-stack button { height: 48px; font-size: 14px; }
+.tablet #page-input, .tablet #sel-zoom, .tablet #sel-columns { height: 48px; font-size: 16px; } .tablet #page-input { width: 68px; }
+.tablet .fmt-bar { gap: 3px; padding: 2px 10px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .tablet .fmt-bar > * { flex: none; }
+.tablet .fmt-bar .fb-btn { width: 48px; height: 48px; } .tablet .fmt-bar .fb-btn .ic { width: 22px; height: 22px; } .tablet .fmt-bar .fb-drop { width: 48px; height: 48px; font-size: 13px; }
+.tablet .fmt-bar select, .tablet .fmt-bar input, .tablet .fmt-bar .nb, .tablet .fmt-bar .fb-font { height: 48px; font-size: 15px; } .tablet .fmt-bar .fb-style { width: 132px; } .tablet .fmt-bar .fb-size, .tablet .fmt-bar .fb-ls .nb { width: 200px; } .tablet .osl-font select { height: 48px; font-size: 15px; } .tablet .osl-font select:first-child { width: 152px; } .tablet .osl-font select + select { width: 76px; }
+.tablet .fb-font-pop { position: fixed; top: auto; left: auto; width: 340px; } .tablet .fb-font-pop li { padding: 12px 10px; font-size: 15px; } .tablet .fb-font-pop input { height: 48px; }
+.tablet #sidebar { width: 184px; } .tablet #toc-list button { min-height: 48px; font-size: 15px; } .tablet #findpanel { width: 320px; } .tablet #findpanel button, .tablet #findpanel input:not([type=checkbox], [type=radio]) { min-height: 42px; } .tablet #findpanel input[type=checkbox], .tablet #findpanel input[type=radio] { width: 20px; height: 20px; } .tablet #findpanel .find-row button { width: 48px; } .tablet #find-result button { font-size: 14px; }
+.tablet #statusbar { min-height: 32px; font-size: 13px; } .tablet #where button { position: relative; min-height: 40px; min-width: 56px; } .tablet #where button::after { content: ''; position: absolute; inset: -4px 0; } .tablet #taskpane button { min-height: 48px; }
+.tablet #recent-list .recent-open { height: 52px; } .tablet #recent-list .recent-x { width: 48px; height: 48px; } .tablet #recent-list .recent-dir { visibility: hidden; } .tablet .home-tool { padding: 14px; } .tablet #welcome .home-act { height: 80px; } .tablet .link { min-height: 48px; }
+.tablet .stg button, .tablet .stg select { min-height: 48px; }
+.tablet .osp button, .tablet .osp select, .tablet .osp-find input { height: auto; min-height: 48px; } .tablet .osp-check, .tablet .osp-seg label { min-height: 48px; } .tablet .osp-check input { width: 22px; height: 22px; } .tablet .osp-seg span { padding: 11px 22px; } .tablet .ruler-tab::after { content: ''; position: absolute; inset: -4px -24px -24px -4px; } /* 눈금자 모서리: 모양은 그대로, 누르는 자리만 크게 */
+/* 여는 동안: PC처럼 가운데에서 돈다. 긴 이름은 줄인다 */
+.tablet #busy-text { max-width: 70vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .tablet #busy button { min-height: 48px; min-width: 96px; }
+/* 이 기기에서 할 수 없는 것: 폴더 안 찾기, 다른 브라우저로 보기, 화면 갈무리 */
+.tablet #btn-find-files, .tablet #btn-browser, .tablet [data-ed="capture"], .tablet [data-view="fullscreen"] { display: none; }
+/* 태블릿의 창: 화면 가운데에 넓게, 아래 단추는 손가락에 맞게 */
+.tablet .odt-dialog, .tablet .odt-dialog.wide { width: min(900px, 92vw); } .tablet .odc-dialog { border-radius: 20px; padding: 20px 24px; } .tablet .odc-dialog footer button { min-height: 48px; min-width: 112px; border-radius: 12px; font-size: 15px; }
+.tablet .odc-pickbtn { height: 128px; } .tablet .odc-list li { min-height: 52px; } .tablet .pp-strip .pp-item { width: 156px; } .tablet .pp-strip .pp-pic { height: 218px; } .tablet .pp-grid { grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); padding: 16px 24px; }
+
+/* 뒤로 가기 미리 보기(back-peek.js) */
+.duru-back { position: fixed; left: 12px; top: 50%; z-index: 2000; height: 44px; margin-top: -22px; padding: 0 18px; line-height: 44px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 15px; font-weight: 600; pointer-events: none; box-shadow: 0 4px 14px rgba(27, 38, 33, .28); } .duru-back.right { left: auto; right: 12px; }
+/* 작은 창(PIP): 영상만 */
+body.duru-pip > * { visibility: hidden; } body.duru-pip video.omv-play { visibility: visible; position: fixed; inset: 0; z-index: 3000; width: 100vw; height: 100vh; background: #000; } body.duru-pip :is(.omv, .omv-stage, #m-main, #media-page) { overflow: visible; transform: none; container-type: normal; }
+/* 다른 앱에서 파일을 끌어 온 동안 */
+body.duru-drop::after { content: ''; position: fixed; inset: 6px; z-index: 2000; border: 3px dashed var(--accent); border-radius: 18px; background: color-mix(in srgb, var(--accent) 8%, transparent); pointer-events: none; }
+/* 태블릿의 인쇄 창 */
+.touch .pr { grid-template-columns: 380px minmax(0, 1fr); } .touch .pr :is(select, input[type=text], .nb, button) { min-height: 48px; font-size: 15px; } .touch .pr .nb button { min-height: 0; } .touch .pr-c { min-height: 48px; font-size: 15px; } .touch .pr input[type=checkbox] { width: 24px; height: 24px; } .touch .pr-f, .touch .pr-three b { font-size: 15px; } .touch .pr-side header .odc-x { width: 48px; }
+@media (max-width: 760px) { .touch .pr { grid-template-columns: 1fr; grid-template-rows: 1fr 42%; } }
+/* 태블릿의 창과 도구: 누르는 자리는 48px 아래로 내려가지 않는다(docs/BRAND.md 6절) */
+.tablet .odc-dialog :is(button, select, input:not([type=checkbox], [type=radio], [type=range], [type=hidden])), .tablet .odc-dialog label, .tablet .od-menu button, .tablet .oar-acts :is(button, input[type=search]), .tablet .oar-side button { min-height: 48px; }
+.tablet .odc-dialog .nb button { min-height: 0; } .tablet .odc-x { width: 48px; height: 48px; } .tablet :is(.osh-top button, .osh-find input, .osh-val, .osh-tools button, .osh-tools select, .osh-bottom .osh-add, .osh-tabs button, .osh-zoom button) { height: 48px; min-height: 48px; min-width: 48px; } .tablet .osh-val { line-height: 38px; } .tablet .osh-bottom { height: 52px; }

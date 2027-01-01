@@ -1,0 +1,317 @@
+{
+    "file":  "09-master.pptx",
+    "officeVersion":  "16.0",
+    "officeBuild":  "17932",
+    "unit":  "pt",
+    "slideWidth":  960,
+    "slideHeight":  540,
+    "slideCount":  2,
+    "slides":  [
+                   {
+                       "index":  1,
+                       "png":  "09-master.slide1.png",
+                       "exportWidthPx":  1920,
+                       "exportHeightPx":  1080,
+                       "shapes":  [
+                                      {
+                                          "name":  "Footer Placeholder 1",
+                                          "id":  2,
+                                          "type":  14,
+                                          "left":  318,
+                                          "top":  500.5,
+                                          "width":  324,
+                                          "height":  28.75,
+                                          "rotation":  0,
+                                          "zOrderPosition":  1,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "가상 문서 바닥글 — 오픈두루 시험용",
+                                                           "autoSize":  0,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "가상 문서 바닥글 — 오픈두루 시험용",
+                                                                             "boundLeft":  379.25,
+                                                                             "boundTop":  507.67,
+                                                                             "boundWidth":  201.51,
+                                                                             "boundHeight":  14.4,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "+mn-ea",
+                                                                             "fontSize":  12,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "Slide Number Placeholder 2",
+                                          "id":  3,
+                                          "type":  14,
+                                          "left":  678,
+                                          "top":  500.5,
+                                          "width":  216,
+                                          "height":  28.75,
+                                          "rotation":  0,
+                                          "zOrderPosition":  2,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "1",
+                                                           "autoSize":  0,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "1",
+                                                                             "boundLeft":  880.08,
+                                                                             "boundTop":  507.67,
+                                                                             "boundWidth":  6.63,
+                                                                             "boundHeight":  14.4,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  12,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "제목_1",
+                                          "id":  4,
+                                          "type":  17,
+                                          "left":  48,
+                                          "top":  64,
+                                          "width":  760,
+                                          "height":  41.2,
+                                          "rotation":  0,
+                                          "zOrderPosition":  3,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "마스터·테마·바닥글 슬라이드 1",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "마스터·테마·바닥글 슬라이드 1",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  67.6,
+                                                                             "boundWidth":  386.76,
+                                                                             "boundHeight":  33.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  28,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "본문_1",
+                                          "id":  5,
+                                          "type":  17,
+                                          "left":  48,
+                                          "top":  140,
+                                          "width":  840,
+                                          "height":  50.89,
+                                          "rotation":  0,
+                                          "zOrderPosition":  4,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "이 슬라이드는 슬라이드 마스터의 상단 띠·배지, 사용자 지정 테마 색, 바닥글과 쪽 번호가 어떻게 그려지는지 확인하기 위한 1 번째 가상 슬라이드입니다.",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "이 슬라이드는 슬라이드 마스터의 상단 띠·배지, 사용자 지정 테마 색, 바닥글과 쪽 번호가 어떻게 그려",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  143.6,
+                                                                             "boundWidth":  821.25,
+                                                                             "boundHeight":  21.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  2,
+                                                                             "text":  "지는지 확인하기 위한 1 번째 가상 슬라이드입니다.",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  165.2,
+                                                                             "boundWidth":  412.13,
+                                                                             "boundHeight":  21.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      }
+                                  ]
+                   },
+                   {
+                       "index":  2,
+                       "png":  "09-master.slide2.png",
+                       "exportWidthPx":  1920,
+                       "exportHeightPx":  1080,
+                       "shapes":  [
+                                      {
+                                          "name":  "Footer Placeholder 1",
+                                          "id":  2,
+                                          "type":  14,
+                                          "left":  318,
+                                          "top":  500.5,
+                                          "width":  324,
+                                          "height":  28.75,
+                                          "rotation":  0,
+                                          "zOrderPosition":  1,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "가상 문서 바닥글 — 오픈두루 시험용",
+                                                           "autoSize":  0,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "가상 문서 바닥글 — 오픈두루 시험용",
+                                                                             "boundLeft":  379.25,
+                                                                             "boundTop":  507.67,
+                                                                             "boundWidth":  201.51,
+                                                                             "boundHeight":  14.4,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "+mn-ea",
+                                                                             "fontSize":  12,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "Slide Number Placeholder 2",
+                                          "id":  3,
+                                          "type":  14,
+                                          "left":  678,
+                                          "top":  500.5,
+                                          "width":  216,
+                                          "height":  28.75,
+                                          "rotation":  0,
+                                          "zOrderPosition":  2,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "2",
+                                                           "autoSize":  0,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "2",
+                                                                             "boundLeft":  880.08,
+                                                                             "boundTop":  507.67,
+                                                                             "boundWidth":  6.63,
+                                                                             "boundHeight":  14.4,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  12,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "제목_2",
+                                          "id":  4,
+                                          "type":  17,
+                                          "left":  48,
+                                          "top":  64,
+                                          "width":  760,
+                                          "height":  41.2,
+                                          "rotation":  0,
+                                          "zOrderPosition":  3,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "마스터·테마·바닥글 슬라이드 2",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "마스터·테마·바닥글 슬라이드 2",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  67.6,
+                                                                             "boundWidth":  386.76,
+                                                                             "boundHeight":  33.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  28,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "본문_2",
+                                          "id":  5,
+                                          "type":  17,
+                                          "left":  48,
+                                          "top":  140,
+                                          "width":  840,
+                                          "height":  50.89,
+                                          "rotation":  0,
+                                          "zOrderPosition":  4,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "이 슬라이드는 슬라이드 마스터의 상단 띠·배지, 사용자 지정 테마 색, 바닥글과 쪽 번호가 어떻게 그려지는지 확인하기 위한 2 번째 가상 슬라이드입니다.",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "이 슬라이드는 슬라이드 마스터의 상단 띠·배지, 사용자 지정 테마 색, 바닥글과 쪽 번호가 어떻게 그려",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  143.6,
+                                                                             "boundWidth":  821.25,
+                                                                             "boundHeight":  21.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  2,
+                                                                             "text":  "지는지 확인하기 위한 2 번째 가상 슬라이드입니다.",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  165.2,
+                                                                             "boundWidth":  412.13,
+                                                                             "boundHeight":  21.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      }
+                                  ]
+                   }
+               ]
+}

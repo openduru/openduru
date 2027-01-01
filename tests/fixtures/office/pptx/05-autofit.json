@@ -1,0 +1,405 @@
+{
+    "file":  "05-autofit.pptx",
+    "officeVersion":  "16.0",
+    "officeBuild":  "17932",
+    "unit":  "pt",
+    "slideWidth":  960,
+    "slideHeight":  540,
+    "slideCount":  1,
+    "slides":  [
+                   {
+                       "index":  1,
+                       "png":  "05-autofit.slide1.png",
+                       "exportWidthPx":  1920,
+                       "exportHeightPx":  1080,
+                       "shapes":  [
+                                      {
+                                          "name":  "제목",
+                                          "id":  2,
+                                          "type":  17,
+                                          "left":  48,
+                                          "top":  24,
+                                          "width":  864,
+                                          "height":  36.35,
+                                          "rotation":  0,
+                                          "zOrderPosition":  1,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "글이 상자보다 많을 때 크기 자동 맞춤 비교",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "글이 상자보다 많을 때 크기 자동 맞춤 비교",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  27.6,
+                                                                             "boundWidth":  467.51,
+                                                                             "boundHeight":  28.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  24,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "라벨_켬",
+                                          "id":  3,
+                                          "type":  17,
+                                          "left":  48,
+                                          "top":  82,
+                                          "width":  400,
+                                          "height":  25.45,
+                                          "rotation":  0,
+                                          "zOrderPosition":  2,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "자동 맞춤 켬 (Shrink Text on Overflow)",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "자동 맞춤 켬 (Shrink Text on Overflow)",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  85.6,
+                                                                             "boundWidth":  275.13,
+                                                                             "boundHeight":  18,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  15,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "자동맞춤_켬",
+                                          "id":  4,
+                                          "type":  1,
+                                          "left":  48,
+                                          "top":  175,
+                                          "width":  400,
+                                          "height":  175,
+                                          "rotation":  0,
+                                          "zOrderPosition":  3,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "이 문장은 가상 시험을 위해 일부러 상자 높이보다 훨씬 길게 작성된 본문입니다. 왼쪽 상자는 자동 맞춤이 켜져 있어 글자 크기가 줄어들며, 오른쪽 상자는 자동 맞춤이 꺼져 있어 원래 22pt 크기를 유지한 채 상자 밖으로 넘칩니다. 첫째 줄, 둘째 줄, 셋째 줄, 넷째 줄, 다섯째 줄, 여섯째 줄, 일곱째 줄까지 이어집니다. 마지막 가상 확인 문장입니다. 12345 67890.",
+                                                           "autoSize":  2,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "이 문장은 가상 시험을 위해 일부러 상자 높",
+                                                                             "boundLeft":  63.31,
+                                                                             "boundTop":  180.42,
+                                                                             "boundWidth":  369.38,
+                                                                             "boundHeight":  18.24,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  19,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  2,
+                                                                             "text":  "이보다 훨씬 길게 작성된 본문입니다. 왼쪽 ",
+                                                                             "boundLeft":  67.88,
+                                                                             "boundTop":  198.66,
+                                                                             "boundWidth":  366.87,
+                                                                             "boundHeight":  18.24,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  19,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  3,
+                                                                             "text":  "상자는 자동 맞춤이 켜져 있어 글자 크기가 ",
+                                                                             "boundLeft":  66.62,
+                                                                             "boundTop":  216.9,
+                                                                             "boundWidth":  369.37,
+                                                                             "boundHeight":  18.24,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  19,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  4,
+                                                                             "text":  "줄어들며, 오른쪽 상자는 자동 맞춤이 꺼져 ",
+                                                                             "boundLeft":  67.88,
+                                                                             "boundTop":  235.14,
+                                                                             "boundWidth":  366.87,
+                                                                             "boundHeight":  18.24,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  19,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  5,
+                                                                             "text":  "있어 원래 22pt 크기를 유지한 채 상자 밖으",
+                                                                             "boundLeft":  62.88,
+                                                                             "boundTop":  253.38,
+                                                                             "boundWidth":  370.25,
+                                                                             "boundHeight":  18.24,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  19,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  6,
+                                                                             "text":  "로 넘칩니다. 첫째 줄, 둘째 줄, 셋째 줄, 넷째 ",
+                                                                             "boundLeft":  61.25,
+                                                                             "boundTop":  271.62,
+                                                                             "boundWidth":  380.13,
+                                                                             "boundHeight":  18.24,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  19,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  7,
+                                                                             "text":  "줄, 다섯째 줄, 여섯째 줄, 일곱째 줄까지 이어",
+                                                                             "boundLeft":  57.12,
+                                                                             "boundTop":  289.86,
+                                                                             "boundWidth":  381.75,
+                                                                             "boundHeight":  18.24,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  19,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  8,
+                                                                             "text":  "집니다. 마지막 가상 확인 문장입니다. 12345 ",
+                                                                             "boundLeft":  58.56,
+                                                                             "boundTop":  308.1,
+                                                                             "boundWidth":  385.5,
+                                                                             "boundHeight":  18.24,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  19,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  9,
+                                                                             "text":  "67890.",
+                                                                             "boundLeft":  219.68,
+                                                                             "boundTop":  326.34,
+                                                                             "boundWidth":  56.63,
+                                                                             "boundHeight":  18.24,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  19,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "라벨_끔",
+                                          "id":  5,
+                                          "type":  17,
+                                          "left":  512,
+                                          "top":  82,
+                                          "width":  400,
+                                          "height":  25.45,
+                                          "rotation":  0,
+                                          "zOrderPosition":  4,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "자동 맞춤 끔 (No AutoFit)",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "자동 맞춤 끔 (No AutoFit)",
+                                                                             "boundLeft":  519.2,
+                                                                             "boundTop":  85.6,
+                                                                             "boundWidth":  180.32,
+                                                                             "boundHeight":  18,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  15,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "자동맞춤_끔",
+                                          "id":  6,
+                                          "type":  1,
+                                          "left":  512,
+                                          "top":  175,
+                                          "width":  400,
+                                          "height":  175,
+                                          "rotation":  0,
+                                          "zOrderPosition":  5,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "이 문장은 가상 시험을 위해 일부러 상자 높이보다 훨씬 길게 작성된 본문입니다. 왼쪽 상자는 자동 맞춤이 켜져 있어 글자 크기가 줄어들며, 오른쪽 상자는 자동 맞춤이 꺼져 있어 원래 22pt 크기를 유지한 채 상자 밖으로 넘칩니다. 첫째 줄, 둘째 줄, 셋째 줄, 넷째 줄, 다섯째 줄, 여섯째 줄, 일곱째 줄까지 이어집니다. 마지막 가상 확인 문장입니다. 12345 67890.",
+                                                           "autoSize":  0,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "이 문장은 가상 시험을 위해 일부러 상",
+                                                                             "boundLeft":  523.75,
+                                                                             "boundTop":  130.5,
+                                                                             "boundWidth":  376.5,
+                                                                             "boundHeight":  26.4,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  22,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  2,
+                                                                             "text":  "자 높이보다 훨씬 길게 작성된 본문입",
+                                                                             "boundLeft":  527.63,
+                                                                             "boundTop":  156.9,
+                                                                             "boundWidth":  368.75,
+                                                                             "boundHeight":  26.4,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  22,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  3,
+                                                                             "text":  "니다. 왼쪽 상자는 자동 맞춤이 켜져 있",
+                                                                             "boundLeft":  521.31,
+                                                                             "boundTop":  183.3,
+                                                                             "boundWidth":  381.38,
+                                                                             "boundHeight":  26.4,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  22,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  4,
+                                                                             "text":  "어 글자 크기가 줄어들며, 오른쪽 상자",
+                                                                             "boundLeft":  525.19,
+                                                                             "boundTop":  209.7,
+                                                                             "boundWidth":  373.62,
+                                                                             "boundHeight":  26.4,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  22,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  5,
+                                                                             "text":  "는 자동 맞춤이 꺼져 있어 원래 22pt 크",
+                                                                             "boundLeft":  519.31,
+                                                                             "boundTop":  236.1,
+                                                                             "boundWidth":  385.38,
+                                                                             "boundHeight":  26.4,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  22,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  6,
+                                                                             "text":  "기를 유지한 채 상자 밖으로 넘칩니다. ",
+                                                                             "boundLeft":  525.19,
+                                                                             "boundTop":  262.5,
+                                                                             "boundWidth":  381.37,
+                                                                             "boundHeight":  26.4,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  22,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  7,
+                                                                             "text":  "첫째 줄, 둘째 줄, 셋째 줄, 넷째 줄, 다",
+                                                                             "boundLeft":  528.25,
+                                                                             "boundTop":  288.9,
+                                                                             "boundWidth":  367.5,
+                                                                             "boundHeight":  26.4,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  22,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  8,
+                                                                             "text":  "섯째 줄, 여섯째 줄, 일곱째 줄까지 이",
+                                                                             "boundLeft":  529.88,
+                                                                             "boundTop":  315.3,
+                                                                             "boundWidth":  364.25,
+                                                                             "boundHeight":  26.4,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  22,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  9,
+                                                                             "text":  "어집니다. 마지막 가상 확인 문장입니",
+                                                                             "boundLeft":  529.06,
+                                                                             "boundTop":  341.7,
+                                                                             "boundWidth":  365.88,
+                                                                             "boundHeight":  26.4,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  22,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  10,
+                                                                             "text":  "다. 12345 67890.",
+                                                                             "boundLeft":  627.75,
+                                                                             "boundTop":  368.1,
+                                                                             "boundWidth":  168.51,
+                                                                             "boundHeight":  26.4,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  22,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      }
+                                  ]
+                   }
+               ]
+}

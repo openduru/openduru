@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "resources": {
+      "odt/openduru-odt.exe": "odt/openduru-odt.exe",
+      "mpv/libmpv-2.dll": "mpv/libmpv-2.dll",
+      "mpv/LGPL-2.1.txt": "mpv/LGPL-2.1.txt",
+      "mpv/LGPL-3.0.txt": "mpv/LGPL-3.0.txt",
+      "mpv/GPL-3.0.txt": "mpv/GPL-3.0.txt",
+      "mpv/NOTICE.txt": "mpv/NOTICE.txt"
+    }
+  }
+}

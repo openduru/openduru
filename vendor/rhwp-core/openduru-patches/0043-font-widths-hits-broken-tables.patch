@@ -1,0 +1,951 @@
+diff --git a/src/document_core/queries/cursor_rect.rs b/src/document_core/queries/cursor_rect.rs
+index e7de198..d263cbe 100644
+--- a/src/document_core/queries/cursor_rect.rs
++++ b/src/document_core/queries/cursor_rect.rs
+@@ -2626,19 +2626,22 @@ impl DocumentCore {
+                 let target_para = if cell_path.is_empty() {
+                     section.paragraphs.get(pi)
+                 } else {
+-                    // cell_path 의 마지막 entry = picture/shape 가 있는 셀의 (table_ci,
+-                    // cell_idx, cell_para_idx). 중첩 표는 본 분기에서 첫 외곽 표 하나만
+-                    // resolve (셀 안 표 안 picture 는 후속 task).
+-                    let last = cell_path.last().copied().unwrap_or((0, 0, 0));
+-                    section
+-                        .paragraphs
+-                        .get(pi)
+-                        .and_then(|p| p.controls.get(last.0))
+-                        .and_then(|c| match c {
+-                            Control::Table(t) => t.cells.get(last.1),
++                    // OPENDURU PATCH 0043: 표 안의 표와 글상자까지 길을 따라 내려간다.
++                    cell_path.iter().try_fold(section.paragraphs.get(pi), |para, &(t, c, p)| {
++                        let next = match para?.controls.get(t)? {
++                            Control::Table(table) => table.cells.get(c)?.paragraphs.get(p),
++                            Control::Shape(shape) => shape
++                                .textbox_shape_at(c)?
++                                .drawing()?
++                                .text_box
++                                .as_ref()?
++                                .paragraphs
++                                .get(p),
+                             _ => None,
+-                        })
+-                        .and_then(|cell| cell.paragraphs.get(last.2))
++                        };
++                        Some(next)
++                    })
++                    .flatten()
+                 };
+                 if let Some(para) = target_para {
+                     if let Some(ctrl) = para.controls.get(ci) {
+@@ -2688,6 +2691,17 @@ impl DocumentCore {
+                                     crate::model::shape::ShapeObject::Curve(c) => {
+                                         c.drawing.text_box.is_some()
+                                     }
++                                    // OPENDURU PATCH 0043: 묶음은 안의 글상자를 눌렀을 때만 글상자로 본다.
++                                    crate::model::shape::ShapeObject::Group(_) => {
++                                        textbox_bboxes.iter().any(|tb| {
++                                            tb.context.parent_para_index == pi
++                                                && tb.context.path.iter().any(|e| e.control_index == ci)
++                                                && x >= tb.x
++                                                && x <= tb.x + tb.w
++                                                && y >= tb.y
++                                                && y <= tb.y + tb.h
++                                        })
++                                    }
+                                     _ => false,
+                                 },
+                                 _ => false,
+@@ -2728,7 +2742,8 @@ impl DocumentCore {
+                                         (offset as i64 - r.char_start as i64).abs()
+                                     }
+                                 });
+-                            if let Some((idx, _)) = nearest {
++                            // OPENDURU PATCH 0043: 칸 안 개체를 본문 글자의 자리로 답하지 않는다.
++                            if let Some((idx, _)) = nearest.filter(|_| cell_path.is_empty()) {
+                                 return Ok(run_hit(&runs[idx], offset));
+                             }
+                             // TextRun이 없으면 기본 반환
+@@ -2740,12 +2755,17 @@ impl DocumentCore {
+                             } else {
+                                 let entries: Vec<String> = cell_path
+                                     .iter()
+-                                    .map(|(t, c, p)| format!("[{},{},{}]", t, c, p))
++                                    .map(|(t, c, p)| {
++                                        format!(
++                                            "{{\"controlIndex\":{t},\"cellIndex\":{c},\"cellParaIndex\":{p}}}"
++                                        )
++                                    })
+                                     .collect();
++                                // OPENDURU PATCH 0043: 칸 안 글자를 눌렀을 때와 같은 모양으로 답한다.
++                                let (t, c, p) = cell_path[cell_path.len() - 1];
+                                 format!(
+-                                    ",\"cellPath\":[{}],\"innerControlIdx\":{}",
++                                    ",\"parentParaIndex\":{pi},\"controlIndex\":{t},\"cellIndex\":{c},\"cellParaIndex\":{p},\"cellPath\":[{}],\"innerControlIdx\":{ci}",
+                                     entries.join(","),
+-                                    ci
+                                 )
+                             };
+                             return legacy(format!(
+diff --git a/src/model/table.rs b/src/model/table.rs
+index 2b867a1..cf53a89 100644
+--- a/src/model/table.rs
++++ b/src/model/table.rs
+@@ -1208,12 +1208,36 @@ impl Table {
+     /// 패닉 → 모듈 트랩이 된다. 정상 파일은 실측상 최대 52,770 칸이라 아래
+     /// 분기가 아예 실행되지 않으므로 동작 불변이다.
+     pub fn rebuild_grid(&mut self) {
++        self.limit_declared_size();
+         match self.rebuild_grid_with_storage(&crate::storage::Unbounded) {
+             Ok(()) => (),
+             Err(never) => match never {},
+         }
+     }
+ 
++    /// OPENDURU PATCH 0043: 줄·칸 수를 터무니없이 크게 적은 표는 셀이 놓인 데까지로 줄인다.
++    /// 그대로 두면 쪽을 나누고 그리는 데서 적힌 수만큼 돌아 앱이 멈춘다(32,639줄 × 32,639칸으로 재현).
++    /// 정상 문서에서 잰 가장 큰 표는 52,770칸이다.
++    fn limit_declared_size(&mut self) {
++        const MOST: usize = 1_000_000;
++        if usize::from(self.row_count) * usize::from(self.col_count) <= MOST {
++            return;
++        }
++        let far = |at: fn(&Cell) -> u16| self.cells.iter().map(at).max().map_or(1, |v| v.saturating_add(1));
++        let rows = self.row_count.min(far(|c| c.row));
++        let cols = self.col_count.min(far(|c| c.col)).min(1_000);
++        self.col_count = cols;
++        self.row_count = rows.min((MOST / usize::from(cols.max(1))).min(65_535) as u16).max(1);
++        self.cells.retain(|c| c.row < rows && c.col < cols);
++        let (rows, cols) = (self.row_count, self.col_count);
++        self.cells.retain(|c| c.row < rows);
++        for cell in &mut self.cells {
++            cell.row_span = cell.row_span.min(rows - cell.row);
++            cell.col_span = cell.col_span.min(cols - cell.col);
++        }
++        self.row_sizes.truncate(usize::from(rows));
++    }
++
+     pub(crate) fn rebuild_grid_with_storage<S: crate::storage::Storage>(
+         &mut self,
+         storage: &S,
+@@ -1238,11 +1262,16 @@ impl Table {
+             // (row_span/col_span은 .max(1)로 최소값만 보장) row+row_span이 u16 상한을
+             // 넘을 수 있다. addressed_grid_len()과 같은 saturating 패턴으로 맞춘다.
+             for r in cell.row..cell.row.saturating_add(cell.row_span) {
++                // OPENDURU PATCH 0043: 격자 밖은 돌지 않는다(65,535 × 65,535로 합친 셀)
++                if (r as usize) * cc + usize::from(cell.col) >= self.cell_grid.len() {
++                    break;
++                }
+                 for c in cell.col..cell.col.saturating_add(cell.col_span) {
+                     let gi = (r as usize) * cc + (c as usize);
+-                    if gi < self.cell_grid.len() {
+-                        self.cell_grid[gi] = Some(idx);
++                    if gi >= self.cell_grid.len() {
++                        break;
+                     }
++                    self.cell_grid[gi] = Some(idx);
+                 }
+             }
+         }
+diff --git a/src/paint/builder.rs b/src/paint/builder.rs
+index 0659fde..968dcc4 100644
+--- a/src/paint/builder.rs
++++ b/src/paint/builder.rs
+@@ -1241,10 +1241,13 @@ impl LayerBuilder {
+                 ))
+             }
+             RenderNodeType::TextBox => {
+-                let clip = node
+-                    .print_clip_bbox
+-                    .filter(|_| !self.profile.shows_editor_visuals())
+-                    .unwrap_or(node.bbox);
++                // OPENDURU PATCH 0043: 정품은 화면에서도 글상자의 안쪽 여백이 아니라 도형 테두리에서
++                // 자른다. 줄이 안쪽 영역보다 높으면 글자 윗부분이 여백으로 조금 나온다.
++                let clip = match node.print_clip_bbox {
++                    Some(shape) if self.profile.shows_editor_visuals() => shape.union(&node.bbox),
++                    Some(shape) => shape,
++                    None => node.bbox,
++                };
+                 let child = LayerNode::group(
+                     node.bbox,
+                     Some(node.id),
+diff --git a/src/renderer/composer/line_breaking.rs b/src/renderer/composer/line_breaking.rs
+index 23198b8..8ea0761 100644
+--- a/src/renderer/composer/line_breaking.rs
++++ b/src/renderer/composer/line_breaking.rs
+@@ -4388,6 +4388,10 @@ pub(super) fn supports_cached_body_frame_controls(para: &Paragraph) -> bool {
+             || (remeasured && matches!(control, Control::Equation(eq) if eq.common.treat_as_char))
+             // 각주 본문은 단 아래에 따로 놓이고 참조 번호만 본문 폭을 소비한다.
+             || matches!(control, Control::Footnote(_))
++            // OPENDURU PATCH 0043: 머리말·꼬리말은 제 자리에 따로 놓여 줄 폭을 쓰지 않는다.
++            // 저장 줄이 없는 문단에서 빼면 45자 합성 줄바꿈이 그대로 남는다.
++            || (crate::renderer::para_has_no_stored_line_segs(para)
++                && matches!(control, Control::Header(_) | Control::Footer(_)))
+     })
+ }
+ 
+@@ -6662,10 +6666,6 @@ pub(crate) fn layout_picture_band(
+     // [#6202] 용지 기준(`Paper`/`Page`) 어울림 개체를 재는 데 필요한 본문 상자의 용지 원점.
+     paper_origin_px: (f64, f64),
+ ) -> Option<PictureBandLayout> {
+-    layout_picture_band_impl(
+-        paragraphs,
+-        host_index,
+-        column_width_px,
+     // OPENDURU PATCH 0042: 세로쓰기 본문의 개체는 눕힌 상자로 자리를 잡는다.
+     if crate::renderer::upright::mode() != crate::renderer::upright::NONE {
+         if let Some((_, laid)) = crate::renderer::upright::lay_down_section(paragraphs) {
+@@ -6680,6 +6680,10 @@ pub(crate) fn layout_picture_band(
+             );
+         }
+     }
++    layout_picture_band_impl(
++        paragraphs,
++        host_index,
++        column_width_px,
+         styles,
+         dpi,
+         paper_origin_px,
+@@ -7050,10 +7054,6 @@ fn reflow_line_segs_impl(
+     preserve_prefix_for_edit: Option<usize>,
+     split_stale_cell_reflow: bool,
+     object_line_font_basis: bool,
+-) -> bool {
+-    // 한 줄 셀을 편집하면 기존 줄의 소유권도 끝난다. 재생성된 줄은
+-    // 저장 후에도 원본 한컴 줄에만 적용하는 자간 판정으로 돌아가지 않는다.
+-    let edited_squeeze = paragraph_box.is_usable()
+ ) -> bool {
+     // OPENDURU PATCH 0042: 세로쓰기 본문의 개체는 눕힌 상자로 자리를 잡는다.
+     if crate::renderer::upright::mode() != crate::renderer::upright::NONE
+@@ -7091,6 +7091,10 @@ fn reflow_laid_line_segs(
+     preserve_prefix_for_edit: Option<usize>,
+     split_stale_cell_reflow: bool,
+     object_line_font_basis: bool,
++) -> bool {
++    // 한 줄 셀을 편집하면 기존 줄의 소유권도 끝난다. 재생성된 줄은
++    // 저장 후에도 원본 한컴 줄에만 적용하는 자간 판정으로 돌아가지 않는다.
++    let edited_squeeze = paragraph_box.is_usable()
+         && paragraph_box.line_wrap_squeeze()
+         && (preserve_prefix_for_edit.is_some() || para.stored_text_partition_is_dirty());
+     let preserved = match try_reflow_line_segs_impl(
+diff --git a/src/renderer/font_metrics_data.rs b/src/renderer/font_metrics_data.rs
+index 054cc62..2095424 100644
+--- a/src/renderer/font_metrics_data.rs
++++ b/src/renderer/font_metrics_data.rs
+@@ -382,6 +382,10 @@ pub(crate) fn verified_missing_glyph_supplier(
+         // 음영/양각의 세 replay 모두 HBATANG을 사용하며 자연 전진은 기존
+         // 공급 프로그램의 hmtx를 소비한다. 다른 문자·weight는 추정하지 않는다.
+         ("HYHeadLine-Medium", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
++        // OPENDURU PATCH 0043: 한컴 윤체도 정품 PDF에서 U+2024·U+2219를 HBATANG으로 찍는다.
++        ("Haan YHead B" | "Haan YHead L" | "Haan YHead M", _, _, _, '\u{2024}' | '\u{2219}') => {
++            Some("Haansoft Batang")
++        }
+         _ => None,
+     }
+ }
+@@ -461,6 +465,32 @@ fn local_program_metric_name(name: &str) -> Option<&'static str> {
+         "양재다운명조M" => Some("Yj DWMMOOGJO"),
+         "문체부 바탕체" => Some("MBatang"),
+         "나눔고딕 Light" => Some("NanumGothic Light"),
++        // OPENDURU PATCH 0043: 폭 표가 영문 이름으로만 있던 글꼴. 못 찾으면 영문을 모두 반 칸으로 재고 그 폭에 늘려 그린다.
++        "한컴 윤체 B" => Some("Haan YHead B"),
++        "한컴 윤체 L" => Some("Haan YHead L"),
++        "한컴 윤체 M" => Some("Haan YHead M"),
++        "한컴 윤고딕 240" => Some("Haan YGodic 240"),
++        "한컴 백제 B" => Some("Haan Baekje B"),
++        "한컴 백제 M" => Some("Haan Baekje M"),
++        "한컴 쿨재즈 B" => Some("Haan Cooljazz B"),
++        "한컴 쿨재즈 L" => Some("Haan Cooljazz L"),
++        "한컴 쿨재즈 M" => Some("Haan Cooljazz M"),
++        "한컴 바겐세일 B" => Some("Haan Sale B"),
++        "한컴 바겐세일 M" => Some("Haan Sale M"),
++        "한컴 솔잎 B" => Some("Haan Sollip B"),
++        "한컴 솔잎 M" => Some("Haan Sollip M"),
++        "한컴 소망 B" => Some("Haan Somang B"),
++        "한컴 소망 M" => Some("Haan Somang M"),
++        "HY그래픽M" => Some("HYGraphic-Medium"),
++        "HY궁서B" => Some("HYGungSo-Bold"),
++        "HY목각파임B" => Some("HYPMokGak-Bold"),
++        "HY얕은샘물M" => Some("HYShortSamul-Medium"),
++        "HY엽서L" => Some("HYPost-Light"),
++        "HY엽서M" => Some("HYPost-Medium"),
++        "새굴림" => Some("New Gulim"),
++        "맑은 고딕 Semilight" => Some("Malgun Gothic Semilight"),
++        "나눔고딕 ExtraBold" => Some("NanumGothicExtraBold"),
++        "나눔명조 ExtraBold" => Some("NanumMyeongjoExtraBold"),
+         _ => None,
+     }
+ }
+@@ -641,6 +671,27 @@ pub(crate) fn find_metric_decision<'a>(
+     name: &'a str,
+     bold: bool,
+     italic: bool,
++) -> Option<MetricLookupDecision<'a>> {
++    // OPENDURU PATCH 0043: 표에 없는 글꼴만 화면 쪽에서 재어 준 폭을 쓴다.
++    built_in_metric_decision(name, bold, italic).or_else(|| {
++        let (metric, bold_fallback) = super::host_font_metrics::find(name, bold)?;
++        Some(MetricLookupDecision {
++            requested_name: name,
++            lookup_name: name,
++            alias_resolved_name: name,
++            alias_rule_id: None,
++            metric,
++            bold_fallback,
++            match_kind: MetricMatchKind::NameFirst,
++            entry_index: usize::MAX,
++        })
++    })
++}
++
++pub(crate) fn built_in_metric_decision<'a>(
++    name: &'a str,
++    bold: bool,
++    italic: bool,
+ ) -> Option<MetricLookupDecision<'a>> {
+     let mut resolution = resolve_metric_name(name);
+     let mut lookup_name = name;
+diff --git a/src/renderer/host_font_metrics.rs b/src/renderer/host_font_metrics.rs
+new file mode 100644
+index 0000000..3ff5f5e
+--- /dev/null
++++ b/src/renderer/host_font_metrics.rs
+@@ -0,0 +1,128 @@
++//! OPENDURU PATCH 0043: 폭 표에 없는 글꼴의 폭을 화면 쪽에서 재어 알려 준다.
++//!
++//! 표에 없는 글꼴은 영문을 모두 반 칸으로 잡아, 그 폭에 맞춰 그리면 `M`은 눌리고 `I`는 기둥이 된다.
++//! 앱이 그 글꼴로 실제로 그릴 때의 폭을 한 번 재어 등록하면 줄 나눔과 그리기가 그 폭을 함께 쓴다.
++//! 표에 있는 글꼴은 언제나 표가 먼저다. 등록한 폭은 이 창(프로세스)이 끝날 때까지 남는다.
++
++use std::cell::RefCell;
++
++use super::font_metrics_data::{FontMetric, HangulMetric, LatinRange};
++
++const EM: u16 = 1000;
++/// 문서가 낯선 이름을 끝없이 등록해 메모리를 쓰지 못하게 한다.
++const MAX_FACES: usize = 512;
++const MAX_WIDTHS: usize = 4096;
++
++struct HostFace {
++    name: String,
++    regular: &'static FontMetric,
++    bold: Option<&'static FontMetric>,
++}
++
++thread_local! {
++    static FACES: RefCell<Vec<HostFace>> = const { RefCell::new(Vec::new()) };
++}
++
++/// `(처음 글자, 이어지는 글자들의 폭)`. 폭은 1000이 한 칸이고 0은 모르는 글자다.
++pub(crate) type WidthRanges = Vec<(u32, Vec<u16>)>;
++
++fn leak(name: &str, bold: bool, ranges: &WidthRanges, hangul: u16) -> &'static FontMetric {
++    let ranges: Vec<LatinRange> = ranges
++        .iter()
++        .filter(|(_, widths)| !widths.is_empty())
++        .map(|(start, widths)| LatinRange {
++            start: *start,
++            end: start + widths.len() as u32 - 1,
++            widths: Box::leak(widths.clone().into_boxed_slice()),
++        })
++        .collect();
++    let hangul = (hangul > 0).then(|| {
++        &*Box::leak(Box::new(HangulMetric {
++            cho_groups: 1,
++            jung_groups: 1,
++            jong_groups: 1,
++            cho_map: &[0; 19],
++            jung_map: &[0; 21],
++            jong_map: &[0; 28],
++            widths: Box::leak(vec![hangul].into_boxed_slice()),
++        }))
++    });
++    Box::leak(Box::new(FontMetric {
++        name: Box::leak(name.to_string().into_boxed_str()),
++        bold,
++        italic: false,
++        em_size: EM,
++        latin_ranges: Box::leak(ranges.into_boxed_slice()),
++        hangul,
++    }))
++}
++
++/// 새로 등록했으면 참. 이미 있거나 값이 이상하면 거짓이다.
++pub(crate) fn register(
++    name: &str,
++    regular: &WidthRanges,
++    bold: Option<&WidthRanges>,
++    hangul: u16,
++) -> bool {
++    let sane = |ranges: &WidthRanges| {
++        ranges.iter().map(|(_, widths)| widths.len()).sum::<usize>() <= MAX_WIDTHS
++            && ranges.iter().all(|(start, widths)| {
++                *start < 0x11_0000 && widths.iter().all(|width| *width <= 8 * EM)
++            })
++    };
++    if name.is_empty()
++        || name.len() > 256
++        || hangul > 8 * EM
++        || !sane(regular)
++        || !bold.is_none_or(sane)
++    {
++        return false;
++    }
++    FACES.with(|faces| {
++        let mut faces = faces.borrow_mut();
++        if faces.len() >= MAX_FACES || faces.iter().any(|face| face.name == name) {
++            return false;
++        }
++        faces.push(HostFace {
++            name: name.to_string(),
++            regular: leak(name, false, regular, hangul),
++            bold: bold.map(|ranges| leak(name, true, ranges, hangul)),
++        });
++        true
++    })
++}
++
++/// 등록한 폭과 '굵게 표가 따로 없어 흉내 낸 굵게인가'
++pub(crate) fn find(name: &str, bold: bool) -> Option<(&'static FontMetric, bool)> {
++    FACES.with(|faces| {
++        let faces = faces.borrow();
++        let face = faces.iter().find(|face| face.name == name)?;
++        Some(match face.bold {
++            Some(metric) if bold => (metric, false),
++            _ => (face.regular, bold),
++        })
++    })
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn measured_widths_fill_only_the_missing_faces() {
++        let widths = vec![(0x49, vec![280]), (0x4d, vec![910])];
++        assert!(register("오픈두루 시험체", &widths, None, 950));
++        assert!(!register("오픈두루 시험체", &widths, None, 950));
++        let found = super::super::font_metrics_data::find_metric("오픈두루 시험체", false, false)
++            .expect("등록한 글꼴");
++        assert_eq!(found.metric.get_width('I'), Some(280));
++        assert_eq!(found.metric.get_width('M'), Some(910));
++        assert_eq!(found.metric.get_width('힣'), Some(950));
++        assert_eq!(found.metric.get_width('A'), None);
++        // 표에 있는 글꼴은 등록해도 표가 이긴다
++        register("함초롬바탕", &widths, None, 500);
++        let built_in =
++            super::super::font_metrics_data::find_metric("함초롬바탕", false, false).unwrap();
++        assert_ne!(built_in.metric.get_width('힣'), Some(500));
++    }
++}
+diff --git a/src/renderer/layout/border_rendering.rs b/src/renderer/layout/border_rendering.rs
+index 6b2aa9c..341a421 100644
+--- a/src/renderer/layout/border_rendering.rs
++++ b/src/renderer/layout/border_rendering.rs
+@@ -854,6 +854,10 @@ pub(crate) fn render_edge_borders(
+ ) -> Vec<RenderNode> {
+     let mut nodes = Vec::new();
+     let row_count = if row_y.len() > 1 { row_y.len() - 1 } else { 0 };
++    // OPENDURU PATCH 0043: 줄 수가 0으로 적힌 깨진 표는 그릴 줄이 없다
++    if row_col_x.is_empty() {
++        return nodes;
++    }
+ 
+     // 수평 엣지 렌더링
+     for (ri, h_row) in h_edges.iter().enumerate() {
+diff --git a/src/renderer/layout/fill_background.rs b/src/renderer/layout/fill_background.rs
+index 9d38fd0..1692988 100644
+--- a/src/renderer/layout/fill_background.rs
++++ b/src/renderer/layout/fill_background.rs
+@@ -23,6 +23,25 @@ pub(super) fn paragraph_fill_line_index(para: Option<&Paragraph>, mut index: usi
+ }
+ 
+ impl LayoutEngine {
++    /// OPENDURU PATCH 0043: 한 줄의 글자 배경은 글자보다 모두 먼저 그린다. 그러지 않으면 뒤 조각의
++    /// 배경이 앞 조각의 끝 획을 덮는다. 배경끼리와 글자끼리의 차례는 그대로다.
++    pub(super) fn lift_run_backgrounds(line: &mut RenderNode) {
++        let is_background = |node: &RenderNode| {
++            !node.editor_only
++                && node.children.is_empty()
++                && matches!(&node.node_type, RenderNodeType::Rectangle(rect)
++                    if rect.style.stroke_color.is_none() && rect.para_index.is_none())
++        };
++        let late = line
++            .children
++            .iter()
++            .skip_while(|node| is_background(node))
++            .any(is_background);
++        if late {
++            line.children.sort_by_key(|node| !is_background(node));
++        }
++    }
++
+     pub(super) fn border_fill_background_nodes(
+         tree: &mut PageLayoutContext,
+         style: Option<&ResolvedBorderStyle>,
+diff --git a/src/renderer/layout/paragraph_layout.rs b/src/renderer/layout/paragraph_layout.rs
+index 42106dc..fb6c881 100644
+--- a/src/renderer/layout/paragraph_layout.rs
++++ b/src/renderer/layout/paragraph_layout.rs
+@@ -9889,6 +9889,7 @@ impl LayoutEngine {
+             }
+             let fill_anchor = (line_node.id, line_node.bbox.y);
+             if !unused_frame_lane {
++                Self::lift_run_backgrounds(&mut line_node);
+                 col_node.children.push(line_node);
+             }
+             // 줄간격 적용:
+diff --git a/src/renderer/layout/text_measurement.rs b/src/renderer/layout/text_measurement.rs
+index c14a49c..6384ffe 100644
+--- a/src/renderer/layout/text_measurement.rs
++++ b/src/renderer/layout/text_measurement.rs
+@@ -4014,6 +4014,8 @@ fn is_fullwidth_symbol(c: char) -> bool {
+         // Haansoft Batang 글리프는 1024/1024em이다. 메트릭 결측으로
+         // 반각을 쓰면 85% 장평의 가운데 정렬에서 약 3.4px 오른쪽으로 밀린다.
+         | '\u{F0034}' | '\u{F0036}'
++        // OPENDURU PATCH 0043: 같은 글꼴의 네모 화살표(U+F007E)도 정품 PDF에서 1em이다.
++        | '\u{F007E}'
+     )
+     || ('\u{2190}'..='\u{21FF}').contains(&c) // Arrows (→, ⇨, ⇒ 등)
+     || ('\u{2460}'..='\u{24FF}').contains(&c) // Enclosed Alphanumerics (①②③ 등)
+diff --git a/src/renderer/mod.rs b/src/renderer/mod.rs
+index 79dd312..f40ccc4 100644
+--- a/src/renderer/mod.rs
++++ b/src/renderer/mod.rs
+@@ -14,6 +14,7 @@ pub(crate) mod arrow;
+ #[cfg(any(feature = "native-skia", target_arch = "wasm32"))]
+ pub(crate) mod bitmap_raster;
+ pub(crate) mod blank_band;
++pub(crate) mod host_font_metrics;
+ pub mod canvas;
+ pub mod canvas_text_font;
+ pub mod canvaskit_policy;
+@@ -153,8 +154,8 @@ pub(crate) mod tab_leader;
+ pub(crate) mod text_decoration;
+ pub(crate) mod text_direction;
+ pub(crate) mod text_transform;
+-pub use text_direction::{BidiLayout, BidiVisualRun};
+ pub(crate) mod upright;
++pub use text_direction::{BidiLayout, BidiVisualRun};
+ pub mod typeset;
+ #[cfg(target_arch = "wasm32")]
+ pub mod web_canvas;
+diff --git a/src/renderer/render_tree.rs b/src/renderer/render_tree.rs
+index 78e3410..06fe9b0 100644
+--- a/src/renderer/render_tree.rs
++++ b/src/renderer/render_tree.rs
+@@ -928,6 +928,14 @@ impl BoundingBox {
+         }
+     }
+ 
++    /// OPENDURU PATCH 0043: 두 상자를 모두 담는 상자
++    pub fn union(&self, other: &BoundingBox) -> BoundingBox {
++        let (x, y) = (self.x.min(other.x), self.y.min(other.y));
++        let right = (self.x + self.width).max(other.x + other.width);
++        let bottom = (self.y + self.height).max(other.y + other.height);
++        BoundingBox::new(x, y, right - x, bottom - y)
++    }
++
+     /// 다른 박스와 겹치는지 확인
+     pub fn intersects(&self, other: &BoundingBox) -> bool {
+         self.x < other.x + other.width
+diff --git a/src/renderer/svg.rs b/src/renderer/svg.rs
+index 4dbca6c..2ed8070 100644
+--- a/src/renderer/svg.rs
++++ b/src/renderer/svg.rs
+@@ -159,6 +159,8 @@ pub enum FontEmbedMode {
+ pub struct SvgRenderer {
+     /// SVG 출력 버퍼
+     output: super::svg_buffer::SvgBuffer,
++    /// OPENDURU PATCH 0043: 지금 그리는 줄에서 내보낸 음영 네모의 자리
++    line_shades: Vec<std::ops::Range<usize>>,
+     image_uris: image_uri::ImageUris,
+     /// 그라데이션 정의 버퍼 (<defs> 내부)
+     defs: Vec<String>,
+@@ -410,6 +412,7 @@ impl SvgRenderer {
+     pub fn new() -> Self {
+         Self {
+             output: Default::default(),
++            line_shades: Vec::new(),
+             image_uris: Default::default(),
+             defs: Vec::new(),
+             gradient_counter: 0,
+@@ -937,6 +940,41 @@ impl SvgRenderer {
+     }
+ 
+     /// 개별 노드를 SVG로 렌더링
++    /// OPENDURU PATCH 0043: 한 줄의 음영은 글자보다 모두 먼저 그린다. 그러지 않으면 뒤 조각의
++    /// 음영이 앞 조각의 끝 획을 덮는다.
++    pub(super) fn begin_line_shades(&mut self) -> (usize, Vec<std::ops::Range<usize>>) {
++        (self.output.len(), std::mem::take(&mut self.line_shades))
++    }
++
++    /// 줄 안에서 그린 음영 조각을 줄 맨 앞으로 옮긴다. 변환·자르기 묶음 안의 것은 그대로 둔다.
++    pub(super) fn end_line_shades(&mut self, line: (usize, Vec<std::ops::Range<usize>>)) {
++        let shades = std::mem::replace(&mut self.line_shades, line.1);
++        let mut front = line.0;
++        for shade in &shades {
++            let Some(between) = self.output.get(front..shade.start) else {
++                continue;
++            };
++            if between.is_empty() {
++                front = shade.end;
++                continue;
++            }
++            if between.matches("<g").count() != between.matches("</g>").count() {
++                continue;
++            }
++            let Some(rect) = self
++                .output
++                .get(shade.clone())
++                .filter(|rect| rect.starts_with("<rect "))
++                .map(str::to_string)
++            else {
++                continue;
++            };
++            self.output.remove(shade.clone());
++            self.output.insert_str(front, &rect);
++            front += rect.len();
++        }
++    }
++
+     fn render_node(&mut self, node: &RenderNode) {
+         if let Some(paths) = &node.paint_clip {
+             let mut source = node.clone();
+@@ -1054,6 +1092,10 @@ impl SvgRenderer {
+                     };
+                     let mut attrs = format!("font-family=\"{}\" font-size=\"{}\" fill=\"{}\" text-anchor=\"middle\"",
+                         escape_xml(&font_family), font_size, color);
++                    // OPENDURU PATCH 0042: 본문 세로쓰기의 눕힌 글자는 기준선을 맞춘다.
++                    if !lies {
++                        attrs.push_str(" dominant-baseline=\"central\"");
++                    }
+                     if let Some(w) = faux_bold_stroke_width(&run.style, font_size) {
+                         attrs.push_str(&faux_bold_stroke_attr(w, &color));
+                     } else if run.style.is_visually_bold() {
+@@ -1067,6 +1109,12 @@ impl SvgRenderer {
+                             super::text_italic::CSS_STYLE
+                         ));
+                     }
++                    // OPENDURU PATCH 0042: 장평은 눕힌 글자를 줄을 따라 좁히거나 늘인다.
++                    let squeeze = if lies && (run.style.ratio - 1.0).abs() > 0.001 && run.style.ratio > 0.0 {
++                        format!(" translate({cx},0) scale({},1) translate({},0)", run.style.ratio, -cx)
++                    } else {
++                        String::new()
++                    };
+                     for c in run.display_or_text().chars() {
+                         if c == ' ' {
+                             continue;
+@@ -1074,11 +1122,11 @@ impl SvgRenderer {
+                         self.output.push_str(&format!(
+                             "<text x=\"{}\" y=\"{}\" {} transform=\"rotate({},{},{}){squeeze}\">{}</text>\n",
+                             cx,
+-                            cy,
++                            y,
+                             attrs,
+                             run.rotation,
+                             cx,
+-                            y,
++                            cy,
+                             escape_xml(&c.to_string()),
+                         ));
+                     }
+@@ -1092,10 +1140,6 @@ impl SvgRenderer {
+                     // [#6451] 장식선은 레이아웃 폭을 따른다 — 작성기 자체 측정과
+                     // 어긋나면 run 경계마다 실틈이 남는다.
+                     self.active_decoration_width = Some(node.bbox.width);
+-                    // OPENDURU PATCH 0042: 본문 세로쓰기의 눕힌 글자는 기준선을 맞춘다.
+-                    if !lies {
+-                        attrs.push_str(" dominant-baseline=\"central\"");
+-                    }
+                     self.draw_text_positioned(
+                         run.metric_or_display_text(),
+                         node.bbox.x,
+@@ -1109,12 +1153,6 @@ impl SvgRenderer {
+                 if self.show_paragraph_marks || self.show_control_codes {
+                     // 조판부호 마커 TextRun은 공백 기호 표시 건너뛰기
+                     let is_marker = !matches!(
+-                    // OPENDURU PATCH 0042: 장평은 눕힌 글자를 줄을 따라 좁히거나 늘인다.
+-                    let squeeze = if lies && (run.style.ratio - 1.0).abs() > 0.001 && run.style.ratio > 0.0 {
+-                        format!(" translate({cx},0) scale({},1) translate({},0)", run.style.ratio, -cx)
+-                    } else {
+-                        String::new()
+-                    };
+                         run.field_marker,
+                         crate::renderer::render_tree::FieldMarkerType::None
+                     );
+@@ -3905,11 +3943,13 @@ impl Renderer for SvgRenderer {
+                     .as_ref()
+                     .map(|p| p.segments(text.chars().count()))
+                     .unwrap_or_else(|| vec![(0.0, text_width)]);
++                let shade_start = self.output.len();
+                 for (left, right) in spans {
+                     self.output.push_str(&format!(
+                         "<rect x=\"{:.4}\" y=\"{:.4}\" width=\"{:.4}\" height=\"{:.4}\" fill=\"{}\"/>\n",
+                         x + left, y - font_size, right-left, font_size*1.2, color_to_svg(style.shade_color)));
+                 }
++                self.line_shades.push(shade_start..self.output.len());
+             }
+         }
+ 
+@@ -3995,7 +4035,10 @@ impl Renderer for SvgRenderer {
+                         ));
+                         continue;
+                     }
+-                    let char_x = x + cluster_x(*char_idx, cluster_str) + dx;
++                    let char_x = x
++                        + cluster_x(*char_idx, cluster_str)
++                        + unfit_narrow_shift(cluster_str, glyph_advance(*char_idx, cluster_str), style, ratio)
++                        + dx;
+                     let char_y = y + dy;
+                     let length_attrs = svg_cluster_text_length_attrs(
+                         cluster_str,
+@@ -4200,7 +4243,9 @@ impl Renderer for SvgRenderer {
+                     ));
+                     continue;
+                 }
+-                let char_x = x + cluster_x(*char_idx, cluster_str);
++                let char_x = x
++                    + cluster_x(*char_idx, cluster_str)
++                    + unfit_narrow_shift(cluster_str, glyph_advance(*char_idx, cluster_str), style, ratio);
+                 let length_attrs = svg_cluster_text_length_attrs(
+                     cluster_str,
+                     glyph_advance(*char_idx, cluster_str),
+@@ -4629,6 +4674,29 @@ fn svg_text_length_attrs(
+     )
+ }
+ 
++/// OPENDURU PATCH 0043: 폭을 모르는 글꼴의 좁은 영문은 반 칸으로 잡혀 있다. 그 폭에 맞춰 늘리면
++/// `I`가 네모 기둥이 된다. 늘리지 않고 제 모양으로 칸 가운데에 둔다. 값은 그 글자의 대강의 폭(em)이다.
++fn unfit_narrow_em(cluster: &str, style: &TextStyle) -> Option<f64> {
++    let mut chars = cluster.chars();
++    let em = match (chars.next()?, chars.next()) {
++        ('i' | 'j' | 'l', None) => 0.25,
++        ('I', None) => 0.28,
++        ('f' | 't', None) => 0.33,
++        ('r', None) => 0.36,
++        _ => return None,
++    };
++    let family = style.font_family.split(',').next().unwrap_or("").trim().trim_matches('\'');
++    let measured = style.supplemental_metrics.as_ref().is_some_and(|m| m.is_active())
++        || super::font_metrics_data::find_metric(family, style.is_visually_bold(), style.italic).is_some();
++    (!measured).then_some(em)
++}
++
++fn unfit_narrow_shift(cluster: &str, advance: f64, style: &TextStyle, ratio: f64) -> f64 {
++    unfit_narrow_em(cluster, style).map_or(0.0, |em| {
++        ((advance - em * style.effective_font_size() * ratio) / 2.0).max(0.0)
++    })
++}
++
+ fn svg_cluster_text_length_attrs(
+     cluster_str: &str,
+     layout_cluster_advance: f64,
+@@ -4639,6 +4707,9 @@ fn svg_cluster_text_length_attrs(
+     let Some(glyph_advance) = style.glyph_fit_advance(layout_cluster_advance) else {
+         return String::new();
+     };
++    if unfit_narrow_em(cluster_str, style).is_some() {
++        return String::new();
++    }
+     // Proportional Hangul metrics can be much narrower than the browser fallback.
+     // Fit without moving origins; uniform Hangul metrics may also be below one em.
+     let mut chars = cluster_str.chars();
+diff --git a/src/renderer/svg_buffer.rs b/src/renderer/svg_buffer.rs
+index b1bfd63..2c9f21f 100644
+--- a/src/renderer/svg_buffer.rs
++++ b/src/renderer/svg_buffer.rs
+@@ -68,6 +68,9 @@ impl SvgBuffer {
+             self.text.insert_str(index, value);
+         }
+     }
++    pub(super) fn remove(&mut self, range: std::ops::Range<usize>) {
++        self.text.replace_range(range, "");
++    }
+     pub(super) fn clear(&mut self) {
+         self.text.clear();
+     }
+diff --git a/src/renderer/svg_layer.rs b/src/renderer/svg_layer.rs
+index 7f77af2..bc497dd 100644
+--- a/src/renderer/svg_layer.rs
++++ b/src/renderer/svg_layer.rs
+@@ -258,9 +258,14 @@ impl SvgLayerRenderer {
+                     }
+                     self.renderer.begin_layer_transform(matrix);
+                 }
++                let line = matches!(group_kind, crate::paint::GroupKind::TextLine(_))
++                    .then(|| self.renderer.begin_line_shades());
+                 for child in children {
+                     self.render_node(child, active_layer, plane, spans)?;
+                 }
++                if let Some(line) = line {
++                    self.renderer.end_line_shades(line);
++                }
+                 if matrix.is_some() {
+                     self.renderer.end_layer_transform();
+                 }
+diff --git a/src/renderer/typeset/table/continuation.rs b/src/renderer/typeset/table/continuation.rs
+index b33df5c..9d61adc 100644
+--- a/src/renderer/typeset/table/continuation.rs
++++ b/src/renderer/typeset/table/continuation.rs
+@@ -93,7 +93,66 @@ pub(in crate::renderer::typeset) struct PendingTableFootnoteFragment {
+     pub(in crate::renderer::typeset) fragment: FootnoteFragment,
+ }
+ 
++/// OPENDURU PATCH 0043: 깨진 표는 나아가지 못한 채 새 쪽만 만들거나 두 자리를 오갈 수 있다.
++/// 이미 지난 자리로 돌아온 횟수를 세어 그 줄을 건너뛰고, 그런 줄이 많으면 표를 끝낸다.
++#[derive(Default)]
++struct StallGuard {
++    /// 가장 멀리 간 줄에서 지나온 자리
++    seen: std::collections::HashSet<u64>,
++    furthest_row: usize,
++    /// 돌아온 횟수: 아무것도 놓지 못했을 때와 놓았을 때
++    skipped: usize,
++    emitted: usize,
++    /// 건너뛴 줄 수
++    rows: usize,
++}
++
++impl StallGuard {
++    const SKIPPED: usize = 8;
++    const EMITTED: usize = 200;
++    const ROWS: usize = 16;
++
++    fn watch(&mut self, cursor: &mut TableContinuationCursor, emitted: bool, row_count: usize) {
++        if cursor.row > self.furthest_row {
++            self.furthest_row = cursor.row;
++            self.seen.clear();
++            (self.skipped, self.emitted) = (0, 0);
++        }
++        if self.seen.insert(cursor.place()) {
++            return;
++        }
++        if emitted {
++            self.emitted += 1;
++        } else {
++            self.skipped += 1;
++        }
++        if self.skipped >= Self::SKIPPED || self.emitted >= Self::EMITTED {
++            self.rows += 1;
++            cursor.row = cursor.row.max(self.furthest_row);
++            cursor.skip_consumed_row();
++            if self.rows >= Self::ROWS {
++                cursor.row = cursor.row.max(row_count);
++            }
++        }
++    }
++}
++
+ impl TableContinuationCursor {
++    /// 다음에 놓을 내용의 자리. 쪽 상자 장부는 진행으로 보지 않는다.
++    fn place(&self) -> u64 {
++        use std::hash::{Hash, Hasher};
++        let mut hash = std::collections::hash_map::DefaultHasher::new();
++        (self.row, &self.start_cut, self.start_cut_is_block).hash(&mut hash);
++        self.start_row_height_override
++            .map(f64::to_bits)
++            .hash(&mut hash);
++        self.remaining_child_row
++            .map(|(row, height)| (row, height.to_bits()))
++            .hash(&mut hash);
++        self.next_table_footnote.hash(&mut hash);
++        hash.finish()
++    }
++
+     pub(in crate::renderer::typeset) fn skip_consumed_row(&mut self) {
+         self.row = self.row.saturating_add(1);
+         self.start_cut.clear();
+@@ -309,8 +368,14 @@ impl BlockTableContinuationContext {
+         }
+         self.steps_completed = self.steps_completed.saturating_add(1);
+         let step_start_fragments = self.cursor.fragments_emitted;
++        let mut stall = StallGuard::default();
+         loop {
+-            match next(&self.prepared, &mut self.flow_state, &mut self.cursor) {
++            let iteration = next(&self.prepared, &mut self.flow_state, &mut self.cursor);
++            if !matches!(iteration, TableContinuationIteration::Complete) {
++                let emitted = matches!(iteration, TableContinuationIteration::Emitted);
++                stall.watch(&mut self.cursor, emitted, self.prepared.row_count);
++            }
++            match iteration {
+                 TableContinuationIteration::Skipped => {
+                     if self.cursor.row >= self.prepared.row_count {
+                         return;
+@@ -340,3 +405,34 @@ impl BlockTableContinuationContext {
+         self.flow_state
+     }
+ }
++
++#[cfg(test)]
++mod stall_tests {
++    use super::{StallGuard, TableContinuationCursor};
++
++    #[test]
++    fn stuck_rows_are_skipped_and_moving_rows_are_not() {
++        let mut guard = StallGuard::default();
++        let mut cursor = TableContinuationCursor::default();
++        // 한 줄이 여러 쪽에 걸쳐도 내용이 줄어들면 그대로 둔다
++        for unit in 1..5_000 {
++            cursor.start_cut = vec![unit];
++            guard.watch(&mut cursor, true, 100);
++        }
++        assert_eq!(cursor.row, 0);
++        // 두 자리를 오가면 건너뛴다
++        for turn in 0..=StallGuard::EMITTED {
++            if cursor.row > 0 {
++                break;
++            }
++            cursor.start_cut = vec![1 + turn % 2];
++            guard.watch(&mut cursor, true, 100);
++        }
++        assert_eq!(cursor.row, 1);
++        // 아무것도 놓지 못하는 줄이 이어지면 표를 끝낸다
++        while cursor.row < 100 {
++            guard.watch(&mut cursor, false, 100);
++        }
++        assert_eq!((cursor.row, guard.rows), (100, StallGuard::ROWS));
++    }
++}
+diff --git a/src/wasm_api.rs b/src/wasm_api.rs
+index 6588933..9e7355a 100644
+--- a/src/wasm_api.rs
++++ b/src/wasm_api.rs
+@@ -9848,6 +9848,39 @@ impl HwpDocument {
+ 
+     // ─── Phase 2 끝 ─────────────────────────────────────────
+ 
++    /// [OpenDuru 0043] 폭을 모르는 글꼴이면 그 글꼴로 그릴 때 쓰는 font-family 목록, 아는 글꼴이면 빈 글.
++    #[wasm_bindgen(js_name = fontChainWithoutWidths)]
++    pub fn font_chain_without_widths(name: &str) -> String {
++        if crate::renderer::font_metrics_data::find_metric(name, false, false).is_some() {
++            return String::new();
++        }
++        crate::renderer::render_font_family_chain(name)
++    }
++
++    /// [OpenDuru 0043] 화면 쪽에서 잰 글꼴 폭을 등록한다(1000이 한 칸).
++    /// `{"name","regular":[[처음 글자, [폭…]], …],"bold":같은 꼴 또는 null,"hangul":폭}`.
++    /// 폭 표에 있는 글꼴에는 쓰이지 않는다. 새로 등록했으면 참이고, 그때는 문서를 다시 배치해야 한다.
++    #[wasm_bindgen(js_name = registerFontWidths)]
++    pub fn register_font_widths(json: &str) -> bool {
++        #[derive(serde::Deserialize)]
++        struct Widths {
++            name: String,
++            regular: crate::renderer::host_font_metrics::WidthRanges,
++            #[serde(default)]
++            bold: Option<crate::renderer::host_font_metrics::WidthRanges>,
++            #[serde(default)]
++            hangul: u16,
++        }
++        serde_json::from_str::<Widths>(json).is_ok_and(|widths| {
++            crate::renderer::host_font_metrics::register(
++                &widths.name,
++                &widths.regular,
++                widths.bold.as_ref(),
++                widths.hangul,
++            )
++        })
++    }
++
+     /// [OpenDuru 0004] 저장할 때 미리보기(PrvText·PrvImage, HWPX는 Preview/)를 지금 문서로 바꾼다.
+     /// 엔진은 연 파일의 미리보기를 그대로 다시 쓰므로, 고친 뒤 저장하면 탐색기 미리보기에 지운 글이 남는다.
+     /// 글은 본문 문단 앞부분(한컴처럼 약 1,000자), 그림은 화면이 그린 첫 쪽 PNG(비면 그림은 그대로 둔다).

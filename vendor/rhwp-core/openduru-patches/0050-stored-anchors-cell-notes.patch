@@ -1,0 +1,404 @@
+diff --git a/src/renderer/float_placement.rs b/src/renderer/float_placement.rs
+index 8b52f03..99c423d 100644
+--- a/src/renderer/float_placement.rs
++++ b/src/renderer/float_placement.rs
+@@ -12755,8 +12755,10 @@ pub(crate) fn native_single_cell_rowbreak_page_fragment(
+ /// 새 조각은 중간 행 내부 컷에서도 독립 프레임을 연다. 원본의 위 여백만
+ /// 0·141·282 HU로 바꾼 한컴 Print는 모두74쪽이며, 중간 행에서 이어지는
+ /// 조각의 위 괘선도 선언 여백에 따라 이동했다. 마지막 행인지로 바깥
+-/// 프레임 소유를 제한하지 않는다. 한 열의 거대 셀(#2214)은 이 여백을
+-/// 다시 열지 않아야 PDF와 맞는다.
++/// 프레임 소유를 제한하지 않는다.
++/// 한 열 표도 같다: 제목 행 아래 한 칸이 280쪽을 잇는 의안 문서에서 정품 한/글이 만든 PDF 의
++/// 이어지는 쪽은 모두 첫 글줄이 본문 위 + 283HU + 칸 안여백에 놓인다. 1×1 표와 다열 표만
++/// 열고 한 열을 빼던 종전 조건은 그 쪽들을 여백만큼 위에 그렸다.
+ /// [#7418] 두 열 표도 여백을 다시 연다. 76076 p34의 첫 괘선은 77.3px(HWP
+ /// 2020) / 77.5px(2024), 78494 p20·p21은 77.5px이다. 모두 본문 상단
+ /// 75.6px에 141HU를 더한 값이다. 이전 `col_count > 2` 조건은 76076 p34가
+@@ -12774,7 +12776,6 @@ pub(crate) fn native_multirow_rowbreak_reopens_outer_top(
+     native_hwp5_layout
+         && is_continuation
+         && table.row_count > 1
+-        && table.col_count > 1
+         && !start_cut.is_empty()
+         && table.outer_margin_top > 0
+         && (is_para_topbottom_float(&table.common) || native_square_repeated_header_rowbreak(table))
+diff --git a/src/renderer/layout.rs b/src/renderer/layout.rs
+index 25e5733..ab0462e 100644
+--- a/src/renderer/layout.rs
++++ b/src/renderer/layout.rs
+@@ -13717,8 +13717,12 @@ impl LayoutEngine {
+                                     para, pic,
+                                 ))
+                             });
++                        // 그림이 한 줄을 좌우로 가른 빈 문단은 다음 줄이 표 띠에 밀려 사다리가
++                        // 침묵해도 저장 조각 자체가 줄 하나를 증언한다(조판과 같은 판정).
++                        let split_row = crate::renderer::stored_float_anchor::blank_host_owns_split_row(para);
+                         let advance_line = ladder_verdict.unwrap_or_else(|| {
+                             no_stored_ladder_square_host
++                                || split_row
+                                 || no_stored_ladder_behind_text_picture_host
+                                 || textless_infront_para_host_requires_line_advance(para)
+                         });
+@@ -13761,11 +13765,17 @@ impl LayoutEngine {
+                                 })
+                                 .flatten();
+                             let advance = ladder_delta_px.unwrap_or_else(|| {
+-                                let lines = paragraph_line_advance_px(
+-                                    para,
+-                                    composed.get(*para_index),
+-                                    self.dpi,
+-                                );
++                                let lines = match para.line_segs.first() {
++                                    Some(row) if split_row => hwpunit_to_px(
++                                        (row.line_height + row.line_spacing).max(0),
++                                        self.dpi,
++                                    ),
++                                    _ => paragraph_line_advance_px(
++                                        para,
++                                        composed.get(*para_index),
++                                        self.dpi,
++                                    ),
++                                };
+                                 if crate::renderer::para_has_no_stored_line_segs(para) {
+                                     // [#5929] 사다리가 없으면 조판이 기준이다 — typeset 은
+                                     // 이 문단을 `sb + lines + sa` 로 계상한다(형제 빈 문단과
+@@ -15923,6 +15933,30 @@ impl LayoutEngine {
+                             // 빈 host 전폭 어울림 표의 상단은 typeset 이 흐름에 예약한
+                             // `세로 오프셋 + 위 바깥여백` 아래다.
+                             y_offset + table_top
++                        } else if let Some(offset) = (tbl_is_square
++                            && !profile.session_edited()
++                            && (profile.hwp5_stored_pagination_layout()
++                                || profile.hwpx_stored_layout()))
++                        .then(|| {
++                            let next = paragraphs.get(para_index + 1)?;
++                            let before = |p: &Paragraph| {
++                                styles.para_styles.get(p.para_shape_id as usize).map_or(0, |s| {
++                                    i64::from(super::px_to_hwpunit(s.spacing_before, self.dpi))
++                                })
++                            };
++                            crate::renderer::stored_float_anchor::stored_square_table_below_inline_object_offset_hu(
++                                para, next, t, before(para), before(next),
++                            )
++                        })
++                        .flatten()
++                        {
++                            // 글자처럼 취급한 개체 줄 아래의 어울림 표. 저장 뒤 줄이 문단 윗변에서
++                            // 잰 세로 오프셋을 증언한다.
++                            para_y_for_table
++                                + hwpunit_to_px(
++                                    offset + i32::from(t.outer_margin_top),
++                                    self.dpi,
++                                )
+                         } else if let Some(om_top) = square_float_outer_margin_top_hu(t)
+                             .filter(|_| !para_has_visible_text(para))
+                         {
+diff --git a/src/renderer/layout/paragraph_layout.rs b/src/renderer/layout/paragraph_layout.rs
+index df5193d..eded217 100644
+--- a/src/renderer/layout/paragraph_layout.rs
++++ b/src/renderer/layout/paragraph_layout.rs
+@@ -9961,6 +9961,11 @@ impl LayoutEngine {
+                 && !has_ole_shape_square_wrap
+                 && runs_all_whitespace
+                 && !completes_visible_stored_row
++                // 그림이 좌우로 가른 빈 줄은 마지막 조각이 한 줄 높이를 낸다(조판과 같은 판정).
++                && !(line_idx + 1 == end
++                    && para.is_some_and(
++                        crate::renderer::stored_float_anchor::blank_host_owns_split_row,
++                    ))
+                 && !line_has_tac_control(composed, line_idx);
+             // 촘촘한 미주 수식 문단에는 다음 줄과 char_start가 같은 선행
+             // 퇴화 LINE_SEG가 들어오는 경우가 있다. 해당 줄 자체에는 TAC가
+diff --git a/src/renderer/layout/picture_footnote.rs b/src/renderer/layout/picture_footnote.rs
+index 2ec5f34..7178e00 100644
+--- a/src/renderer/layout/picture_footnote.rs
++++ b/src/renderer/layout/picture_footnote.rs
+@@ -3096,6 +3096,26 @@ impl LayoutEngine {
+         y
+     }
+ 
++    /// 칸 안 각주/미주 참조 번호의 대비책.
++    ///
++    /// 가로쓰기 문단은 줄을 그릴 때 번호를 제자리에 함께 넣는다. 쪽에 걸친 칸에서는
++    /// 이 쪽에 번호가 하나도 없을 수 있는데, 그때 대비책을 돌리면 다른 쪽 문단의 번호가
++    /// 이 쪽 줄 위에 쌓인다. 그래서 줄이 번호를 갖지 않는 세로쓰기 칸에만 쓴다.
++    pub(crate) fn add_cell_footnote_superscripts(
++        &self,
++        tree: &mut PageLayoutContext,
++        cell_node: &mut RenderNode,
++        cell: &crate::model::table::Cell,
++        styles: &ResolvedStyleSet,
++    ) {
++        if cell.text_direction == 0 {
++            return;
++        }
++        for para in &cell.paragraphs {
++            self.add_footnote_superscripts(tree, cell_node, para, styles);
++        }
++    }
++
+     /// 문단 내 각주/미주 컨트롤에 대해 윗첨자 참조 번호를 렌더링한다.
+     ///
+     /// 마지막 TextLine의 마지막 TextRun 우측에 윗첨자 번호를 추가한다.
+diff --git a/src/renderer/layout/table_layout.rs b/src/renderer/layout/table_layout.rs
+index 19cce72..2309a17 100644
+--- a/src/renderer/layout/table_layout.rs
++++ b/src/renderer/layout/table_layout.rs
+@@ -13495,9 +13495,7 @@ content_cell_y + pad_top + match cell.vertical_align {
+             } // else (가로쓰기)
+ 
+             // 셀 내 각주 참조 번호 윗첨자
+-            for para in &cell.paragraphs {
+-                self.add_footnote_superscripts(tree, &mut cell_node, para, styles);
+-            }
++            self.add_cell_footnote_superscripts(tree, &mut cell_node, cell, styles);
+ 
+             // (b) 셀 테두리를 수집한다. 열별 높이가 다른 표는 row_y 격자로
+             // 테두리를 그릴 수 없으므로 셀 bbox 기준 라인을 별도로 생성한다.
+diff --git a/src/renderer/layout/table_partial.rs b/src/renderer/layout/table_partial.rs
+index 20ca28a..f51678d 100644
+--- a/src/renderer/layout/table_partial.rs
++++ b/src/renderer/layout/table_partial.rs
+@@ -6903,9 +6903,7 @@ cell_y + pad_top + match cell.vertical_align {
+                 }
+             }
+             // 각주 참조 번호
+-            for para in &cell.paragraphs {
+-                self.add_footnote_superscripts(tree, &mut cell_node, para, styles);
+-            }
++            self.add_cell_footnote_superscripts(tree, &mut cell_node, cell, styles);
+ 
+             // [#4159] `end_cut=[]`인 종료 유닛 창은 이후 continuation이 없다. 재귀
+             // 중첩 표의 bottom stroke가 top padding만큼 셀 clip을 넘는 경우에만
+diff --git a/src/renderer/stored_float_anchor.rs b/src/renderer/stored_float_anchor.rs
+index fa4eada..a5097f3 100644
+--- a/src/renderer/stored_float_anchor.rs
++++ b/src/renderer/stored_float_anchor.rs
+@@ -82,6 +82,134 @@ pub(crate) fn stored_empty_anchor_stack_closes_at_outer_box(
+         && stored_float_box_closes_at_next_host(para, next, table, para_spacing_before_hu)
+ }
+ 
++/// 폭 0 줄만 든 빈 앵커의 자리차지 표 뒤에 **글자처럼 취급한 표**만 든 문단이 올 때, 표의 바깥
++/// 상자 아래끝에서 뒤 문단 윗변까지 저장 사다리가 증언하는 거리(HWPUNIT).
++///
++/// 폭 0 인 host 줄은 표와 같은 문단 윗변에서 시작하므로 표 아래에 줄을 따로 두지 않는다. 한/글은
++/// 뒤 문단을 `max(표 바깥 상자 아래끝, host 줄 끝)`에 둔다. 표가 깊으면 줄은 띠 안에 묻혀 거리가
++/// 0 이고, 줄이 더 깊으면 그 차이만 남는다. 어느 쪽이든 host 줄간격을 표 뒤에 더하지 않는다.
++///
++/// 저장 뒤 줄이 이 등식과 1 HWPUNIT 까지 같을 때만 답한다.
++pub(crate) fn stored_zero_width_anchor_inline_table_gap_hu(
++    para: &Paragraph,
++    next: &Paragraph,
++    table: &Table,
++    para_spacing: (i64, i64),
++    next_spacing_before_hu: i64,
++) -> Option<i64> {
++    use crate::model::control::Control;
++    let clean = |p: &Paragraph| !p.stored_text_partition_is_dirty() && !p.cell_format_vpos_dirty;
++    let objects = |p: &Paragraph| {
++        p.controls
++            .iter()
++            .filter(|c| matches!(c, Control::Table(_) | Control::Picture(_) | Control::Shape(_)))
++            .count()
++    };
++    if !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
++        || !clean(para)
++        || !clean(next)
++        || crate::renderer::layout::para_has_non_whitespace_text(para)
++        || crate::renderer::layout::para_has_non_whitespace_text(next)
++        || objects(para) != 1
++        || !next.controls.iter().any(|c| matches!(c, Control::Table(t) if t.common.treat_as_char))
++        || next.controls.iter().any(|c| match c {
++            Control::Table(t) => !t.common.treat_as_char,
++            Control::Picture(p) => !p.common.treat_as_char,
++            Control::Shape(s) => !s.common().treat_as_char,
++            _ => false,
++        })
++    {
++        return None;
++    }
++    let [line] = para.line_segs.as_slice() else {
++        return None;
++    };
++    if line.segment_width != 0 || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 {
++        return None;
++    }
++    let host = i64::from(line.vertical_pos);
++    let following = stored_vpos(next)?;
++    if following <= host {
++        return None;
++    }
++    let (before, after) = para_spacing;
++    // 위로 당긴 표(음수 오프셋)는 앞 띠에 막혀 문단 윗변에 선다. 아래 등식이 그 자리를 확인한다.
++    let box_bottom = host - before.max(0)
++        + i64::from((table.common.vertical_offset as i32).max(0))
++        + i64::from(table.outer_margin_top)
++        + i64::from(table.common.height)
++        + i64::from(table.outer_margin_bottom);
++    let line_end = host
++        + i64::from(line.line_height)
++        + i64::from(line.line_spacing.max(0))
++        + after.max(0);
++    let next_top = following - next_spacing_before_hu.max(0);
++    ((next_top - box_bottom.max(line_end)).abs() <= 1).then_some((next_top - box_bottom).max(0))
++}
++
++/// 글자처럼 취급한 개체의 줄 아래에 놓인 빈 host 의 어울림 표가 문단 윗변에서 내려온 거리(HWPUNIT).
++///
++/// 저장 뒤 줄이 「문단 윗변 + 세로 오프셋 + 표 바깥 상자」에서 시작하고 오프셋이 host 줄 높이를
++/// 넘을 때만 답한다. 이때 표는 개체 줄과 겹치지 않고 그 아래에 놓인다.
++pub(crate) fn stored_square_table_below_inline_object_offset_hu(
++    para: &Paragraph,
++    next: &Paragraph,
++    table: &Table,
++    spacing_before_hu: i64,
++    next_spacing_before_hu: i64,
++) -> Option<i32> {
++    use crate::model::control::Control;
++    let offset = table.common.vertical_offset as i32;
++    let [line] = para.line_segs.as_slice() else {
++        return None;
++    };
++    if table.common.treat_as_char
++        || table.common.text_wrap != crate::model::shape::TextWrap::Square
++        || table.common.vert_rel_to != crate::model::shape::VertRelTo::Para
++        || crate::renderer::layout::para_has_non_whitespace_text(para)
++        || para.stored_text_partition_is_dirty()
++        || para.cell_format_vpos_dirty
++        || next.stored_text_partition_is_dirty()
++        || next.cell_format_vpos_dirty
++        || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
++        || line.segment_width <= 0
++        || offset < line.line_height
++        || !para.controls.iter().any(|control| match control {
++            Control::Picture(p) => p.common.treat_as_char,
++            Control::Shape(s) => s.common().treat_as_char,
++            _ => false,
++        })
++    {
++        return None;
++    }
++    let bottom = i64::from(line.vertical_pos) - spacing_before_hu.max(0)
++        + i64::from(offset)
++        + i64::from(table.outer_margin_top)
++        + i64::from(table.common.height)
++        + i64::from(table.outer_margin_bottom);
++    let next_top = stored_vpos(next)? - next_spacing_before_hu.max(0);
++    ((next_top - bottom).abs() <= 1).then_some(offset)
++}
++
++/// 어울림 그림이 한 줄을 좌우로 가른 글 없는 문단인가. 저장 조각이 모두 같은 높이에 있고 시작 칸만
++/// 다르면 그림 옆에 실제 줄 하나가 있다. 폭 전체를 그림에 내준 안내 줄과 달리 흐름을 차지한다.
++pub(crate) fn blank_host_owns_split_row(para: &Paragraph) -> bool {
++    para.line_segs.len() >= 2
++        && !crate::renderer::layout::para_has_non_whitespace_text(para)
++        && !para.stored_text_partition_is_dirty()
++        && !para.cell_format_vpos_dirty
++        && para.line_segs.iter().all(|line| {
++            line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
++                && line.vertical_pos >= 0
++                && line.line_height > 0
++                && line.segment_width > 0
++        })
++        && para.line_segs.windows(2).all(|pair| {
++            pair[0].vertical_pos == pair[1].vertical_pos
++                && pair[0].column_start + pair[0].segment_width <= pair[1].column_start
++        })
++}
++
+ /// 위 등식만 본다. 앞 표의 배치 종류(자리차지·어울림)는 소비자가 정한다.
+ fn stored_float_box_closes_at_next_host(
+     para: &Paragraph,
+diff --git a/src/renderer/typeset/paragraph/format.rs b/src/renderer/typeset/paragraph/format.rs
+index 9c8b3ff..92c37c0 100644
+--- a/src/renderer/typeset/paragraph/format.rs
++++ b/src/renderer/typeset/paragraph/format.rs
+@@ -596,6 +596,7 @@ fn resolve_line_metrics_with_storage<S: crate::storage::Storage>(
+                 // 같은 문자 위치 때문에 귀속 범위가 비어도 개체 소유 줄은 안내 줄이 아니다.
+                 && !line_owns_tac_object
+                 && !line_owns_tac_table
++                && !crate::renderer::stored_float_anchor::blank_host_owns_split_row(para)
+             {
+                 storage.push(&mut pairs, (0.0, 0.0))?;
+                 prev_line_reserved_tac_picture_height = None;
+diff --git a/src/renderer/typeset/table/continuation/fragment/budget.rs b/src/renderer/typeset/table/continuation/fragment/budget.rs
+index 50b112d..2d06525 100644
+--- a/src/renderer/typeset/table/continuation/fragment/budget.rs
++++ b/src/renderer/typeset/table/continuation/fragment/budget.rs
+@@ -285,8 +285,10 @@ impl TypesetEngine {
+         // 빈 어울림 호스트에 이미 예약한 위 여백도 일반 행 경계에서 다시 더하지 않는다.
+         // 단일 셀/후속 본문 엄격 예산은 partial_rowbreak_fragment_spacing_px에서
+         // 이미 예약하며, 종료 컷과 일반 프레임 술어가 동시에 참이어도 중복하지 않는다.
+-        let grid_fragment_opens_outer_top =
+-            crate::renderer::float_placement::native_multirow_rowbreak_reopens_outer_top(
++        // 한 열 표는 여백을 그리기만 하고 예산에서 빼지 않는다: 의안 문서에서 정품은 여백을 열고도
++        // 여백 없이 센 만큼의 줄을 그 쪽에 담는다. 빼면 한 줄이 밀려 뒤 150쪽이 어긋난다.
++        let grid_fragment_opens_outer_top = table.col_count > 1
++            && crate::renderer::float_placement::native_multirow_rowbreak_reopens_outer_top(
+                 self.profile.get().hwp5_stored_pagination_layout(),
+                 table,
+                 is_continuation,
+diff --git a/src/renderer/typeset/table/host_spacing.rs b/src/renderer/typeset/table/host_spacing.rs
+index 07f18c5..af1964d 100644
+--- a/src/renderer/typeset/table/host_spacing.rs
++++ b/src/renderer/typeset/table/host_spacing.rs
+@@ -396,13 +396,37 @@ pub(super) fn resolve(
+     let next_spacing_before = next_para
+         .and_then(|next| styles.para_styles.get(next.para_shape_id as usize))
+         .map_or(0.0, |style| style.spacing_before);
+-    let after = if stack_closes_at_outer_box {
++    // 폭 0 host 줄 뒤의 글자처럼 취급한 표는 「표 바깥 상자 아래끝」과 「줄 끝」 가운데 깊은 쪽에서
++    // 시작한다. 저장 사다리가 그 등식을 증언하면 host 줄간격을 표 뒤에 다시 더하지 않는다.
++    let inline_successor_gap = (!is_tac
++        && (profile().hwp5_stored_pagination_layout() || profile().hwpx_stored_layout())
++        && !profile().session_edited())
++    .then(|| {
++        crate::renderer::stored_float_anchor::stored_zero_width_anchor_inline_table_gap_hu(
++            para,
++            next_para?,
++            table,
++            (
++                spacing_before_hu(styles, para, dpi),
++                i64::from(crate::renderer::px_to_hwpunit(sa, dpi)),
++            ),
++            spacing_before_hu(styles, next_para?, dpi),
++        )
++    })
++    .flatten()
++    .map(|gap| hwpunit_to_px(gap as i32, dpi));
++    let after = if let Some(gap) = inline_successor_gap {
++        outer_bottom + gap
++    } else if stack_closes_at_outer_box {
+         outer_bottom - next_spacing_before
+     } else {
+         closed_square_margin
+             .unwrap_or(sa + outer_bottom + host_line_tail + positive_empty_host_rowbreak_tail)
+     };
+-    let after_host_line_tail = if stack_closes_at_outer_box || closed_square_margin.is_some() {
++    let after_host_line_tail = if stack_closes_at_outer_box
++        || closed_square_margin.is_some()
++        || inline_successor_gap.is_some()
++    {
+         0.0
+     } else {
+         host_line_tail
+@@ -413,12 +437,16 @@ pub(super) fn resolve(
+     // 뒤에 자기 글줄이 이어지므로 뒤 간격이 표의 끝 간격이 아니다(경찰대학 중간보고서 76쪽:
+     // 한/글이 표를 나누고 끝 행과 호스트 글줄을 다음 쪽에 둔다).
+     let trailing_spacing_after =
+-        if stack_closes_at_outer_box || closed_square_margin.is_some() || !is_empty_host_float {
++        if stack_closes_at_outer_box
++            || closed_square_margin.is_some()
++            || inline_successor_gap.is_some()
++            || !is_empty_host_float
++        {
+             0.0
+         } else {
+             sa
+         };
+-    let host_line_spacing = if stack_closes_at_outer_box {
++    let host_line_spacing = if stack_closes_at_outer_box || inline_successor_gap.is_some() {
+         0.0
+     } else {
+         host_line_spacing

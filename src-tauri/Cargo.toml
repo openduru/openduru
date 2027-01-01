@@ -1,0 +1,64 @@
+[package]
+name = "openduru"
+version = "0.7.0-rc3"
+description = "광고 없는 무료 오픈소스 문서 리더 (HWP·HWPX·PDF·DOCX)"
+authors = ["OpenDuru contributors"]
+license = "MIT"
+edition = "2021"
+rust-version = "1.79"
+
+[lib]
+name = "openduru_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# protocol-asset: 영상과 소리를 메모리에 다 담지 않고 자리에서 조금씩 읽는다(src/media.rs가 허락한 파일만)
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+# 파일 권한 시험(src/rights.rs)
+tauri = { version = "2", features = ["test"] }
+
+[profile.release]
+# 작고 빠른 실행 파일
+codegen-units = 1
+lto = true
+opt-level = "s"
+# 뒤에서 하던 일 하나가 잘못돼도 앱은 살아 있게(창 메시지를 처리하다 생긴 것은 그래도 꺼진다)
+panic = "unwind"
+strip = true
+
+[target.'cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))'.dependencies]
+tauri-plugin-single-instance = "2"
+# 압축 풀기·묶기를 하는 따로 뜬 일꾼(`openduru.exe --archive`)
+openduru-archiver = { path = "crates/archiver" }
+
+# 윈도우 앱 쪽. 안드로이드 앱에는 넣지 않는다(워드는 베타 3에서)
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+# HWP·HWPX → PDF 변환(한글 자동화·인쇄 방식·명령줄). hwp2pdf-plus(MIT)를 옮긴 부분 포함, NOTICE.md 참고
+openduru-pdfconvert = { path = "crates/pdfconvert", features = ["tauri"] }
+# DOCX → PDF(워드 문서 보기). rdocx를 고친 엔진, engines/vendor/PATCHES.md 참고
+openduru-docx = { path = "../engines/docx" }
+# 앱에 든 대체 글꼴(woff2)을 워드 엔진이 읽는 TTF로 풀기
+wuff = "0.2"
+
+# 스캔 글자 읽기, 맞춤법 모델 내려받기(윈도우에 든 기능). tauri가 이미 쓰는 판과 같다
+[target.'cfg(windows)'.dependencies]
+libloading = "0.9" # 영상 재생기 DLL을 처음 쓸 때 읽기(src/mpv.rs). ISC
+winreg = "0.56" # 탐색기 등록(src/shell)
+# COM 조각을 만드는 매크로(#[implement])가 이름으로 찾는다. windows가 이미 쓰는 것이다
+windows-core = "0.62"
+windows = { version = "0.62", features = ["Foundation_Collections", "Globalization", "Graphics_Imaging", "Media", "Media_Ocr", "Storage_Streams", "Web_Http", "Win32_Foundation", "Win32_System_Com_StructuredStorage", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_SystemServices", "Win32_System_Variant", "Win32_System_WinRT", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_UI_WindowsAndMessaging"] }
+
+# engines/Cargo.toml과 같은 바꿔 끼우기(패치는 빌드를 시작한 작업 공간의 것만 쓰이므로 여기에도 적는다)
+[patch.crates-io]
+rdocx-oxml = { path = "../engines/vendor/rdocx-oxml" }
+rdocx-layout = { path = "../engines/vendor/rdocx-layout" }
+oxml-layout = { path = "../engines/vendor/oxml-layout" }

@@ -1,0 +1,52 @@
+/* 사진 도구 창 */
+.oph-pick { min-height: 180px; display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+.oph-list { list-style: none; margin: 0; padding: 0; overflow: auto; max-height: 42vh; border: 1px solid var(--line); border-radius: 10px; }
+.oph-list[hidden], .oph-empty[hidden], .oph-bar[hidden] { display: none; }
+.oph-list li { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.oph-list li:last-child { border-bottom: 0; }
+.oph-th { width: 60px; height: 60px; display: grid; place-items: center; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+.oph-th img { max-width: 60px; max-height: 60px; }
+.oph-in { display: grid; gap: 2px; min-width: 0; }
+.oph-in b { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oph-in small { color: var(--muted); font-size: 12px; } .oph-in em { font-style: normal; color: var(--warn-fg); }
+.oph-list li.bad small { color: var(--danger); }
+.oph-in input { height: 32px; padding: 0 10px; margin-top: 2px; border: 1px solid var(--btn-border); border-radius: 8px; background: var(--surface); color: var(--text); }
+.odt-grid label.grow { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; } .odt-grid label.grow input { flex: 1; }
+.odt-grid label[hidden] { display: none; }
+
+.odt-dialog.ope-dialog { width: min(1240px, 97vw); height: 94vh; max-height: 94vh; }
+/* 컴퓨터: 도구는 왼쪽, 사진은 오른쪽. 휴대폰: 사진 바로 아래에 도구 한 줄, 그 아래에 찾아 가리기 */
+.ope { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 14px; } .ope-main { grid-column: 2; grid-row: 1; } .ope-side { grid-column: 1; grid-row: 1; }
+.ope-side { overflow: auto; display: flex; flex-direction: column; gap: 14px; min-width: 0; } .ope-side [hidden] { display: none !important; }
+.ope-tools { display: grid; gap: 6px; } .ope-tools button { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 10px; height: 40px; padding: 0 28px 0 12px; font-size: 14px; }
+.ope-tools button[aria-checked=true] { background: var(--sel); color: var(--on-sel); border-color: var(--accent); font-weight: 600; }
+.ope-tri { position: absolute; right: 0; top: 0; bottom: 0; width: 28px; } .ope-tri::after { content: ''; position: absolute; right: 11px; top: 50%; margin-top: -2px; border: 4px solid transparent; border-top-color: currentColor; border-bottom: 0; opacity: .7; }
+.ope-find { display: grid; gap: 6px; } .ope-find button { height: 40px; padding: 0 10px; font-size: 14px; } .ope-find [aria-expanded=true] { border-color: var(--accent); }
+.ope-names { display: flex; gap: 6px; } .ope-names input { flex: 1; min-width: 0; height: 38px; padding: 0 10px; border: 1px solid var(--btn-border); border-radius: 8px; background: var(--surface); color: var(--text); } .ope-names button { flex: none; height: 38px; padding: 0 14px; }
+.ope-file { display: grid; gap: 4px; font-size: 13px; color: var(--muted); } .ope-file select { height: 36px; padding: 0 8px; border: 1px solid var(--btn-border); border-radius: 8px; background: var(--surface); color: var(--text); }
+.ope-hint { margin: 0; } .ope-hint:empty { display: none; }
+.ope-head { display: flex; gap: 4px; margin: 0 8px 0 auto; } .ope-head button { display: grid; place-items: center; width: 40px; height: 36px; padding: 0; border: 0; background: none; } .ope-head button:hover:not(:disabled) { background: var(--hover); } .ope-dialog > header h2 { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ope-stage .ope-del { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-float); } .ope-stage .ope-del[hidden] { display: none; }
+.ope-pop { position: fixed; z-index: 1250; display: grid; gap: 10px; min-width: 200px; max-width: calc(100vw - 16px); padding: 10px; box-sizing: border-box; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-float); }
+.ope-list { display: grid; gap: 2px; } .ope-list button { height: 44px; padding: 0 14px; border: 0; background: none; text-align: left; font-size: 15px; font-weight: 500; } .ope-list button:hover:not(:disabled) { background: var(--hover); } .ope-pop [aria-checked=true]:not([style]) { background: var(--sel); color: var(--on-sel); font-weight: 600; }
+.ope-colors { display: flex; gap: 4px; } .ope-colors button { position: relative; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; } .ope-colors button::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(27, 38, 33, .25); } .ope-colors [aria-checked=true] { box-shadow: inset 0 0 0 2px var(--accent); }
+.ope-sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; } .ope-sizes button { height: 44px; padding: 0 8px; font-size: 14px; }
+.ope-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.ope-stage { position: relative; flex: 1 1 auto; min-height: 0; display: grid; place-items: center; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; }
+.ope-stage { touch-action: none; } .ope-stage[data-tool=move], .ope-stage[data-tool=move] canvas, .ope-stage.held canvas { cursor: grab; } .ope-stage.pan, .ope-stage.pan canvas { cursor: grabbing !important; }
+.ope-zoom { position: absolute; right: 10px; top: 10px; display: flex; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-float); } .ope-zoom[hidden] { display: none; } .ope-zoom button { min-width: 40px; height: 40px; padding: 0 6px; border: 0; border-radius: 999px; background: none; font-size: 14px; } .ope-zoom button:hover { background: var(--hover); } .ope-zoom [data-zoom=fit] { min-width: 54px; }
+.ope-stage canvas { cursor: crosshair; touch-action: none; box-shadow: 0 1px 6px rgba(0, 0, 0, .2); } .ope-stage canvas[hidden] { display: none; }
+.ope-empty { display: grid; justify-items: center; gap: 10px; color: var(--muted); font-size: 13px; } .ope-empty[hidden] { display: none; }
+.ope-type { position: absolute; min-width: 220px; padding: 0; margin: 0; border: 1px dashed var(--accent); background: rgba(255, 255, 255, .75); font-family: Pretendard, sans-serif; font-weight: 600; line-height: 1.3; resize: both; }
+.ope-strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px; flex: none; } .ope-strip[hidden] { display: none; }
+.ope-strip button { position: relative; flex: none; width: 76px; height: 64px; padding: 2px; border-radius: 8px; background: var(--surface-2); display: grid; place-items: center; overflow: hidden; }
+.ope-strip button[aria-current=true] { border: 2px solid var(--accent); } .ope-strip img { max-width: 70px; max-height: 58px; }
+.ope-strip span { position: absolute; left: 3px; bottom: 2px; font-size: 10px; background: rgba(27, 38, 33, .7); color: #fff; border-radius: 4px; padding: 0 4px; } .ope-strip i { position: absolute; right: 4px; top: 0; color: var(--accent); font-size: 12px; font-style: normal; }
+@media (max-width: 760px) {
+  .ope { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 12px; } .ope-main { grid-column: 1; } .ope-side { grid-row: 2; gap: 10px; max-height: 50vh; }
+  .ope-tools { grid-template-columns: repeat(6, minmax(0, 1fr)); } .ope-tools button { flex-direction: column; justify-content: center; gap: 3px; height: 58px; padding: 0 12px 0 2px; font-size: 12px; } .ope-tools button .ic { width: 24px; height: 24px; } .ope-tri { width: 20px; } .ope-tri::after { right: 6px; }
+  .ope-find { grid-template-columns: 1fr 1fr; } .ope-find button { height: 48px; white-space: nowrap; } .ope-find [data-do=faces-all] { grid-column: 1 / -1; }
+  .ope-file { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .ope-names input, .ope-names button, .ope-file select { height: 46px; } .ope-names input { font-size: 16px; }
+}
+@media (max-width: 359px) { .ope-tools { gap: 4px; } .ope-tools button { padding: 0; } .ope-tri::after { right: 2px; } }
+.ope-find button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; } .ope-find .ic { color: var(--ic-line); }

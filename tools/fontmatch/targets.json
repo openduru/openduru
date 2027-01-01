@@ -1,0 +1,17 @@
+{
+  "_note": "정품 글꼴 → 무료 바탕 글꼴 짝. stats는 measure_pdf.py가 정품 PDF에서 잰 이름, metric은 참고용 rhwp 폭 표 이름(기본 빌드는 쓰지 않고 정품 PDF 실측 폭만 씀), doc_names는 문서에 적히는 글꼴 이름. base는 fetch_bases.sh가 받는 OFL 글꼴. shape·density는 measure_font.py 순위(모양 상관 0~1, 먹 밀도 비).",
+  "fonts": [
+    {"family": "OpenDuru Myeongjo A", "doc_names": ["휴먼명조", "HumanMyeongjo"], "stats": "휴먼명조", "metric": "휴먼명조|", "base": "NotoSerifKR[wght].ttf", "wght": 400, "shape": 0.85, "density": 0.99},
+    {"family": "OpenDuru Myeongjo B", "doc_names": ["한양신명조", "신명조", "명조"], "stats": "한양신명조", "metric": "한양신명조 (HFT)|", "base": "NanumMyeongjo-Regular.ttf", "shape": 0.84, "density": 1.03},
+    {"family": "OpenDuru Myeongjo C", "doc_names": ["함초롬바탕", "HCR Batang"], "stats": "HCRBatang", "metric": "HCR Batang|", "base": "NotoSerifKR[wght].ttf", "wght": 400, "shape": 0.79, "density": 1.00},
+    {"family": "OpenDuru Myeongjo D", "doc_names": ["한컴바탕", "Haansoft Batang"], "stats": "Haansoft Batang", "metric": "Haansoft Batang|", "base": "NanumMyeongjo-Regular.ttf", "shape": 0.85, "density": 0.97},
+    {"family": "OpenDuru Myeongjo Heavy", "doc_names": ["HY견명조", "HYMyeongJo-Extra"], "stats": "H2mjrE", "metric": "HYMyeongJo-Extra|", "base": "NotoSerifKR[wght].ttf", "wght": 700, "shape": 0.86, "density": 1.04},
+    {"family": "OpenDuru Gothic A", "doc_names": ["한양중고딕", "중고딕", "고딕"], "stats": "한양중고딕", "metric": "한양중고딕 (HFT)|", "base": "NotoSansKR[wght].ttf", "wght": 400, "shape": 0.82, "density": 0.98},
+    {"family": "OpenDuru Gothic B", "doc_names": ["함초롬돋움", "HCR Dotum"], "stats": "HCRDotum", "metric": "HCR Dotum|", "base": "IBMPlexSansKR-Regular.ttf", "shape": 0.76, "density": 1.01},
+    {"family": "OpenDuru Gothic C", "doc_names": ["휴먼고딕", "HumanGothic"], "stats": "휴먼고딕", "metric": "휴먼고딕|", "base": "IBMPlexSansKR-Regular.ttf", "shape": 0.75, "density": 1.02},
+    {"family": "OpenDuru Headline", "doc_names": ["HY헤드라인M", "HYHeadLine M", "HYHeadLine-Medium"], "stats": "H2hdrM", "metric": "HYHeadLine-Medium|", "base": "DoHyeon-Regular.ttf", "shape": 0.71, "density": 1.02},
+    {"family": "OpenDuru Round", "doc_names": ["HY강M", "HYKanM"], "stats": "HYkanM", "metric": "HYkanM|", "base": "IBMPlexSansKR-Medium.ttf", "shape": 0.83, "density": 1.10},
+    {"family": "OpenDuru Display", "doc_names": ["HY울릉도M", "HYUlleungDoM"], "stats": "HYwulM", "metric": "HYwulM|", "base": "NotoSansKR[wght].ttf", "wght": 900, "shape": 0.67, "density": 0.97}
+  ],
+  "no_good_candidate_yet": ["휴먼모음T (모양 0.40)", "한컴 바겐세일 (0.45)", "휴먼엑스포 (0.55)", "HY엽서 (0.40)"]
+}

@@ -1,0 +1,231 @@
+diff -ruN a/betteroffice-pptx-parse/src/drawing.rs b/betteroffice-pptx-parse/src/drawing.rs
+--- a/betteroffice-pptx-parse/src/drawing.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/betteroffice-pptx-parse/src/drawing.rs	2026-12-30 03:55:24.781671700 +0900
+@@ -2228,6 +2228,11 @@
+             Some("0" | "false") => Some(false),
+             _ => None,
+         },
++        latin_line_break: match element.attribute("latinLnBrk") {
++            Some("1" | "true") => Some(true),
++            Some("0" | "false") => Some(false),
++            _ => None,
++        },
+         default_run: element
+             .child("defRPr")
+             .map(|value| parse_run_properties(Some(value))),
+diff -ruN a/betteroffice-pptx-parse/src/lib.rs b/betteroffice-pptx-parse/src/lib.rs
+--- a/betteroffice-pptx-parse/src/lib.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/betteroffice-pptx-parse/src/lib.rs	2026-12-29 07:36:56.234715800 +0900
+@@ -41,7 +41,7 @@
+ };
+ pub use relationships::{Relationship, TargetMode, relationship_types};
+ pub use write::{
+-    BackgroundWrite, DeckWrite, InheritedTransform, NotesWrite, ParagraphWrite, PictureAdd,
++    BackgroundWrite, DeckWrite, InheritedTransform, NotesWrite, ParagraphHang, ParagraphWrite, PictureAdd,
+     RunWrite, ShapeAdd, ShapePatch, ShapeWrite, SlideWrite, TableRowSource, TableStructure,
+     TextTarget, TextWrite, is_supported_image_content_type, text_paragraph_xml,
+     write_pptx_with_edits,
+diff -ruN a/betteroffice-pptx-parse/src/model.rs b/betteroffice-pptx-parse/src/model.rs
+--- a/betteroffice-pptx-parse/src/model.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/betteroffice-pptx-parse/src/model.rs	2026-12-30 03:55:24.778665300 +0900
+@@ -975,6 +975,9 @@
+     /// `a:pPr/@rtl`: the paragraph reads right to left.
+     #[serde(default, skip_serializing_if = "Option::is_none")]
+     pub rtl: Option<bool>,
++    /// `a:pPr/@latinLnBrk`. OpenDuru: unless it is on, PowerPoint keeps the words of Korean text whole.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub latin_line_break: Option<bool>,
+     pub default_run: Option<RunProperties>,
+ }
+ 
+diff -ruN a/betteroffice-pptx-parse/src/package.rs b/betteroffice-pptx-parse/src/package.rs
+--- a/betteroffice-pptx-parse/src/package.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/betteroffice-pptx-parse/src/package.rs	2027-01-01 07:44:45.590603200 +0900
+@@ -340,7 +340,11 @@
+         parse_diagram_drawings(&parts, &slides, &relationships, &mut budget, shape_elements);
+     let media = source_parts
+         .iter()
+-        .filter(|(path, _)| path.starts_with("ppt/media/"))
++        .filter(|(path, _)| {
++            // OPENDURU PATCH 0014: ppt/Media is the same folder.
++            path.get(..10)
++                .is_some_and(|folder| folder.eq_ignore_ascii_case("ppt/media/"))
++        })
+         .map(|(path, bytes)| MediaPart {
+             part_path: path.clone(),
+             content_type: content_type_for(path, &content_types),
+@@ -487,11 +491,30 @@
+     budget: &mut ParseBudget<'_>,
+ ) -> Result<BTreeMap<String, Vec<Relationship>>, PptxError> {
+     let mut output = BTreeMap::new();
++    // OPENDURU PATCH 0014: part names are compared without regard to ASCII case (ECMA-376 part 2, 6.2.2.3),
++    // so a relationship to ../media/image1.png finds the part stored as ppt/Media/image1.png.
++    let stored: HashSet<&str> = parts.iter().map(|(path, _)| path.as_str()).collect();
++    let mut folded: Option<HashMap<String, &str>> = None;
+     for (path, bytes) in parts {
+         let Some(source) = relationship_source(path) else {
+             continue;
+         };
+-        let parsed = parse_relationships(bytes, path, &source, budget)?;
++        let mut parsed = parse_relationships(bytes, path, &source, budget)?;
++        for target in parsed
++            .iter_mut()
++            .filter_map(|relationship| relationship.resolved_target.as_mut())
++            .filter(|target| !stored.contains(target.as_str()))
++        {
++            let folded = folded.get_or_insert_with(|| {
++                stored
++                    .iter()
++                    .map(|path| (path.to_ascii_lowercase(), *path))
++                    .collect()
++            });
++            if let Some(path) = folded.get(&target.to_ascii_lowercase()) {
++                *target = (*path).to_owned();
++            }
++        }
+         output.insert(source, parsed);
+     }
+     Ok(output)
+diff -ruN a/betteroffice-pptx-parse/src/write.rs b/betteroffice-pptx-parse/src/write.rs
+--- a/betteroffice-pptx-parse/src/write.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/betteroffice-pptx-parse/src/write.rs	2026-12-30 05:36:56.149092400 +0900
+@@ -116,6 +116,8 @@
+     /// A default outline clears the stroke.
+     pub outline: Option<ShapeOutline>,
+     pub adjust_values: Option<BTreeMap<String, f64>>,
++    /// OpenDuru: `a:bodyPr/@anchor`, when the edit moved the text.
++    pub text_anchor: Option<String>,
+     pub table_structure: Option<TableStructure>,
+     pub texts: Vec<TextWrite>,
+     #[doc(hidden)]
+@@ -211,9 +213,24 @@
+     pub alignment: Option<String>,
+     pub level: u32,
+     pub bullet: Option<Bullet>,
++    /// OpenDuru: the margin, first-line indent and bullet font a list edit gave the paragraph;
++    /// `None` keeps what the source declares.
++    pub hang: Option<ParagraphHang>,
++    /// OpenDuru: line spacing as a share of single; `None` keeps the source's.
++    pub line_spacing: Option<f64>,
+     pub runs: Vec<RunWrite>,
+ }
+ 
++/// OpenDuru: where a list paragraph's text and bullet stand, in EMU.
++#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
++#[serde(rename_all = "camelCase")]
++pub struct ParagraphHang {
++    pub margin_left: i64,
++    pub indent: i64,
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub font: Option<String>,
++}
++
+ pub struct RunWrite {
+     pub text: String,
+     pub properties: RunProperties,
+@@ -1410,6 +1427,7 @@
+                 && patch.fill.is_none()
+                 && patch.outline.is_none()
+                 && patch.adjust_values.is_none()
++                && patch.text_anchor.is_none()
+                 && patch.table_structure.is_none()
+                 && patch.texts.is_empty()
+                 && patch.link_text_colors.is_empty()
+@@ -2372,6 +2390,13 @@
+     {
+         fit_table_grid(element, width);
+     }
++    if let Some(anchor) = &patch.text_anchor
++        && let Some(properties) = element
++            .child_mut("txBody")
++            .and_then(|body| body.child_mut("bodyPr"))
++    {
++        properties.set_attribute("anchor", anchor.clone());
++    }
+     for text in &patch.texts {
+         let empty_runs = if patch.table_structure.is_some() {
+             empty_table_runs(element, text, theme, prefixes)
+@@ -4281,7 +4306,11 @@
+     write: &ParagraphWrite,
+     prefixes: &Prefixes,
+ ) {
+-    let needs_properties = write.alignment.is_some() || write.level > 0 || write.bullet.is_some();
++    let needs_properties = write.alignment.is_some()
++        || write.level > 0
++        || write.bullet.is_some()
++        || write.hang.is_some()
++        || write.line_spacing.is_some();
+     if paragraph.child_mut("pPr").is_none() {
+         if !needs_properties {
+             return;
+@@ -4303,11 +4332,30 @@
+     } else {
+         properties.attributes.remove("lvl");
+     }
++    if let Some(share) = write.line_spacing {
++        let mut spacing = XmlElement::new(prefixes.drawing("lnSpc"));
++        spacing.children.push(XmlNode::Element(
++            XmlElement::new(prefixes.drawing("spcPct"))
++                .with_attribute("val", format_fixed(share * 100_000.0)),
++        ));
++        properties.children.retain(
++            |child| !matches!(child, XmlNode::Element(element) if element.local_name() == "lnSpc"),
++        );
++        properties.children.insert(0, XmlNode::Element(spacing));
++    }
++    // OpenDuru: a list edit also places the text and names the bullet's font.
++    let font = write.hang.as_ref().and_then(|hang| {
++        properties.set_attribute("marL", hang.margin_left.to_string());
++        properties.set_attribute("indent", hang.indent.to_string());
++        hang.font.clone()
++    });
+     properties.children.retain(|child| {
+         !matches!(
+             child,
+             XmlNode::Element(element)
+                 if matches!(element.local_name(), "buNone" | "buChar" | "buAutoNum")
++                    || (write.bullet.is_some() && element.local_name() == "buBlip")
++                    || (font.is_some() && matches!(element.local_name(), "buFont" | "buFontTx"))
+         )
+     });
+     let bullet = match &write.bullet {
+@@ -4344,6 +4392,12 @@
+         properties
+             .children
+             .insert(position, XmlNode::Element(bullet));
++        if let Some(font) = font {
++            let font = XmlElement::new(prefixes.drawing("buFont")).with_attribute("typeface", font);
++            properties
++                .children
++                .insert(position, XmlNode::Element(font));
++        }
+     }
+ }
+ 
+@@ -4933,6 +4987,8 @@
+                 alignment: None,
+                 level: 0,
+                 bullet: None,
++                hang: None,
++                line_spacing: None,
+                 runs: vec![RunWrite {
+                     text: "Ellipse label".to_owned(),
+                     properties: RunProperties::default(),
+@@ -5498,6 +5554,8 @@
+             alignment: None,
+             level: 0,
+             bullet: None,
++            hang: None,
++            line_spacing: None,
+             runs: runs
+                 .iter()
+                 .map(|(text, properties)| RunWrite {
+@@ -6084,6 +6142,8 @@
+                 alignment: None,
+                 level: 0,
+                 bullet: None,
++                hang: None,
++                line_spacing: None,
+                 runs: vec![RunWrite {
+                     text: "Centered".to_owned(),
+                     properties: RunProperties::default(),

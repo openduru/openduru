@@ -1,0 +1,248 @@
+diff --git a/src/document_core/commands/document.rs b/src/document_core/commands/document.rs
+index ad39dd9..3ef2bd4 100644
+--- a/src/document_core/commands/document.rs
++++ b/src/document_core/commands/document.rs
+@@ -589,6 +589,7 @@ impl DocumentCore {
+             layer_tree_json_cache: RefCell::new(PageCache::new(LAYER_JSON_BUDGET)),
+             page_layer_tree_cache: RefCell::new(PageCache::new(LAYER_TREE_BUDGET)),
+             embedded_font_cache: Default::default(),
++            picture_shelf: Default::default(),
+             image_resource_pool: Default::default(),
+             print_alpha_prefix: RefCell::new(Vec::new()),
+             print_solid_fill_prefix: Cell::new(PrintSolidFillPrefix::NoFillBefore(0)),
+diff --git a/src/document_core/mod.rs b/src/document_core/mod.rs
+index 8d9c568..d7dbbd7 100644
+--- a/src/document_core/mod.rs
++++ b/src/document_core/mod.rs
+@@ -415,6 +415,8 @@ pub struct DocumentCore {
+     /// 렌더 자체와 맞먹는다. 편집 무효화는 page_tree_cache 와 동일 지점에서.
+     pub(crate) layer_tree_json_cache: RefCell<OutputCache<String>>,
+     pub(crate) embedded_font_cache: queries::rendering::EmbeddedFontCache,
++    /// OPENDURU PATCH 0045: 화면에 열쇠로 넘긴 사진
++    pub(crate) picture_shelf: crate::renderer::svg::picture_shelf::SharedShelf,
+     /// 문서의 살아 있는 쪽들이 비트맵 글리프 자원을 재사용한다.
+     pub(crate) image_resource_pool: crate::paint::resources::ImageResourcePool,
+     /// [#4969 Q3-E5] 페이지 레이어 트리 캐시 — (출력옵션 지문, immutable tree).
+@@ -885,6 +887,7 @@ impl DocumentCore {
+             layer_tree_json_cache: RefCell::new(PageCache::new(LAYER_JSON_BUDGET)),
+             page_layer_tree_cache: RefCell::new(PageCache::new(LAYER_TREE_BUDGET)),
+             embedded_font_cache: Default::default(),
++            picture_shelf: Default::default(),
+             image_resource_pool: Default::default(),
+             print_alpha_prefix: RefCell::new(Vec::new()),
+             print_solid_fill_prefix: Cell::new(PrintSolidFillPrefix::NoFillBefore(0)),
+diff --git a/src/document_core/queries/rendering.rs b/src/document_core/queries/rendering.rs
+index 38760e5..d964628 100644
+--- a/src/document_core/queries/rendering.rs
++++ b/src/document_core/queries/rendering.rs
+@@ -2071,8 +2071,21 @@ impl DocumentCore {
+         self.render_layer_tree_svg(&layer_tree)
+     }
+ 
++    /// OPENDURU PATCH 0045: 사진 자리에 열쇠만 적은 화면용 쪽 그림
++    pub fn render_page_svg_keyed_native(&self, page_num: u32) -> Result<String, HwpError> {
++        let tree = self.build_page_layer_tree_shared_with_profile(page_num, RenderProfile::Screen)?;
++        self.render_layer_tree_svg_with_limit(&tree, None, true)
++    }
++
++    /// OPENDURU PATCH 0045: 열쇠의 사진(종류, 바이트). 한 번만 내준다
++    pub fn take_keyed_picture(&self, key: &str) -> Option<(&'static str, Vec<u8>)> {
++        let mut shelf = crate::renderer::svg::picture_shelf::open(&self.picture_shelf);
++        let picture = shelf.get_mut(key)?;
++        picture.bytes.take().map(|bytes| (picture.mime, bytes))
++    }
++
+     fn render_layer_tree_svg(&self, layer_tree: &PageLayerTree) -> Result<String, HwpError> {
+-        self.render_layer_tree_svg_with_limit(layer_tree, None)
++        self.render_layer_tree_svg_with_limit(layer_tree, None, false)
+     }
+ 
+     pub(crate) fn render_page_svg_bounded(
+@@ -2082,13 +2095,14 @@ impl DocumentCore {
+         reservation: std::sync::Arc<dyn crate::storage::Reservation>,
+     ) -> Result<String, HwpError> {
+         let tree = self.build_page_layer_tree_shared_with_profile(page, RenderProfile::Screen)?;
+-        self.render_layer_tree_svg_with_limit(&tree, Some((maximum, reservation)))
++        self.render_layer_tree_svg_with_limit(&tree, Some((maximum, reservation)), false)
+     }
+ 
+     fn render_layer_tree_svg_with_limit(
+         &self,
+         layer_tree: &PageLayerTree,
+         limit: Option<(usize, std::sync::Arc<dyn crate::storage::Reservation>)>,
++        keyed: bool,
+     ) -> Result<String, HwpError> {
+         let profile = layer_tree.profile;
+ 
+@@ -2104,6 +2118,9 @@ impl DocumentCore {
+         if let Some((maximum, reservation)) = limit {
+             renderer.inner_mut().bound_output(maximum, reservation);
+         }
++        if keyed {
++            renderer.inner_mut().key_pictures(self.picture_shelf.clone());
++        }
+         // WASM에서도 문서 내장 face 사용량을 수집한다. 실제 CSS 생성은 아래의
+         // embedded-only 경로가 담당하므로 시스템 font file I/O는 발생하지 않는다.
+         renderer.inner_mut().font_embed_mode = crate::renderer::svg::FontEmbedMode::Style;
+diff --git a/src/renderer/svg.rs b/src/renderer/svg.rs
+index 2ed8070..c477173 100644
+--- a/src/renderer/svg.rs
++++ b/src/renderer/svg.rs
+@@ -29,6 +29,7 @@ use std::fmt::Write as _;
+ 
+ mod char_overlap;
+ mod image_uri;
++pub(crate) mod picture_shelf;
+ #[cfg(not(target_arch = "wasm32"))]
+ mod italic_fonts;
+ mod pua_glyph;
+@@ -466,6 +467,11 @@ impl SvgRenderer {
+         self.output.bounded(maximum, reservation);
+     }
+ 
++    /// OPENDURU PATCH 0045: 사진을 품지 않고 열쇠만 적는다
++    pub(crate) fn key_pictures(&mut self, shelf: picture_shelf::SharedShelf) {
++        self.image_uris.use_shelf(shelf);
++    }
++
+     pub(crate) fn check_output(&self) -> Result<(), crate::error::HwpError> {
+         self.output.check()
+     }
+diff --git a/src/renderer/svg/image_uri.rs b/src/renderer/svg/image_uri.rs
+index dc09fff..350bf52 100644
+--- a/src/renderer/svg/image_uri.rs
++++ b/src/renderer/svg/image_uri.rs
+@@ -1,5 +1,6 @@
+ // 같은 그림이 연달아 나올 때만 직전 data URI를 재사용한다.
+ 
++use super::picture_shelf::{self, SharedShelf};
+ use base64::Engine;
+ use std::sync::Arc;
+ 
+@@ -15,9 +16,15 @@ struct Entry {
+ pub(super) struct ImageUris {
+     last: Option<Entry>,
+     disabled: bool,
++    /// OPENDURU PATCH 0045: 있으면 base64 대신 열쇠를 적는다
++    shelf: Option<SharedShelf>,
+ }
+ 
+ impl ImageUris {
++    pub(super) fn use_shelf(&mut self, shelf: SharedShelf) {
++        self.shelf = Some(shelf);
++    }
++
+     pub(super) fn clear(&mut self) {
+         self.last = None;
+     }
+@@ -29,6 +36,9 @@ impl ImageUris {
+     }
+ 
+     pub(super) fn encode(&mut self, mime: &'static str, bytes: &[u8]) -> Arc<String> {
++        if let Some(shelf) = &self.shelf {
++            return Arc::new(picture_shelf::put(shelf, mime, bytes));
++        }
+         // 호출자가 같은 버퍼나 BinData 번호를 다시 쓸 수 있다. 효과와 EXIF
+         // 방향 보정까지 마친 실제 입력을 비교해야 한다.
+         if let Some(last) = &self.last {
+diff --git a/src/renderer/svg/picture_shelf.rs b/src/renderer/svg/picture_shelf.rs
+new file mode 100644
+index 0000000..1ed4d4a
+--- /dev/null
++++ b/src/renderer/svg/picture_shelf.rs
+@@ -0,0 +1,61 @@
++//! OPENDURU PATCH 0045: 사진을 품지 않은 쪽 그림.
++//!
++//! 화면에 쪽을 다시 그릴 때마다 사진을 base64로 적으면 한 쪽이 몇 MB가 되어, 글자 하나를 쳐도 그 글을
++//! 만들고 읽는 데 시간이 다 든다. 그래서 사진 자리에는 열쇠(`odpic:…`)만 적고, 바이트는 앱이 처음 보는
++//! 열쇠일 때 한 번만 가져간다. 열쇠는 효과와 방향 보정을 마친 바이트로 셈하므로 같은 사진이면 늘 같고,
++//! 사진이나 효과가 바뀌면 달라진다.
++
++use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
++
++use crate::det_hash::HashMap;
++
++pub(crate) const SCHEME: &str = "odpic:";
++
++pub(crate) struct Picture {
++    pub(crate) mime: &'static str,
++    /// 앱이 가져가면 비운다. 열쇠는 남겨 두어 같은 사진을 다시 복사하지 않는다.
++    pub(crate) bytes: Option<Vec<u8>>,
++}
++
++pub(crate) type SharedShelf = Arc<Mutex<HashMap<String, Picture>>>;
++
++pub(crate) fn open(shelf: &SharedShelf) -> MutexGuard<'_, HashMap<String, Picture>> {
++    shelf.lock().unwrap_or_else(PoisonError::into_inner)
++}
++
++/// 사진을 얹고 `href`에 적을 글을 돌려준다
++pub(super) fn put(shelf: &SharedShelf, mime: &'static str, bytes: &[u8]) -> String {
++    let key = key_of(mime, bytes);
++    let href = format!("{SCHEME}{key}");
++    open(shelf).entry(key).or_insert_with(|| Picture { mime, bytes: Some(bytes.to_vec()) });
++    href
++}
++
++/// 바이트 전체로 셈한 128비트와 길이. 한 문서 안의 사진을 가르는 이름일 뿐이라 빠른 셈을 쓴다.
++fn key_of(mime: &str, bytes: &[u8]) -> String {
++    const A: u64 = 0x9E37_79B1_85EB_CA87;
++    const B: u64 = 0xC2B2_AE3D_27D4_EB4F;
++    let mut lanes = [A, B, A ^ B, A.wrapping_add(B)];
++    let step = |lane: u64, word: u64| {
++        lane.wrapping_add(word.wrapping_mul(B)).rotate_left(31).wrapping_mul(A)
++    };
++    let mut blocks = bytes.chunks_exact(32);
++    for block in &mut blocks {
++        for (lane, word) in lanes.iter_mut().zip(block.chunks_exact(8)) {
++            *lane = step(*lane, u64::from_le_bytes(word.try_into().expect("8바이트")));
++        }
++    }
++    let rest = blocks.remainder().iter().chain(mime.as_bytes());
++    for (index, byte) in rest.enumerate() {
++        lanes[index % 4] = step(lanes[index % 4], u64::from(*byte) + 1);
++    }
++    let finish = |seed: u64, order: [usize; 4]| {
++        let mut h = order.iter().fold(seed ^ bytes.len() as u64, |h, &i| step(h, lanes[i]));
++        h ^= h >> 33;
++        h = h.wrapping_mul(B);
++        h ^= h >> 29;
++        h = h.wrapping_mul(A);
++        h ^ (h >> 32)
++    };
++    format!("{:016x}{:016x}-{:x}", finish(A, [0, 1, 2, 3]), finish(B, [2, 0, 3, 1]), bytes.len())
++}
+diff --git a/src/wasm_api.rs b/src/wasm_api.rs
+index 9e7355a..ea8dffe 100644
+--- a/src/wasm_api.rs
++++ b/src/wasm_api.rs
+@@ -1557,6 +1557,29 @@ impl HwpDocument {
+         self.render_page_svg_native(page_num).map_err(|e| e.into())
+     }
+ 
++    /// OPENDURU PATCH 0045: 사진 자리에 `odpic:열쇠`만 적은 화면용 SVG. 바이트는 `takePicture`로 가져간다.
++    #[wasm_bindgen(js_name = renderPageSvgKeyed)]
++    pub fn render_page_svg_keyed(&self, page_num: u32) -> Result<String, JsValue> {
++        self.render_page_svg_keyed_native(page_num).map_err(|e| e.into())
++    }
++
++    /// 열쇠의 사진 바이트. 한 번 내준 뒤에는 undefined를 준다. 종류(MIME)는 `pictureMime`이 알려 준다.
++    #[wasm_bindgen(js_name = takePicture)]
++    pub fn take_picture(&self, key: &str) -> Option<Vec<u8>> {
++        self.take_keyed_picture(key).map(|(_, bytes)| bytes)
++    }
++
++    /// 앱이 버린 사진의 열쇠를 잊는다. 다음에 그릴 때 바이트를 다시 준다.
++    #[wasm_bindgen(js_name = dropPicture)]
++    pub fn drop_picture(&self, key: &str) {
++        crate::renderer::svg::picture_shelf::open(&self.picture_shelf).remove(key);
++    }
++
++    #[wasm_bindgen(js_name = pictureMime)]
++    pub fn picture_mime(&self, key: &str) -> Option<String> {
++        crate::renderer::svg::picture_shelf::open(&self.picture_shelf).get(key).map(|picture| picture.mime.to_string())
++    }
++
+     /// 명시적인 출력 profile로 특정 페이지를 SVG 문자열로 렌더링한다.
+     #[wasm_bindgen(js_name = renderPageSvgWithProfile)]
+     pub fn render_page_svg_with_profile(

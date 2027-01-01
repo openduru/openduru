@@ -1,0 +1,49 @@
+#settings-page { position: absolute; inset: 0; z-index: 3; background: var(--surface); color: var(--text); }
+#settings-page[hidden] { display: none; }
+.osp { display: grid; grid-template: auto minmax(0, 1fr) / 200px minmax(0, 1fr); height: 100%; max-width: 1040px; margin: 0 auto; }
+.osp header { grid-column: 1 / -1; padding: 22px 28px 14px; border-bottom: 1px solid var(--line); }
+.osp h1 { font-size: 22px; margin: 0 0 12px; }
+.osp-find { display: flex; align-items: center; gap: 12px; }
+.osp-find input { flex: 1; height: 38px; min-width: 0; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 15px; }
+.osp-find span { min-width: 40px; color: var(--muted); font-size: 13px; }
+.osp nav { padding: 16px 12px 16px 20px; display: flex; flex-direction: column; gap: 2px; overflow: auto; }
+.osp nav button { text-align: left; justify-content: flex-start; border: 0; background: none; height: 34px; padding: 0 12px; border-radius: 6px; font-size: 14px; color: var(--muted); }
+.osp nav button:hover { background: var(--hover); }
+.osp nav button[aria-current="true"] { color: var(--accent); font-weight: 700; background: var(--surface-2); }
+.osp nav button.dim { opacity: .4; }
+.osp-list { overflow: auto; padding: 4px 28px 40px; outline: none; position: relative; }
+.osp-list section + section { border-top: 1px solid var(--line); }
+.osp-list section[hidden], .osp-item[hidden] { display: none; }
+.osp-list h2 { font-size: 18px; margin: 0; padding: 20px 0 8px; }
+.osp-item { position: relative; padding: 12px 120px 12px 14px; border-left: 3px solid transparent; }
+.osp-item.changed { border-left-color: var(--accent); }
+.osp-item:hover { background: var(--surface-2); }
+.osp-item h4 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+.osp-item p { margin: 5px 0 0; font-size: 13px; line-height: 1.55; color: var(--muted); max-width: 66ch; word-break: keep-all; }
+.osp-item p:empty { display: none; }
+.osp-check { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.osp-check input { width: 18px; height: 18px; flex: none; margin: 0; }
+.osp-check ~ p { margin-left: 28px; } .osp-item textarea { box-sizing: border-box; width: min(520px, 100%); font: inherit; color: var(--text); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; resize: vertical; }
+.osp-check ~ .osp-act { margin-left: 28px; }
+.osp-item select { min-width: 260px; max-width: 100%; height: 34px; }
+.osp-act { margin-top: 8px; height: 32px; padding: 0 14px; font-size: 13px; }
+.osp-act[hidden] { display: none; }
+.osp-note { color: var(--text); overflow-wrap: anywhere; }
+.osp-reset { position: absolute; top: 10px; right: 10px; height: 28px; padding: 0 10px; font-size: 12px; }
+.osp-reset[hidden] { display: none; }
+.osp-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.osp-seg label { position: relative; cursor: pointer; }
+.osp-seg input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.osp-seg span { display: block; padding: 6px 20px; font-size: 14px; }
+.osp-seg label + label span { border-left: 1px solid var(--line); }
+.osp-seg input:checked + span { background: var(--sel); color: var(--on-sel); font-weight: 700; }
+.osp-seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
+.osp-none { color: var(--muted); padding: 30px 14px; }
+.osp-html .odk-find { display: none; }
+@media (max-width: 720px) {
+  .osp { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .osp header { padding: 14px 16px 10px; }
+  .osp nav { flex-direction: row; padding: 6px 10px; border-bottom: 1px solid var(--line); } .osp nav button { flex: none; }
+  .osp-list { padding: 0 10px 30px; } .osp-item { padding-right: 14px; } .osp-reset { position: static; margin-top: 8px; } .osp-item select { min-width: 0; width: 100%; }
+}
+.osm { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; } .osm fieldset { margin: 0; padding: 8px 14px 12px; border: 1px solid var(--line); border-radius: 8px; } .osm legend { padding: 0 4px; font-size: 12px; color: var(--muted); } .osm label[hidden] { display: none; }

@@ -1,0 +1,35 @@
+.vw-defs { position: absolute; }
+/* 문서 보기 색 */
+body.view-gray .page > svg:not(.od-sel), body.view-gray .page > canvas { filter: grayscale(1); }
+body.view-duo .page { background: var(--view-bg); }
+body.view-duo .page > svg:not(.od-sel), body.view-duo .page > canvas { filter: url(#view-duo); }
+body.view-duo .page .od-caret { background: var(--view-fg); }
+.vw-try { padding: 14px; border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+/* 격자 */
+body.grid-on .page::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  --w: calc(var(--gw) * 1px * var(--px, 1)); --h: calc(var(--gh) * 1px * var(--px, 1)); --c: rgba(31, 106, 82, .55);
+  background-position: calc(var(--gx, 0) * 1px * var(--px, 1)) calc(var(--gy, 0) * 1px * var(--px, 1)); background-size: var(--w) var(--h);
+}
+body.grid-on.grid-dot .page::after { background-image: radial-gradient(circle at 0 0, var(--c) 1px, transparent 1.4px); }
+body.grid-on:is(.grid-both, .grid-h, .grid-v) .page::after { --c: rgba(31, 106, 82, .28); }
+body.grid-on.grid-both .page::after { background-image: linear-gradient(var(--c) 1px, transparent 1px), linear-gradient(90deg, var(--c) 1px, transparent 1px); }
+body.grid-on.grid-h .page::after { background-image: linear-gradient(var(--c) 1px, transparent 1px); }
+body.grid-on.grid-v .page::after { background-image: linear-gradient(90deg, var(--c) 1px, transparent 1px); }
+body.grid-on.grid-back:not(.view-duo) .page::after { mix-blend-mode: darken; } /* 검은 글이 격자 위에 보인다 */
+/* 안내선 */
+.vw-guide { position: absolute; z-index: 3; touch-action: none; }
+.vw-guide.x { top: 0; bottom: 0; width: 7px; margin-left: -3px; cursor: ew-resize; background: linear-gradient(90deg, transparent 3px, #dc2626 3px 4px, transparent 4px); }
+.vw-guide.y { left: 0; right: 0; height: 7px; margin-top: -3px; cursor: ns-resize; background: linear-gradient(transparent 3px, #dc2626 3px 4px, transparent 4px); }
+.vw-line { position: absolute; z-index: 5; pointer-events: none; }
+.vw-line.x { top: 0; bottom: 0; border-left: 1px solid #db2777; } .vw-line.y { left: 0; right: 0; border-top: 1px solid #db2777; }
+.vw-line.dash { border-style: dashed; border-width: 0; } .vw-line.x.dash { border-left-width: 1px; } .vw-line.y.dash { border-top-width: 1px; }
+.vw-tip { position: fixed; z-index: 950; padding: 3px 8px; border-radius: 6px; background: #1f2937; color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }
+/* 한자 발음 */
+.vw-sounds { position: absolute; inset: 0; pointer-events: none; z-index: 1; line-height: 1; }
+.vw-sounds span { position: absolute; transform: translate(-50%, -78%); white-space: nowrap; }
+.vw-sounds.under span { transform: translate(-50%, -22%); }
+/* 그림 감추기 */
+body.no-pics .page > svg image { visibility: hidden; }
+.vw-pic { fill: rgba(101, 114, 108, .08); stroke: #65726c; stroke-width: 1; stroke-dasharray: 4 3; }
+@media print { .page > svg, .page > canvas { filter: none !important; } .page::after, .vw-guide, .vw-line, .vw-sounds, .vw-pic, .vw-tip { display: none !important; } body.no-pics .page > svg image { visibility: visible; } }

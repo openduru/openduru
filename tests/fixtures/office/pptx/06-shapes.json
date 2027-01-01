@@ -1,0 +1,297 @@
+{
+    "file":  "06-shapes.pptx",
+    "officeVersion":  "16.0",
+    "officeBuild":  "17932",
+    "unit":  "pt",
+    "slideWidth":  960,
+    "slideHeight":  540,
+    "slideCount":  1,
+    "slides":  [
+                   {
+                       "index":  1,
+                       "png":  "06-shapes.slide1.png",
+                       "exportWidthPx":  1920,
+                       "exportHeightPx":  1080,
+                       "shapes":  [
+                                      {
+                                          "name":  "제목",
+                                          "id":  2,
+                                          "type":  17,
+                                          "left":  48,
+                                          "top":  22,
+                                          "width":  864,
+                                          "height":  36.35,
+                                          "rotation":  0,
+                                          "zOrderPosition":  1,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "기본 도형·채우기·테두리·그림자·회전·연결선 시험",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "기본 도형·채우기·테두리·그림자·회전·연결선 시험",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  25.6,
+                                                                             "boundWidth":  528.26,
+                                                                             "boundHeight":  28.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  24,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "네모_단색",
+                                          "id":  3,
+                                          "type":  1,
+                                          "left":  60,
+                                          "top":  95,
+                                          "width":  160,
+                                          "height":  95,
+                                          "rotation":  0,
+                                          "zOrderPosition":  2,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "네모",
+                                                           "autoSize":  0,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "네모",
+                                                                             "boundLeft":  124,
+                                                                             "boundTop":  132.9,
+                                                                             "boundWidth":  32.01,
+                                                                             "boundHeight":  19.2,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  16,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "둥근네모_그러데이션",
+                                          "id":  4,
+                                          "type":  1,
+                                          "left":  270,
+                                          "top":  95,
+                                          "width":  180,
+                                          "height":  95,
+                                          "rotation":  0,
+                                          "zOrderPosition":  3,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "둥근 네모",
+                                                           "autoSize":  0,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "둥근 네모",
+                                                                             "boundLeft":  325.19,
+                                                                             "boundTop":  132.9,
+                                                                             "boundWidth":  69.63,
+                                                                             "boundHeight":  19.2,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  16,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "원_그림자",
+                                          "id":  5,
+                                          "type":  1,
+                                          "left":  500,
+                                          "top":  90,
+                                          "width":  140,
+                                          "height":  110,
+                                          "rotation":  0,
+                                          "zOrderPosition":  4,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "원",
+                                                           "autoSize":  0,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "원",
+                                                                             "boundLeft":  561,
+                                                                             "boundTop":  134.2,
+                                                                             "boundWidth":  18.01,
+                                                                             "boundHeight":  21.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "화살표",
+                                          "id":  6,
+                                          "type":  1,
+                                          "left":  695,
+                                          "top":  105,
+                                          "width":  195,
+                                          "height":  80,
+                                          "rotation":  0,
+                                          "zOrderPosition":  5,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "화살표",
+                                                           "autoSize":  0,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "화살표",
+                                                                             "boundLeft":  760,
+                                                                             "boundTop":  136,
+                                                                             "boundWidth":  45.01,
+                                                                             "boundHeight":  18,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  15,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "말풍선",
+                                          "id":  7,
+                                          "type":  1,
+                                          "left":  85,
+                                          "top":  290,
+                                          "width":  210,
+                                          "height":  120,
+                                          "rotation":  0,
+                                          "zOrderPosition":  6,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "가상 말풍선 안내 글입니다.",
+                                                           "autoSize":  0,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "가상 말풍선 안내 글입니다.",
+                                                                             "boundLeft":  104.12,
+                                                                             "boundTop":  341.6,
+                                                                             "boundWidth":  171.76,
+                                                                             "boundHeight":  16.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "네모_회전25",
+                                          "id":  8,
+                                          "type":  1,
+                                          "left":  400,
+                                          "top":  305,
+                                          "width":  180,
+                                          "height":  90,
+                                          "rotation":  25,
+                                          "zOrderPosition":  7,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "회전 +25°",
+                                                           "autoSize":  0,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "회전 +25°",
+                                                                             "boundLeft":  452.47,
+                                                                             "boundTop":  325.69,
+                                                                             "boundWidth":  75.07,
+                                                                             "boundHeight":  48.62,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  16,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "둥근네모_회전음수",
+                                          "id":  9,
+                                          "type":  1,
+                                          "left":  690,
+                                          "top":  305,
+                                          "width":  190,
+                                          "height":  90,
+                                          "rotation":  345,
+                                          "zOrderPosition":  8,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "회전 -15°",
+                                                           "autoSize":  0,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "회전 -15°",
+                                                                             "boundLeft":  749.19,
+                                                                             "boundTop":  331.8,
+                                                                             "boundWidth":  71.62,
+                                                                             "boundHeight":  36.41,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  16,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "연결선_직선",
+                                          "id":  10,
+                                          "type":  1,
+                                          "left":  220,
+                                          "top":  142,
+                                          "width":  50,
+                                          "height":  0,
+                                          "rotation":  0,
+                                          "zOrderPosition":  9,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false
+                                      }
+                                  ]
+                   }
+               ]
+}

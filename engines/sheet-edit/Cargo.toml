@@ -1,0 +1,39 @@
+[package]
+name = "openduru-sheet-edit"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "엑셀 파일 고치기와 셈. 화면(JavaScript)이 Worker 안에서 부르는 wasm"
+
+# 앱(src-tauri)이나 다른 엔진과 섞이지 않게 혼자 빌드한다
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# XLSX를 고치고 수식을 셈해, 고친 시트의 XML만 바꿔 저장한다(Apache-2.0, 러스트만). 판이 어려 꼭 이 판만 쓴다
+# unstable-track-visibility: 줄·열을 묶어 숨기고 보이기(이것이 없으면 엔진이 거절한다)
+betteroffice-xlsx = { version = "=0.8.0", default-features = false, features = ["unstable-track-visibility"] }
+betteroffice-xlsx-model = "=0.8.0"
+betteroffice-xlsx-ops = "=0.8.0"
+betteroffice-xlsx-parse = "=0.8.0"
+# 표시 형식(보기 엔진과 함께 쓴다)
+openduru-numfmt = { path = "../numfmt" }
+serde_json = "1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+
+# 고친 조각(engines/vendor/PATCHES.md)
+[patch.crates-io]
+betteroffice-xlsx = { path = "../vendor/betteroffice-xlsx" }
+betteroffice-xlsx-parse = { path = "../vendor/betteroffice-xlsx-parse" }
+betteroffice-xlsx-calc = { path = "../vendor/betteroffice-xlsx-calc" }

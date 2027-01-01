@@ -1,0 +1,179 @@
+diff --git a/src/document_core/commands/document.rs b/src/document_core/commands/document.rs
+index 6d0a631..de01b73 100644
+--- a/src/document_core/commands/document.rs
++++ b/src/document_core/commands/document.rs
+@@ -166,6 +166,17 @@ fn validate_exact_font_instance_language_index(
+     Ok(())
+ }
+ 
++/// OPENDURU PATCH 0053: 문서를 여는 방법
++#[derive(Clone, Copy, PartialEq, Eq)]
++enum Opening {
++    /// 모든 쪽을 나눈다
++    Whole,
++    /// 쪽은 나중에 나눈다
++    Viewport,
++    /// 쪽도 원본 지문도 나중에
++    InSteps,
++}
++
+ impl DocumentCore {
+     /// [Task #741 후속] 외부 file path 그림 영역 의 binary 영역 영역 base_dir 영역 영역 자동 load.
+     ///
+@@ -279,6 +290,14 @@ impl DocumentCore {
+     pub fn from_bytes_for_viewport(
+         data: &[u8],
+         password: Option<&[u8]>,
++    ) -> Result<DocumentCore, HwpError> {
++        Self::open_for_viewport_inner(data, password, false)
++    }
++
++    fn open_for_viewport_inner(
++        data: &[u8],
++        password: Option<&[u8]>,
++        in_steps: bool,
+     ) -> Result<DocumentCore, HwpError> {
+         use crate::parser::{FileFormat, ParseError};
+         const STANDARD: &str = "VIEWPORT_STANDARD_EDITOR_REQUIRED: ";
+@@ -289,7 +308,7 @@ impl DocumentCore {
+         ) {
+             return Err(HwpError::InvalidFile(format!("{STANDARD}format")));
+         }
+-        let parsed = NativeOpenTimings::measure(
++        let mut parsed = NativeOpenTimings::measure(
+             |t| &mut t.parse,
+             || crate::parser::parse_document_for_core(data, password, false),
+         )
+@@ -309,7 +328,21 @@ impl DocumentCore {
+         if parsed.document.header.encrypted {
+             return Err(HwpError::InvalidFile(format!("{STANDARD}password")));
+         }
+-        Self::initialize_parsed_document(parsed, format, true, &crate::storage::Unbounded)
++        if crate::parser::tracked_choice::keeping() {
++            crate::model::track::fold(&mut parsed.document);
++        }
++        let open = if in_steps { Opening::InSteps } else { Opening::Viewport };
++        Self::initialize_parsed_document(parsed, format, open, &crate::storage::Unbounded)
++    }
++
++    /// OPENDURU PATCH 0053: 쪽을 나누지 않고 읽기만 한다. `advance_viewport_layout`으로 앞쪽부터 나누고
++    /// `finish_opening`으로 마무리하면 `from_bytes`로 연 것과 같다. 나눠 열 수 없는 문서는 오류로 알린다.
++    pub fn from_bytes_in_steps(data: &[u8]) -> Result<DocumentCore, HwpError> {
++        let mut core = Self::open_for_viewport_inner(data, None, true)?;
++        if let Some(layout) = core.viewport_layout.as_mut() {
++            layout.unsealed = true;
++        }
++        Ok(core)
+     }
+ 
+     fn from_parsed_document(
+@@ -333,13 +366,13 @@ impl DocumentCore {
+     where
+         S::Error: std::fmt::Display,
+     {
+-        Self::initialize_parsed_document(parsed, source_format, false, storage)
++        Self::initialize_parsed_document(parsed, source_format, Opening::Whole, storage)
+     }
+ 
+     fn initialize_parsed_document<S: crate::storage::Storage>(
+         parsed: crate::parser::ParsedDocument,
+         source_format: crate::parser::FileFormat,
+-        viewport: bool,
++        opening: Opening,
+         storage: &S,
+     ) -> Result<DocumentCore, HwpError>
+     where
+@@ -659,7 +692,7 @@ impl DocumentCore {
+         doc.refresh_stale_table_heights();
+         doc.rebuild_embedded_exact_font_sources();
+         doc.repair_reparsed_split_cell_cache();
+-        if viewport {
++        if opening != Opening::Whole {
+             doc.viewport_layout = Some(crate::document_core::ViewportLayout::default());
+             doc.composed.resize_with(sec_count, Vec::new);
+         } else {
+@@ -677,6 +710,10 @@ impl DocumentCore {
+             .map_err(|error| HwpError::InvalidFile(format!("PDF 오류: PDF pagination: {error}")))?;
+         }
+ 
++        if opening == Opening::InSteps {
++            return Ok(doc);
++        }
++
+         // [#4488/#4495] 로드 픽스업(손상 lineseg 제거·빈 문단 reflow·안내문 제거)과
+         // 첫 paginate 의 materialization(그림 img_dim 등)까지 끝난 뒤 본문을 다시
+         // 봉인한다 — 파서 말미 봉인 그대로면 무변경 문서의 원본 바이트 통과가
+diff --git a/src/document_core/viewport_layout.rs b/src/document_core/viewport_layout.rs
+index 02caf34..05a289c 100644
+--- a/src/document_core/viewport_layout.rs
++++ b/src/document_core/viewport_layout.rs
+@@ -21,6 +21,8 @@ pub(crate) struct ViewportLayout {
+     pub(crate) pending_restart: Option<SectionLayoutCheckpoint>,
+     pub(crate) text_edit: Option<(usize, usize)>,
+     pub(crate) resumed_at: usize,
++    /// OPENDURU PATCH 0053: 원본 지문을 아직 뜨지 않았다. `finish_opening`이 뜬다
++    pub(crate) unsealed: bool,
+ }
+ 
+ #[derive(Default)]
+@@ -172,6 +174,18 @@ impl DocumentCore {
+         }
+     }
+ 
++    /// OPENDURU PATCH 0053: 조금씩 연 문서(`from_bytes_in_steps`)를 한꺼번에 연 것과 같은 보통
++    /// 문서로 만든다. 남은 쪽을 마저 나누고, 미뤄 둔 원본 지문을 뜬다. 고치거나 저장하기 전에 부른다.
++    pub fn finish_opening(&mut self) {
++        if !self.viewport_layout.as_ref().is_some_and(|l| l.unsealed) {
++            return;
++        }
++        self.finish_viewport_layout();
++        self.viewport_layout = None;
++        self.document.seal_body_raw_provenance();
++        self.capture_loaded_source_frames();
++    }
++
+     pub(crate) fn invalidate_viewport_after_edit(&mut self) {
+         let Some(first) = self.dirty_sections.iter().position(|dirty| *dirty) else {
+             return;
+diff --git a/src/parser/hwpx/section.rs b/src/parser/hwpx/section.rs
+index 26ef124..3790339 100644
+--- a/src/parser/hwpx/section.rs
++++ b/src/parser/hwpx/section.rs
+@@ -265,6 +265,10 @@ pub fn link_orphan_field_ends_across_sections(sections: &mut [Section]) {
+ 
+ /// section XML의 `<hp:masterPage idRef="...">` 참조를 문서 순서대로 수집한다.
+ pub fn collect_hwpx_section_master_page_refs(xml: &str) -> Result<Vec<String>, HwpxError> {
++    // OPENDURU PATCH 0053: 바탕쪽 요소가 없으면 구역을 한 번 더 읽지 않는다(`masterPageCnt` 속성은 요소가 아니다)
++    if ![":masterPage", "<masterPage"].iter().any(|s| xml.contains(s)) {
++        return Ok(Vec::new());
++    }
+     let mut reader = Reader::from_str(xml);
+     let mut refs = Vec::new();
+     let mut buf = Vec::new();
+diff --git a/src/wasm_api/track.rs b/src/wasm_api/track.rs
+index 9edda36..565c09c 100644
+--- a/src/wasm_api/track.rs
++++ b/src/wasm_api/track.rs
+@@ -29,6 +29,22 @@ impl HwpDocument {
+         .map_err(JsValue::from)
+     }
+ 
++    /// OPENDURU PATCH 0053: 기록과 함께 읽기만 하고 쪽은 나중에 나눈다. `advanceViewportLayout`으로 조금씩
++    /// 나누고 `finishOpening`으로 마무리한다. 나눠 열 수 없는 문서면 `VIEWPORT_STANDARD_EDITOR_REQUIRED`.
++    #[wasm_bindgen(js_name = openInSteps)]
++    pub fn open_in_steps(data: &[u8], zone: i32) -> Result<HwpDocument, JsValue> {
++        crate::model::track::set_zone(zone);
++        let _keep = crate::parser::tracked_choice::Keep::enter();
++        crate::document_core::DocumentCore::from_bytes_in_steps(data)
++            .map(HwpDocument::from)
++            .map_err(JsValue::from)
++    }
++
++    #[wasm_bindgen(js_name = finishOpening)]
++    pub fn finish_opening(&mut self) {
++        self.core.finish_opening();
++    }
++
+     /// `{recording, authors:[이름], entries:[{kind, author, date}]}`. 기록 번호는 1부터.
+     #[wasm_bindgen(js_name = trackState)]
+     pub fn track_state(&self) -> String {

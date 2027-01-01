@@ -1,0 +1,62 @@
+diff --git a/src/document_core/commands/document.rs b/src/document_core/commands/document.rs
+index 5a4c493..ad39dd9 100644
+--- a/src/document_core/commands/document.rs
++++ b/src/document_core/commands/document.rs
+@@ -3798,6 +3798,7 @@ impl DocumentCore {
+         // [#9878] 정리로 바뀐 BIN_DATA 목록은 아래 DocInfo 재구성에 실린다.
+         self.prune_edit_orphaned_bin_data(&mut snapshot, true);
+         crate::model::track::unfold(&mut snapshot, false); // OPENDURU PATCH 0041
++        crate::renderer::upright::center_saved_baselines(&mut snapshot); // OPENDURU PATCH 0044
+         Self::refresh_doc_info_raw_cache(&mut snapshot, storage)?;
+         Ok(HwpExportSnapshot { document: snapshot })
+     }
+diff --git a/src/renderer/upright.rs b/src/renderer/upright.rs
+index 78500cf..617f18f 100644
+--- a/src/renderer/upright.rs
++++ b/src/renderer/upright.rs
+@@ -11,6 +11,7 @@ use super::render_tree::{
+ };
+ use super::{PathCommand, TextStyle};
+ use crate::model::control::Control;
++use crate::model::document::Document;
+ use crate::model::paragraph::Paragraph;
+ use crate::model::shape::{
+     CommonObjAttr, DrawingObjAttr, HorzAlign, HorzRelTo, RectangleShape, ShapeObject, TextWrap,
+@@ -560,3 +561,37 @@ pub(crate) fn merge(page: &mut PageRenderTree, text: PageRenderTree) {
+     });
+     page.root.children.splice(at..at, text);
+ }
++
++// ---- HWP로 저장할 때의 기준선 ----
++
++/// OPENDURU PATCH 0044: 정품은 세로쓰기 구역의 줄 기준선을 글자 높이의 절반에 적는다(가로쓰기는 85%).
++/// 화면은 가로쓰기의 값으로 짜므로 저장할 사본에서만 바꾼다. 표와 글상자 안은 가로쓰기라 그대로 두고,
++/// 정품이 적은 줄처럼 값이 85%가 아닌 줄도 건드리지 않는다.
++pub(crate) fn center_saved_baselines(document: &mut Document) {
++    for section in &mut document.sections {
++        // 고치지 않은 구역은 파일의 바이트를 그대로 쓴다.
++        if section.section_def.page_def.vertical == NONE || section.raw_stream.is_some() {
++            continue;
++        }
++        for para in &mut section.paragraphs {
++            center_lines(para);
++            for control in &mut para.controls {
++                let notes = match control {
++                    Control::Footnote(note) => &mut note.paragraphs,
++                    Control::Endnote(note) => &mut note.paragraphs,
++                    _ => continue,
++                };
++                notes.iter_mut().for_each(center_lines);
++            }
++        }
++    }
++}
++
++fn center_lines(para: &mut Paragraph) {
++    for line in &mut para.line_segs {
++        let flat = f64::from(line.text_height) * 0.85;
++        if line.text_height > 0 && (f64::from(line.baseline_distance) - flat).abs() <= 1.0 {
++            line.baseline_distance = line.text_height / 2;
++        }
++    }
++}

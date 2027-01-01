@@ -1,0 +1,15 @@
+/* 숫자 칸(number-box.js): 값 단위 ▾ | ▲▼ 가 한 테두리 안에 있다 */
+.nb { display: inline-flex; align-items: stretch; box-sizing: border-box; height: 28px; border: 1px solid var(--btn-border); border-radius: 5px; background: var(--surface); color: var(--text); overflow: hidden; vertical-align: middle; }
+.nb:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.nb:has(> input:disabled) { opacity: .5; } .nb:has(> input:disabled) button { pointer-events: none; }
+.nb.nb > input[type="number"] { height: auto; min-width: 0; width: 52px; flex: 1 1 52px; box-sizing: border-box; margin: 0; padding: 0 4px 0 7px; border: 0; border-radius: 0; outline: none; background: none; color: inherit; font-size: 13px; text-align: left; appearance: textfield; -moz-appearance: textfield; }
+.nb > input::-webkit-inner-spin-button, .nb > input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.nb > em { align-self: center; padding-right: 5px; font-style: normal; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.nb button { display: grid; place-items: center; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--muted); }
+.nb button:hover { background: var(--hover); color: var(--text); } .nb button:active { background: var(--sel); color: var(--on-sel); }
+.nb button svg { width: 9px; height: 6px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.nb .nb-open { width: 18px; height: auto; }
+.nb-spin { display: grid; grid-template-rows: 1fr 1fr; width: 18px; flex: none; border-left: 1px solid var(--line); } .nb-spin button { width: 100%; height: auto; } .nb-spin button + button { border-top: 1px solid var(--line); }
+.nb-all { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); } .nb-all .nb-spin { border-left: 0; width: 20px; }
+.nb-list { position: fixed; z-index: 1300; margin: 0; padding: 4px; list-style: none; box-sizing: border-box; max-height: 340px; overflow: auto; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 7px; box-shadow: var(--shadow-float); font-size: 13px; }
+.nb-list li { padding: 4px 10px; border-radius: 4px; cursor: pointer; } .nb-list li.on, .nb-list li:hover { background: var(--hover); } .nb-list li[aria-selected="true"] { font-weight: 700; color: var(--accent); }

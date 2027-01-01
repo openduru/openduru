@@ -1,0 +1,465 @@
+diff --git a/src/document_core/commands/object_ops/openduru_insert.rs b/src/document_core/commands/object_ops/openduru_insert.rs
+index a489bae..8522370 100644
+--- a/src/document_core/commands/object_ops/openduru_insert.rs
++++ b/src/document_core/commands/object_ops/openduru_insert.rs
+@@ -267,6 +267,48 @@ impl DocumentCore {
+         Ok(json_ok_with(&format!("\"controlIdx\":{at}")))
+     }
+ 
++    /// OPENDURU PATCH 0038: 문단에 제목 차례 표시를 둔다. 0 지우기, 1 차례에 넣기(`Mtit`), 2 차례에서 빼기(`Mign`).
++    pub fn set_title_mark_native(&mut self, sec: usize, para: usize, kind: u8) -> Result<String, HwpError> {
++        self.check_body_place(sec, para)?;
++        self.document.sections[sec].raw_stream = None;
++        let paragraph = &mut self.document.sections[sec].paragraphs[para];
++        while !paragraph.title_marks.is_empty() {
++            paragraph.remove_title_mark(0);
++        }
++        paragraph.control_mask &= !(1u32 << 0x0008);
++        if kind > 0 {
++            // 한글은 표시를 문단 글의 끝에 단다
++            let end = paragraph.text.chars().count();
++            paragraph.shift_for_control_slot_insert(end);
++            paragraph.title_marks.push(crate::model::paragraph::TitleMark {
++                char_idx: end,
++                ignore: kind == 1,
++            });
++            paragraph.char_count += 8;
++            paragraph.control_mask |= 1u32 << 0x0008;
++            paragraph.has_para_text = true;
++        }
++        self.reflow_paragraph(sec, para);
++        self.recompose_section(sec);
++        self.paginate_if_needed();
++        self.invalidate_page_tree_cache();
++        Ok(json_ok_with(&format!("\"kind\":{kind}")))
++    }
++
++    /// OPENDURU PATCH 0038: 본문 문단의 제목 차례 표시. kind는 위와 같다.
++    pub fn title_marks_native(&self) -> String {
++        let mut out = Vec::new();
++        for (sec, section) in self.document.sections.iter().enumerate() {
++            for (para, paragraph) in section.paragraphs.iter().enumerate() {
++                if let Some(mark) = paragraph.title_marks.first() {
++                    let kind = if mark.ignore { 1 } else { 2 };
++                    out.push(format!("{{\"sec\":{sec},\"para\":{para},\"kind\":{kind}}}"));
++                }
++            }
++        }
++        format!("[{}]", out.join(","))
++    }
++
+     /// 문서의 찾아보기 표식. 표·글상자 안의 것은 그것을 품은 본문 문단으로 적는다(`inner`).
+     pub fn index_marks_native(&self) -> String {
+         let mut out = Vec::new();
+diff --git a/src/document_core/queries/rendering.rs b/src/document_core/queries/rendering.rs
+index 12eb174..1e9a0dd 100644
+--- a/src/document_core/queries/rendering.rs
++++ b/src/document_core/queries/rendering.rs
+@@ -4115,6 +4115,7 @@ impl DocumentCore {
+             2 => "border",
+             _ => "paper",
+         };
++        let mut detail = String::new(); // OPENDURU PATCH 0038: 그러데이션·그림 배경의 세부 값
+         let mut border_json = concat!(
+             "\"borderLeft\":{\"type\":0,\"width\":0,\"color\":\"#000000\"},",
+             "\"borderRight\":{\"type\":0,\"width\":0,\"color\":\"#000000\"},",
+@@ -4153,13 +4154,26 @@ impl DocumentCore {
+                     "{},\"fillType\":\"{}\",\"fillColor\":\"{}\",\"patternColor\":\"{}\",\"patternType\":{}",
+                     borders, fill_type, fill_color, pattern_color, pattern_type
+                 );
++                if let Some(g) = &bf.fill.gradient {
++                    let color = |at: usize| {
++                        color_ref_to_css(g.colors.get(at).copied().unwrap_or(0xFFFFFF))
++                    };
++                    detail.push_str(&format!(
++                        ",\"gradientType\":{},\"gradientAngle\":{},\"gradientCenterX\":{},\"gradientCenterY\":{},\"gradientBlur\":{},\"gradientStepCenter\":{},\"gradientColor1\":\"{}\",\"gradientColor2\":\"{}\"",
++                        g.gradient_type, g.angle, g.center_x, g.center_y, g.blur, g.step_center,
++                        color(0), color(g.colors.len().max(2) - 1),
++                    ));
++                }
++                if let Some(image) = &bf.fill.image {
++                    detail.push_str(&crate::document_core::helpers::image_fill_json(image));
++                }
+             }
+         }
+ 
+         Ok(format!(
+             "{{\"attr\":{},\"basis\":\"{}\",\"spacingLeft\":{},\"spacingRight\":{},\"spacingTop\":{},\"spacingBottom\":{},\
+             \"borderFillId\":{},\"headerInside\":{},\"footerInside\":{},\"fillArea\":\"{}\",\
+-            \"hideBorder\":{},\"hideFill\":{},{} }}",
++            \"hideBorder\":{},\"hideFill\":{},\"firstBorder\":{},\"firstFill\":{},{}{} }}",
+             pbf.attr,
+             basis,
+             pbf.spacing_left,
+@@ -4172,7 +4186,10 @@ impl DocumentCore {
+             fill_area,
+             section.section_def.hide_border,
+             section.section_def.hide_fill,
++            section.section_def.first_page_border,
++            section.section_def.first_page_fill,
+             border_json,
++            detail,
+         ))
+     }
+ 
+@@ -4321,6 +4338,15 @@ impl DocumentCore {
+         } else {
+             *flags &= !0x0010;
+         }
++        // OPENDURU PATCH 0038: 첫 쪽에만 테두리·배경
++        if let Some(v) = json_bool(json, "firstBorder") {
++            sd.first_page_border = v;
++            *flags = (*flags & !0x0100) | if v { 0x0100 } else { 0 };
++        }
++        if let Some(v) = json_bool(json, "firstFill") {
++            sd.first_page_fill = v;
++            *flags = (*flags & !0x0200) | if v { 0x0200 } else { 0 };
++        }
+         if let Some(raw) = json_u32(json, "attr") {
+             pbf.attr = (pbf.attr & 0x0000_001f) | (raw & !0x0000_001f);
+         }
+diff --git a/src/parser/hml/adapter.rs b/src/parser/hml/adapter.rs
+index ee04ffc..ee89f11 100644
+--- a/src/parser/hml/adapter.rs
++++ b/src/parser/hml/adapter.rs
+@@ -3,7 +3,7 @@ use crate::model::document::{Document, FileHeader, HwpVersion, Section, SectionD
+ use crate::model::paragraph::{CharShapeRef, Paragraph};
+ use crate::model::shape::{CommonObjAttr, DrawingObjAttr, RectangleShape, ShapeObject, TextBox};
+ use crate::model::style::{BorderFill, CharShape, Font, Style, TabDef};
+-use crate::model::table::{Cell, Table, TablePageBreak, VerticalAlign};
++use crate::model::table::{Cell, Table, VerticalAlign};
+ 
+ use crate::model::bin_data::{BinData, BinDataContent, BinDataType};
+ use crate::model::header_footer::{Footer, Header};
+@@ -186,6 +186,7 @@ fn into_control(source: HmlControl, default_para_shape_id: u16) -> Result<Contro
+             into_header_footer(header_footer, default_para_shape_id)
+         }
+         HmlControl::AutoNumber(auto_number) => Ok(Control::AutoNumber(auto_number)),
++        HmlControl::PageNumber(page_number) => Ok(Control::PageNumberPos(page_number)),
+         HmlControl::Picture(picture) => Ok(Control::Picture(picture)),
+     }
+ }
+@@ -334,6 +335,7 @@ fn into_table(source: HmlTable, default_para_shape_id: u16) -> Result<Control, H
+             // reader 가 PARALIST@VertAlign 을 읽어 넣은 값을 그대로 옮긴다
+             // (속성이 없으면 reader 가 Center 로 접으므로 기존 동작과 같다).
+             vertical_align: source_cell.vertical_align,
++            line_wrap: source_cell.line_wrap,
+             ..Default::default()
+         });
+     }
+@@ -365,8 +367,8 @@ fn into_table(source: HmlTable, default_para_shape_id: u16) -> Result<Control, H
+         row_sizes,
+         border_fill_id: source.border_fill_id,
+         cells,
+-        page_break: TablePageBreak::CellBreak,
+-        repeat_header: true,
++        page_break: source.page_break,
++        repeat_header: !source.no_repeat_header,
+         ..Default::default()
+     };
+     table.rebuild_grid();
+diff --git a/src/parser/hml/reader.rs b/src/parser/hml/reader.rs
+index a0578eb..7b82292 100644
+--- a/src/parser/hml/reader.rs
++++ b/src/parser/hml/reader.rs
+@@ -2,7 +2,7 @@ use quick_xml::events::{BytesStart, Event};
+ use quick_xml::Reader;
+ use std::collections::{BTreeMap, BTreeSet};
+ 
+-use crate::model::control::{AutoNumber, AutoNumberType};
++use crate::model::control::{AutoNumber, AutoNumberType, PageNumberPos};
+ use crate::model::header_footer::HeaderFooterApply;
+ use crate::model::image::{ImageEffect, Picture};
+ use crate::model::page::{ColumnDef, ColumnDirection, ColumnType, PageDef};
+@@ -12,9 +12,9 @@ use crate::model::shape::{
+ };
+ use crate::model::style::{
+     border_width_index, Alignment, BorderFill, BorderLineType, CharShape, Fill, FillType, Font,
+-    LineSpacingType, ParaShape, ShapeBorderLine, SolidFill, Style, TabDef,
++    LineSpacingType, ParaShape, ShapeBorderLine, SolidFill, Style, TabDef, UnderlineType,
+ };
+-use crate::model::table::VerticalAlign;
++use crate::model::table::{TablePageBreak, VerticalAlign};
+ use crate::model::Padding;
+ 
+ use super::envelope::PreservedFragment;
+@@ -135,6 +135,8 @@ pub(crate) enum HmlControl {
+     HeaderFooter(HmlHeaderFooter),
+     /// [#9031] `TEXT/AUTONUM` — 쪽 번호·총 쪽수 등 자동 번호.
+     AutoNumber(AutoNumber),
++    /// OPENDURU PATCH 0038: `TEXT/PAGENUM`
++    PageNumber(PageNumberPos),
+     /// [#9031] `TEXT/PICTURE` — `IMAGE@BinItem` 이 `BINDATALIST` 의 순번을 가리키는 그림.
+     Picture(Box<Picture>),
+ }
+@@ -213,6 +215,9 @@ pub(crate) struct HmlTable {
+     pub padding: Padding,
+     /// [#9031] `SHAPEOBJECT/OUTSIDEMARGIN`.
+     pub outer_margin: Padding,
++    /// OPENDURU PATCH 0038: `TABLE@PageBreak`·`@RepeatHeader`. 없으면 종전처럼 셀 단위·제목 줄 반복.
++    pub page_break: TablePageBreak,
++    pub no_repeat_header: bool,
+     pub cells: Vec<HmlCell>,
+ }
+ 
+@@ -235,6 +240,8 @@ pub(crate) struct HmlCell {
+     /// `..Default::default()` 에 맡기지 않고 Center 를 명시로 넣는다 — 이 필드를
+     /// 파생 기본값으로 두면 PARALIST 가 없는 기존 문서의 정렬이 통째로 바뀐다.
+     pub vertical_align: VerticalAlign,
++    /// OPENDURU PATCH 0038: `PARALIST@LineWrap` (`Break`=0, `Squeeze`=1, `Keep`=2)
++    pub line_wrap: u8,
+     pub paragraphs: Vec<HmlParagraph>,
+ }
+ 
+@@ -567,6 +574,13 @@ impl<'a> ReadState<'a> {
+                 self.capture_char_shape_flag(name);
+                 Ok(())
+             }
++            "UNDERLINE" | "STRIKEOUT" if self.parent_is("CHARSHAPE") => {
++                self.capture_char_line(name, element)
++            }
++            "LINEBREAK" | "TAB" | "NBSPACE" | "FWSPACE" | "HYPEN" if self.parent_is("CHAR") => {
++                self.append_special_char(name)
++            }
++            "PAGENUM" if self.parent_is("TEXT") => self.capture_page_number(element),
+             "BINITEM" if self.parent_is("BINDATALIST") => self.capture_bin_item(element),
+             "BINDATA" => {
+                 self.source.resource_count += 1;
+@@ -698,6 +712,18 @@ impl<'a> ReadState<'a> {
+         let line_type = match attribute(element, b"Type")?.as_deref() {
+             Some("None") => BorderLineType::None,
+             Some("Solid") | None => BorderLineType::Solid,
++            // OPENDURU PATCH 0038: 정품이 같은 문서를 HML과 HWPX로 저장한 짝에서 확인한 이름.
++            // HML `Dot`은 HWPX `DASH`(선 코드 3)와 같다.
++            Some("Dash") => BorderLineType::Dash,
++            Some("Dot") => BorderLineType::Dot,
++            Some("DashDot") => BorderLineType::DashDot,
++            Some("DashDotDot") => BorderLineType::DashDotDot,
++            Some("LongDash") => BorderLineType::LongDash,
++            Some("CircleDot") => BorderLineType::Circle,
++            Some("DoubleSlim") => BorderLineType::Double,
++            Some("SlimThick") => BorderLineType::ThinThickDouble,
++            Some("ThickSlim") => BorderLineType::ThickThinDouble,
++            Some("SlimThickSlim") => BorderLineType::ThinThickThinTriple,
+             Some(value) => {
+                 self.source.warnings.push(HmlWarning::unsupported_attribute(
+                     format!("/{}", self.stack.join("/")),
+@@ -779,6 +805,77 @@ impl<'a> ReadState<'a> {
+         Ok(())
+     }
+ 
++    /// OPENDURU PATCH 0038: 밑줄과 취소선. 모양 이름이 선이 아닌 것(`3D` 등)은 꺼진 취소선이다.
++    fn capture_char_line(&mut self, name: &str, element: &BytesStart<'_>) -> Result<(), HmlError> {
++        let Some(index) = self.current_char_shape else {
++            return Ok(());
++        };
++        let line = match attribute(element, b"Shape")?.as_deref() {
++            None | Some("Solid") => Some(0),
++            Some("Dash") => Some(1),
++            // 테두리와 같이 HML의 Dot은 점선, Dash는 파선이다
++            Some("Dot") => Some(2),
++            Some("DashDot") => Some(3),
++            Some("DashDotDot") => Some(4),
++            Some("LongDash") => Some(5),
++            Some("CircleDot") => Some(6),
++            Some("DoubleSlim") => Some(7),
++            Some("SlimThick") => Some(8),
++            Some("ThickSlim") => Some(9),
++            Some("SlimThickSlim") => Some(10),
++            _ => None,
++        };
++        let color = parse_attribute(element, b"Color")?.unwrap_or(0);
++        let kind = attribute(element, b"Type")?;
++        let shape = &mut self.source.char_shapes[index];
++        if name == "UNDERLINE" {
++            shape.underline_type = match (line, kind.as_deref()) {
++                (None, _) | (_, Some("None")) => UnderlineType::None,
++                (_, Some("Top")) => UnderlineType::Top,
++                (_, Some("Center")) => UnderlineType::Center,
++                _ => UnderlineType::Bottom,
++            };
++            shape.underline_color = color;
++            shape.underline_shape = line.unwrap_or(0);
++        } else {
++            shape.strikethrough = line.is_some() && kind.as_deref() != Some("None");
++            shape.strike_color = color;
++            shape.strike_shape = line.unwrap_or(0);
++        }
++        Ok(())
++    }
++
++    /// OPENDURU PATCH 0038: `TEXT/PAGENUM` 쪽 번호 매기기
++    fn capture_page_number(&mut self, element: &BytesStart<'_>) -> Result<(), HmlError> {
++        let position = match attribute(element, b"Pos")?.as_deref() {
++            Some("None") => 0,
++            Some("TopLeft") => 1,
++            Some("TopCenter") => 2,
++            Some("TopRight") => 3,
++            Some("BottomLeft") => 4,
++            Some("BottomRight") => 6,
++            Some("OutsideTop") => 7,
++            Some("OutsideBottom") => 8,
++            Some("InsideTop") => 9,
++            Some("InsideBottom") => 10,
++            _ => 5,
++        };
++        let side = attribute(element, b"SideChar")?
++            .and_then(|value| value.chars().next())
++            .unwrap_or('\0');
++        let page_number = PageNumberPos {
++            format: parse_number_format(attribute(element, b"FormatType")?.as_deref()),
++            position,
++            dash_char: side,
++            ..Default::default()
++        };
++        self.reserve_control_slot()?;
++        self.current_paragraph()?
++            .controls
++            .push(HmlControl::PageNumber(page_number));
++        Ok(())
++    }
++
+     /// [#9031] `CHARSHAPE` 의 빈 자식(`BOLD`/`ITALIC`/`EMBOSS`/`ENGRAVE`/`SUPERSCRIPT`/
+     /// `SUBSCRIPT`)은 존재 자체가 켜짐이다.
+     /// HWP5 글자 모양 속성(표 35) bit 0 = 기울임, bit 1 = 진하게와 같은 값을 함께 둔다.
+@@ -851,11 +948,11 @@ impl<'a> ReadState<'a> {
+             return Ok(());
+         };
+         let shape = &mut self.source.para_shapes[index];
+-        shape.margin_left = parse_attribute(element, b"Left")?.unwrap_or(0);
+-        shape.margin_right = parse_attribute(element, b"Right")?.unwrap_or(0);
+-        shape.indent = parse_attribute(element, b"Indent")?.unwrap_or(0);
+-        shape.spacing_before = parse_attribute(element, b"Prev")?.unwrap_or(0);
+-        shape.spacing_after = parse_attribute(element, b"Next")?.unwrap_or(0);
++        shape.margin_left = para_length(element, b"Left")?;
++        shape.margin_right = para_length(element, b"Right")?;
++        shape.indent = para_length(element, b"Indent")?;
++        shape.spacing_before = para_length(element, b"Prev")?;
++        shape.spacing_after = para_length(element, b"Next")?;
+         shape.line_spacing = parse_attribute(element, b"LineSpacing")?.unwrap_or(160);
+         shape.line_spacing_type = match attribute(element, b"LineSpacingType")?.as_deref() {
+             Some("Fixed") => LineSpacingType::Fixed,
+@@ -1113,6 +1210,12 @@ impl<'a> ReadState<'a> {
+             col_count: parse_attribute(element, b"ColCount")?.unwrap_or(0),
+             cell_spacing: parse_attribute(element, b"CellSpacing")?.unwrap_or(0),
+             border_fill_id: parse_attribute(element, b"BorderFill")?.unwrap_or(0),
++            page_break: match attribute(element, b"PageBreak")?.as_deref() {
++                Some("Cell") => TablePageBreak::RowBreak,
++                Some("None") => TablePageBreak::None,
++                _ => TablePageBreak::CellBreak,
++            },
++            no_repeat_header: attribute(element, b"RepeatHeader")?.as_deref() == Some("false"),
+             ..Default::default()
+         });
+         Ok(())
+@@ -1163,8 +1266,14 @@ impl<'a> ReadState<'a> {
+         }
+         let vertical_align =
+             parse_cell_vertical_align(attribute(element, b"VertAlign")?.as_deref());
++        let line_wrap = match attribute(element, b"LineWrap")?.as_deref() {
++            Some("Squeeze") => 1,
++            Some("Keep") => 2,
++            _ => 0,
++        };
+         if let Some(cell) = self.cells.last_mut() {
+             cell.vertical_align = vertical_align;
++            cell.line_wrap = line_wrap;
+         }
+         Ok(())
+     }
+@@ -1764,6 +1873,26 @@ impl<'a> ReadState<'a> {
+         Ok(())
+     }
+ 
++    /// OPENDURU PATCH 0038: `CHAR` 안의 줄 나눔·탭·묶음 빈칸·고정폭 빈칸·하이픈.
++    /// 종전엔 경고 없이 버려져 앞뒤 글이 붙었다. 탭만 HWP5와 같이 8자리를 쓴다.
++    fn append_special_char(&mut self, name: &str) -> Result<(), HmlError> {
++        if self.pending_capture.is_some() {
++            return Ok(());
++        }
++        let (character, width) = match name {
++            "LINEBREAK" => ('\n', 1),
++            "TAB" => ('\t', 8),
++            "NBSPACE" => ('\u{00A0}', 1),
++            "FWSPACE" => ('\u{2007}', 1),
++            _ => ('-', 1),
++        };
++        let paragraph = self.current_paragraph()?;
++        paragraph.char_offsets.push(paragraph.raw_pos);
++        paragraph.text.push(character);
++        paragraph.raw_pos += width;
++        Ok(())
++    }
++
+     fn append_text(&mut self, text: &str) -> Result<(), HmlError> {
+         if self.pending_capture.is_some() {
+             return Ok(());
+@@ -1867,6 +1996,8 @@ impl<'a> ReadState<'a> {
+                     | "ENGRAVE"
+                     | "SUPERSCRIPT"
+                     | "SUBSCRIPT"
++                    | "UNDERLINE"
++                    | "STRIKEOUT"
+             );
+         let unsupported_control = self.is_unsupported_inline(name);
+         let unsupported_equation_child = self.stack.iter().any(|item| item == "EQUATION")
+@@ -1944,6 +2075,7 @@ impl<'a> ReadState<'a> {
+                     | "FOOTER"
+                     | "AUTONUM"
+                     | "PICTURE"
++                    | "PAGENUM"
+             )
+     }
+ 
+@@ -2333,6 +2465,21 @@ fn parse_number<T: std::str::FromStr>(value: &str) -> Result<T, HmlError> {
+         .map_err(|_| HmlError::InvalidXml(format!("invalid numeric attribute {value}")))
+ }
+ 
++/// OPENDURU PATCH 0038: 문단 여백은 `2.0ch`처럼 글자 수로도 적힌다. 문단 여백 값은 두 배로 적으므로
++/// 한 글자는 기준 글자 10pt의 두 배(2000)로 본다.
++fn para_length(element: &BytesStart<'_>, key: &[u8]) -> Result<i32, HmlError> {
++    let Some(value) = attribute(element, key)? else {
++        return Ok(0);
++    };
++    match value.strip_suffix("ch") {
++        Some(chars) => {
++            let chars: f64 = parse_number(chars.trim())?;
++            Ok((chars.clamp(-1000.0, 1000.0) * 2000.0).round() as i32)
++        }
++        None => parse_number(&value),
++    }
++}
++
+ fn parse_border_width(element: &BytesStart<'_>) -> Result<u8, HmlError> {
+     let Some(value) = attribute(element, b"Width")? else {
+         return Ok(border_width_index(0.1));
+diff --git a/src/wasm_api.rs b/src/wasm_api.rs
+index 7ea7ff9..b6e7103 100644
+--- a/src/wasm_api.rs
++++ b/src/wasm_api.rs
+@@ -3690,6 +3690,25 @@ impl HwpDocument {
+         .map_err(|e| e.into())
+     }
+ 
++    /// OPENDURU PATCH 0038: 제목 차례 표시. kind 0 지우기, 1 차례에 넣기, 2 차례에서 빼기.
++    #[wasm_bindgen(js_name = setTitleMark)]
++    pub fn set_title_mark(&mut self, sec: u32, para: u32, kind: u8) -> Result<String, JsValue> {
++        self.set_title_mark_native(sec as usize, para as usize, kind)
++            .map_err(|e| e.into())
++    }
++
++    /// OPENDURU PATCH 0038: 제목 차례 표시 목록 `[{sec, para, kind}]`.
++    #[wasm_bindgen(js_name = getTitleMarks)]
++    pub fn get_title_marks(&self) -> String {
++        self.title_marks_native()
++    }
++
++    /// OPENDURU PATCH 0038: 옛 코드(한양 PUA)로 적힌 옛한글을 유니코드 자모로 편 글.
++    #[wasm_bindgen(js_name = expandOldHangul)]
++    pub fn expand_old_hangul(text: &str) -> String {
++        crate::renderer::composer::expand_pua_display_text(text)
++    }
++
+     /// OPENDURU PATCH 0030: 찾아보기 표식 목록.
+     #[wasm_bindgen(js_name = getIndexMarks)]
+     pub fn get_index_marks(&self) -> String {

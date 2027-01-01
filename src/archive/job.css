@@ -1,0 +1,13 @@
+/* 탐색기 메뉴의 작은 창(job.html) */
+body.job { background: var(--surface); overflow: hidden; }
+#job { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 16px 20px; }
+#job[hidden] { display: none; }
+#job h1 { margin: 0; font-size: 17px; line-height: 1.3; }
+#job p { margin: 0; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#job .oar-gauge { flex: none; }
+#job footer { margin-top: auto; display: flex; justify-content: flex-end; gap: 8px; }
+/* 창 안의 창 대신 창 하나로 보인다 */
+body.job .odc-backdrop { padding: 0; background: var(--surface); place-items: stretch; align-items: stretch; }
+body.job .odc-dialog { width: 100% !important; max-width: none !important; min-height: 100vh; max-height: 100vh !important; border: 0; border-radius: 0; box-shadow: none; overflow: auto; }
+body.job .odc-dialog .odc-x { display: none; }
+body.job .odc-ask .odc-askbox { display: flex; flex-direction: column; justify-content: flex-start; } body.job .odc-ask p { flex: 0 1 auto; overflow: auto; margin: 0; } body.job .odc-ask footer { margin-top: auto; flex-wrap: wrap; }

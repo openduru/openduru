@@ -1,0 +1,307 @@
+{
+    "file":  "11-group.pptx",
+    "officeVersion":  "16.0",
+    "officeBuild":  "17932",
+    "unit":  "pt",
+    "slideWidth":  960,
+    "slideHeight":  540,
+    "slideCount":  1,
+    "slides":  [
+                   {
+                       "index":  1,
+                       "png":  "11-group.slide1.png",
+                       "exportWidthPx":  1920,
+                       "exportHeightPx":  1080,
+                       "shapes":  [
+                                      {
+                                          "name":  "제목",
+                                          "id":  2,
+                                          "type":  17,
+                                          "left":  48,
+                                          "top":  24,
+                                          "width":  864,
+                                          "height":  36.35,
+                                          "rotation":  0,
+                                          "zOrderPosition":  1,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "겹친 순서 및 묶은 도형 시험",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "겹친 순서 및 묶은 도형 시험",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  27.6,
+                                                                             "boundWidth":  306.51,
+                                                                             "boundHeight":  28.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  24,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "라벨_겹침",
+                                          "id":  3,
+                                          "type":  17,
+                                          "left":  60,
+                                          "top":  88,
+                                          "width":  300,
+                                          "height":  25.45,
+                                          "rotation":  0,
+                                          "zOrderPosition":  2,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "겹친 도형 3개 (뒤 → 앞)",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "겹친 도형 3개 (뒤 → 앞)",
+                                                                             "boundLeft":  67.2,
+                                                                             "boundTop":  91.6,
+                                                                             "boundWidth":  165.76,
+                                                                             "boundHeight":  18,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  15,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "겹침_1_맨뒤",
+                                          "id":  4,
+                                          "type":  1,
+                                          "left":  80,
+                                          "top":  140,
+                                          "width":  190,
+                                          "height":  150,
+                                          "rotation":  0,
+                                          "zOrderPosition":  3,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "1 (뒤)",
+                                                           "autoSize":  0,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "1 (뒤)",
+                                                                             "boundLeft":  151.12,
+                                                                             "boundTop":  204.2,
+                                                                             "boundWidth":  47.75,
+                                                                             "boundHeight":  21.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "겹침_2_중간",
+                                          "id":  5,
+                                          "type":  1,
+                                          "left":  150,
+                                          "top":  195,
+                                          "width":  190,
+                                          "height":  150,
+                                          "rotation":  0,
+                                          "zOrderPosition":  4,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "2 (중간)",
+                                                           "autoSize":  0,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "2 (중간)",
+                                                                             "boundLeft":  212.12,
+                                                                             "boundTop":  259.2,
+                                                                             "boundWidth":  65.76,
+                                                                             "boundHeight":  21.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "겹침_3_맨앞",
+                                          "id":  6,
+                                          "type":  1,
+                                          "left":  220,
+                                          "top":  250,
+                                          "width":  190,
+                                          "height":  150,
+                                          "rotation":  0,
+                                          "zOrderPosition":  5,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "3 (앞)",
+                                                           "autoSize":  0,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "3 (앞)",
+                                                                             "boundLeft":  291.12,
+                                                                             "boundTop":  314.2,
+                                                                             "boundWidth":  47.76,
+                                                                             "boundHeight":  21.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "라벨_묶음",
+                                          "id":  7,
+                                          "type":  17,
+                                          "left":  530,
+                                          "top":  88,
+                                          "width":  320,
+                                          "height":  25.45,
+                                          "rotation":  0,
+                                          "zOrderPosition":  6,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "묶은 도형 (그룹 회전 10°)",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "묶은 도형 (그룹 회전 10°)",
+                                                                             "boundLeft":  537.2,
+                                                                             "boundTop":  91.6,
+                                                                             "boundWidth":  175.13,
+                                                                             "boundHeight":  18,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  15,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "묶음_도형",
+                                          "id":  11,
+                                          "type":  6,
+                                          "left":  540,
+                                          "top":  150,
+                                          "width":  260,
+                                          "height":  170,
+                                          "rotation":  10,
+                                          "zOrderPosition":  7,
+                                          "isGroup":  true,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "groupItems":  [
+                                                             {
+                                                                 "name":  "그룹내_바탕",
+                                                                 "id":  8,
+                                                                 "type":  1,
+                                                                 "left":  540,
+                                                                 "top":  150,
+                                                                 "width":  260,
+                                                                 "height":  170,
+                                                                 "rotation":  10,
+                                                                 "zOrderPosition":  8,
+                                                                 "isGroup":  false,
+                                                                 "hasTable":  false,
+                                                                 "hasChart":  false
+                                                             },
+                                                             {
+                                                                 "name":  "그룹내_원",
+                                                                 "id":  9,
+                                                                 "type":  1,
+                                                                 "left":  567.18,
+                                                                 "top":  170.13,
+                                                                 "width":  95,
+                                                                 "height":  95,
+                                                                 "rotation":  10,
+                                                                 "zOrderPosition":  9,
+                                                                 "isGroup":  false,
+                                                                 "hasTable":  false,
+                                                                 "hasChart":  false
+                                                             },
+                                                             {
+                                                                 "name":  "그룹내_글",
+                                                                 "id":  10,
+                                                                 "type":  17,
+                                                                 "left":  677.21,
+                                                                 "top":  206.13,
+                                                                 "width":  115,
+                                                                 "height":  43.62,
+                                                                 "rotation":  10,
+                                                                 "zOrderPosition":  10,
+                                                                 "isGroup":  false,
+                                                                 "hasTable":  false,
+                                                                 "hasChart":  false,
+                                                                 "textInfo":  {
+                                                                                  "text":  "묶인 도형\r예시 글",
+                                                                                  "autoSize":  1,
+                                                                                  "lines":  [
+                                                                                                {
+                                                                                                    "index":  1,
+                                                                                                    "text":  "묶인 도형",
+                                                                                                    "boundLeft":  685.21,
+                                                                                                    "boundTop":  201.27,
+                                                                                                    "boundWidth":  72.55,
+                                                                                                    "boundHeight":  29.97,
+                                                                                                    "fontName":  "맑은 고딕",
+                                                                                                    "fontNameFarEast":  "맑은 고딕",
+                                                                                                    "fontSize":  15,
+                                                                                                    "bold":  true,
+                                                                                                    "italic":  false
+                                                                                                },
+                                                                                                {
+                                                                                                    "index":  2,
+                                                                                                    "text":  "예시 글",
+                                                                                                    "boundLeft":  682.08,
+                                                                                                    "boundTop":  219,
+                                                                                                    "boundWidth":  52.62,
+                                                                                                    "boundHeight":  26.45,
+                                                                                                    "fontName":  "맑은 고딕",
+                                                                                                    "fontNameFarEast":  "맑은 고딕",
+                                                                                                    "fontSize":  15,
+                                                                                                    "bold":  true,
+                                                                                                    "italic":  false
+                                                                                                }
+                                                                                            ]
+                                                                              }
+                                                             }
+                                                         ]
+                                      }
+                                  ]
+                   }
+               ]
+}

@@ -1,0 +1,22 @@
+/* 인쇄 창 */
+body:has(> .pr) #busy { z-index: 950; } body:has(> .pr) #toast { z-index: 960; }
+.pr { position: fixed; inset: 0; z-index: 900; display: grid; grid-template-columns: 330px minmax(0, 1fr); background: var(--bg); color: var(--text); }
+.pr-side { display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-right: 1px solid var(--line); }
+.pr-side header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); } .pr-side h2 { margin: 0; font-size: 17px; }
+.pr-opts { flex: 1; overflow: auto; padding: 4px 16px 16px; }
+.pr-opts fieldset { border: 0; border-bottom: 1px solid var(--line); margin: 0; padding: 12px 0; display: grid; gap: 8px; min-width: 0; } .pr-opts fieldset:last-child { border-bottom: 0; } .pr-opts legend { font-weight: 600; float: left; padding: 0; margin-bottom: 2px; }
+.pr-f { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 8px; font-size: 13px; } .pr-f > span:first-child { color: var(--muted); }
+.pr :is(select, input[type=text]) { height: 32px; min-width: 0; width: 100%; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: inherit; font: inherit; } .pr input[type=color] { width: 56px; height: 30px; padding: 2px; }
+.pr input[type=checkbox] { accent-color: var(--accent); } .pr-c { display: flex; align-items: center; gap: 8px; font-size: 13px; } .pr .hint { margin: 0; font-size: 12px; color: var(--muted); } .pr [hidden] { display: none !important; }
+.pr-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 6px; } .pr-three b { grid-column: 1 / -1; font-size: 13px; font-weight: 500; } .pr-three label { font-size: 12px; color: var(--muted); } .pr-three input { color: var(--text) !important; }
+.pr-side footer { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); } .pr button { min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; } .pr button:disabled { opacity: .45; cursor: default; }
+.pr .nb button { min-height: 0; padding: 0; border: 0; border-radius: 0; } .pr button.pr-go { flex: 1; background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; min-height: 40px; }
+.pr-view { display: flex; flex-direction: column; min-width: 0; min-height: 0; } .pr-bar { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px; border-bottom: 1px solid var(--line); } .pr-bar output { min-width: 84px; text-align: center; } .pr .pr-bar select { width: 120px; margin-left: 12px; }
+.pr-paper { flex: 1; overflow: auto; display: grid; place-items: safe center; padding: 24px; box-sizing: border-box; } .pr-paper:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; } .pr-hold { box-shadow: 0 2px 12px rgba(27, 38, 33, .28); background: #fff; }
+.pr-sheet { position: relative; transform-origin: 0 0; overflow: hidden; background: #fff; color: #000; } .pr-in { position: absolute; inset: 0; }
+/* 종이 안: 화면과 인쇄가 함께 쓴다 */
+.pr-cell.gray { filter: grayscale(1); }
+.pr-cell { position: absolute; overflow: hidden; background: #fff; } .pr-cell > svg { display: block; width: 100%; height: 100%; font-family: "Malgun Gothic", "맑은 고딕", sans-serif; } .pr-cell.framed::after { content: ''; position: absolute; inset: 0; border: .2mm solid #65726c; }
+.pr-cell mark.hit { display: none !important; } .pr-cell > svg.pr-mark { position: absolute; inset: 0; pointer-events: none; }
+.pr-line { position: absolute; left: 10mm; right: 10mm; display: grid; grid-template-columns: 1fr 1fr 1fr; font: 9pt "Malgun Gothic", "맑은 고딕", sans-serif; color: #000; } .pr-line.head { top: 6mm; } .pr-line.foot { bottom: 6mm; } .pr-line span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .pr-line span:nth-child(2) { text-align: center; } .pr-line span:nth-child(3) { text-align: right; }
+@media (max-width: 760px) { .pr { grid-template-columns: 270px minmax(0, 1fr); } }

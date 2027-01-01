@@ -1,0 +1,13 @@
+/* 단축키 창: 제목·찾기 칸·닫기는 그대로 있고 목록만 굴러간다 */
+.odk-find { display: flex; gap: 10px; align-items: center; position: sticky; top: 0; z-index: 1; background: var(--surface); padding: 3px 3px 10px; }
+.odk-find input { flex: 1; min-width: 0; height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; }
+.odk-find span { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.odk-group { margin: 0 0 18px; }
+.odk-group h3 { font-size: 15px; font-weight: 700; margin: 0 0 4px; color: var(--text); }
+.odk-group.odk-group dl { display: grid; grid-template-columns: minmax(200px, 42%) 1fr; gap: 0; margin: 0; font-size: 14px; line-height: 1.5; }
+.odk-group dl > div { display: contents; }
+.odk-group dl > div[hidden], .odk-group[hidden] { display: none; }
+.odk-group.odk-group dt, .odk-group.odk-group dd { margin: 0; color: var(--text); word-break: keep-all; padding: 7px 4px; border-top: 1px solid var(--line); }
+.odk-group dt { padding-right: 14px; }
+.odk-group kbd { display: inline-block; font: inherit; font-size: 13px; padding: 0 7px; margin: 1px 3px 1px 0; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; background: var(--surface-2); white-space: nowrap; }
+@media (max-width: 560px) { .odk-group.odk-group dl { grid-template-columns: 1fr; } .odk-group.odk-group dd { border-top: 0; padding-top: 0; } }

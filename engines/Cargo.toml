@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = ["docx", "pdf"]
+# 압축·얼굴 찾기·엑셀 보기·소리 엔진은 wasm으로 따로 만든다(tools/archive, tools/faces, tools/sheet, tools/sound의 build.sh)
+exclude = ["archive", "faces", "sheet", "sound"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+publish = false
+
+[profile.release]
+opt-level = 3
+
+# 오픈두루가 고친 rdocx 조각. 원본과의 차이는 vendor/patches/*.patch, 설명은 vendor/PATCHES.md
+[patch.crates-io]
+rdocx-oxml = { path = "vendor/rdocx-oxml" }
+rdocx-layout = { path = "vendor/rdocx-layout" }
+oxml-layout = { path = "vendor/oxml-layout" }

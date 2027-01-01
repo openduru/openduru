@@ -1,0 +1,116 @@
+/* "PDF로 변환" 창. 색은 오픈두루 디자인 가이드 변수(밝은 화면 #1f6a52, 어두운 화면 #7fd1ae)를 따른다. 오픈두루 style.css의 색 변수(--line, --muted, --accent …)를 그대로 쓴다. */
+.odc-backdrop { position: fixed; inset: 0; background: rgba(27, 38, 33, .38); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+.odc-dialog {
+  position: relative; width: min(860px, 96vw); max-height: 94vh; display: flex; flex-direction: column; gap: 10px;
+  background: var(--surface, #fff); color: var(--text, #17212b); border-radius: 12px; box-shadow: var(--shadow-float, 0 4px 16px rgba(27, 38, 33,.12)); border: 1px solid var(--line, #e3e1d6); padding: 16px; outline: none;
+}
+.odc-dialog header { display: flex; align-items: center; }
+.odc-dialog h2 { font-size: 20px; line-height: 1.3; font-weight: 700; margin: 0; flex: 1; }
+.odc-x { border: 0; background: none; font-size: 17px; color: inherit; width: 36px; padding: 0; }
+.odc-status { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 8px; background: var(--warn-bg, #fffbeb); color: var(--warn-fg, #b45309); border-left: 4px solid var(--warning, #b45309); font-size: 13px; }
+.odc-status.ok { background: var(--sel, #dceee4); color: var(--on-sel, #17483b); border-left-color: var(--accent, #1f6a52); }
+.odc-status-text { flex: 1; }
+.odc-list { position: relative; min-height: 200px; max-height: 38vh; overflow: auto; border: 1px dashed var(--line, #d6d9de); border-radius: 8px; outline: none; }
+.odc-list:focus-visible { border-color: var(--accent, #1f6a52); }
+.odc-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--muted, #667085); text-align: center; padding: 20px; }
+.odc-empty[hidden] { display: none; }
+.odc-list ul { list-style: none; margin: 0; padding: 0; }
+.odc-list li { display: grid; grid-template-columns: minmax(140px, 2fr) minmax(80px, 2fr) 64px 70px; gap: 8px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line, #eef0f2); cursor: default; user-select: none; }
+.odc-list li:hover { background: var(--hover, #eef3f3); }
+.odc-list li.sel { background: var(--sel, #dceee4); color: var(--on-sel, #17483b); }
+.odc-list .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.odc-list .fd { color: var(--muted, #4b5a53); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+.odc-list .mt { font-size: 12px; color: var(--muted, #667085); }
+.odc-list .st { font-size: 12px; text-align: center; border-radius: 999px; padding: 2px 6px; background: var(--surface-2, #edeff2); color: var(--muted, #5a6069); }
+.st-busy { background: #dbeafe !important; color: #1d4ed8 !important; }
+.st-done { background: #dcfce7 !important; color: #15803d !important; }
+.st-fail { background: #fee2e2 !important; color: #b91c1c !important; }
+.st-skip, .st-cancel { background: #fef3c7 !important; color: #b45309 !important; }
+.odc-listbar, .odc-opts { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.odc-listbar[hidden] { display: none; }
+.odc-listbar button { min-width: 0; }
+.odc-sep { width: 1px; height: 20px; background: var(--line, #d6d9de); margin: 0 2px; }
+/* 목록이 비었을 때 가운데 두 버튼 */
+.odc-pick { display: flex; align-items: stretch; gap: 0; opacity: .92; }
+.odc-pickbtn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 220px; height: 108px; border: 0; background: none; color: var(--muted, #667085); border-radius: 10px; }
+.odc-pickbtn .ic { width: 34px; height: 34px; color: var(--accent, #1f6a52); opacity: .75; }
+.odc-pickbtn b { color: var(--text, #17212b); font-weight: 600; font-size: 14px; }
+.odc-pickbtn small { font-size: 12px; }
+.odc-pickbtn:hover:not(:disabled) { background: var(--hover, #eef3f3); }
+.odc-pick-sep { width: 1px; background: var(--line, #d6d9de); margin: 14px 6px; }
+.odc-empty-hint { font-size: 12px; color: var(--faint, #98a2b3); }
+.odc-empty { pointer-events: none; }
+.odc-empty button { pointer-events: auto; }
+/* 옵션: 두 줄 세 칸처럼 */
+.odc-opts.odc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px; padding: 12px 16px; align-items: center; }
+.odc-cell { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; min-height: 32px; }
+.odc-cell:empty, .odc-cell[hidden], .odc-status[hidden] { display: none; }
+.odc-grid select { max-width: 100%; }
+/* 열린 파일 고르기 */
+.odc-openlist ul { list-style: none; padding: 0; max-height: 300px; overflow: auto; color: var(--text, #17212b); font-size: 14px; }
+.odc-openlist li { padding: 6px 2px; border-bottom: 1px solid var(--line, #eef0f2); }
+.odc-openlist small { color: var(--muted, #667085); }
+.odc-openlist .odc-all { font-size: 13px; color: var(--muted, #667085); }
+.odc-listbar .grow { flex: 1; }
+.odc-count { color: var(--muted, #667085); font-size: 12px; }
+.odc-opts { padding: 10px 12px; background: var(--surface-2, #f6f8f9); border-radius: 8px; font-size: 13px; }
+.odc-opts label { display: inline-flex; gap: 6px; align-items: center; }
+.odc-opts .chk { gap: 4px; }
+.odc-out { display: inline-flex; gap: 6px; align-items: center; }
+.odc-outpath { color: var(--muted, #667085); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.odc-mergeopts { display: inline-flex; gap: 10px; }
+.odc-mergeopts[hidden], .odc-opts [hidden] { display: none; }
+.odc-dialog footer { display: flex; gap: 8px; align-items: center; }
+.odc-progress { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.odc-bar { height: 6px; background: var(--line, #e6e8ec); border-radius: 3px; overflow: hidden; }
+.odc-bar { position: relative; }
+.odc-bar i { display: block; position: relative; z-index: 1; height: 100%; width: 0; background: var(--accent, #1f6a52); transition: width .3s; }
+/* 변환 중: 쪽마다 알 수 없을 때도 움직이는 것이 보이게 막대 위로 빛이 흘러간다 */
+.odc-bar.run::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; border-radius: 3px;
+  background: linear-gradient(90deg, transparent, var(--accent, #1f6a52), transparent); opacity: .55; animation: odc-run 1.3s ease-in-out infinite; }
+@keyframes odc-run { from { left: -40%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .odc-bar.run::after { animation-duration: 3s; } }
+.odc-pline { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.odc-mark { flex: none; width: 16px; height: 16px; }
+.odc-mark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.odc-mark .ring { fill: none; stroke: var(--btn-border, #cbc9bc); stroke-width: 1.8; transition: stroke .3s; }
+.odc-mark .fill { fill: transparent; stroke: none; transform-origin: 10px 10px; transform: scale(.4); opacity: 0; transition: transform .35s cubic-bezier(.3, 1.4, .5, 1), opacity .25s, fill .25s; }
+.odc-mark .check, .odc-mark .cross { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 14; stroke-dashoffset: 14; transition: stroke-dashoffset .35s .2s ease-out; }
+.odc-mark[data-s="run"] .ring { stroke: var(--accent, #1f6a52); stroke-dasharray: 38 16; transform-origin: 10px 10px; animation: odc-spin .9s linear infinite; }
+.odc-mark[data-s="ok"] .ring { stroke: #16a34a; }
+.odc-mark[data-s="ok"] .fill { fill: #16a34a; transform: scale(1); opacity: 1; }
+.odc-mark[data-s="ok"] .check { stroke-dashoffset: 0; }
+.odc-mark[data-s="fail"] .ring { stroke: #dc2626; }
+.odc-mark[data-s="fail"] .fill { fill: #dc2626; transform: scale(1); opacity: 1; }
+.odc-mark[data-s="fail"] .cross { stroke-dashoffset: 0; }
+/* 일하는 단추: 그림 자리에서 도는 표시 (src/ui/work.js의 spin) */
+button.spin { pointer-events: none; }
+button.spin > .ic { display: none; }
+button.spin::before { content: ''; display: inline-block; flex: none; width: 15px; height: 15px; box-sizing: border-box; margin-right: 7px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: odc-spin .8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { button.spin::before { animation: odc-spin 2.4s linear infinite !important; } } /* 멈춰 있으면 일하는 중인지 알 수 없다. 느리게 돈다 */
+@keyframes odc-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .odc-mark[data-s="run"] .ring { animation-duration: 2.5s; } .odc-mark * { transition: none !important; } }
+.odc-ptext { font-size: 12px; color: var(--muted, #667085); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.odc-dialog button.primary { background: var(--accent, #1f6a52); border-color: var(--accent, #1f6a52); color: var(--on-accent, #fff); padding: 0 18px; }
+.odc-dialog button.primary:hover:not(:disabled) { background: var(--accent-hover, #17483b); border-color: var(--accent-hover, #17483b); }
+.odc-logwrap summary { cursor: pointer; color: var(--muted, #667085); font-size: 12px; }
+.odc-log { width: 100%; height: 110px; font: 12px/1.5 var(--mono, "D2Coding", Consolas, monospace); color: var(--text, #17212b); background: var(--surface-2, #f6f8f9); border: 1px solid var(--line, #d6d9de); border-radius: 6px; resize: vertical; }
+.odc-drop { position: absolute; inset: 0; border: 3px dashed var(--accent, #1f6a52); border-radius: 12px; background: var(--sel, #dceee4); display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--accent, #1f6a52); pointer-events: none; }
+.odc-drop[hidden] { display: none; }
+/* 어두운 화면: 오픈두루가 :root에 data-theme="dark"를 붙인다(설정에서 시스템/밝게/어둡게) */
+:root[data-theme="dark"] .st-busy { background: #172554 !important; color: #60a5fa !important; }
+:root[data-theme="dark"] .st-done { background: #14532d !important; color: #4ade80 !important; }
+:root[data-theme="dark"] .st-fail { background: #450a0a !important; color: #f87171 !important; }
+:root[data-theme="dark"] .st-skip, :root[data-theme="dark"] .st-cancel { background: #422006 !important; color: #fbbf24 !important; }
+.odc-ask { z-index: 1100; } .odc-askbox footer { flex-wrap: wrap; }
+.odc-askbox { width: min(520px, 94vw); }
+.odc-askbox p { margin: 0; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.odc-askbox ul { margin: 0; padding-left: 20px; color: var(--muted, #4b5a53); font-size: 13px; max-height: 160px; overflow: auto; }
+.odc-askbox footer { justify-content: flex-end; }
+.odc-askbox:has(.odc-cards) { width: min(400px, 94vw); }
+.odc-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.odc-dialog .odc-cards button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; height: auto; padding: 22px 8px 18px; font-size: 15px; }
+.odc-cards .tab-kind { width: 56px; height: 56px; }
+.odc-cards button:disabled .tab-kind { opacity: .45; }
+/* 진행은 도는 원과 n/N 글로 보인다. 막대는 겹쳐 보여 뺐다(0.3.1 의견) */
+.odc-bar { display: none; }

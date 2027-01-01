@@ -1,0 +1,35 @@
+/* 엑셀 고치기: 도구 줄, 칸에 치는 자리 */
+.osh-tools { display: flex; align-items: center; gap: 2px; padding: 4px 8px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.osh-tools[hidden] { display: none; }
+.osh-tools > i { flex: none; width: 1px; height: 20px; margin: 0 6px; background: var(--line); }
+.osh-tools button { flex: none; display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 4px; border: 0; border-radius: 6px; background: none; color: var(--text); font-size: 13px; font-weight: 400; }
+.osh-tools button:hover:not(:disabled) { background: var(--hover); }
+.osh-tools button[aria-pressed=true] { background: var(--sel); color: var(--on-sel); }
+.osh-tools button:disabled { opacity: .4; }
+.osh-tools button .ic { color: var(--ic-line); }
+.osh-tools button:is([data-e=wrap], [data-e=lines], [data-e=freeze]) { padding: 0 8px; }
+.osh-tools select { flex: none; height: 28px; padding: 0 4px; border: 1px solid var(--btn-border); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 13px; }
+.osh-tools select[data-s=font] { width: 124px; } .osh-tools select[data-s=size] { width: 56px; } .osh-tools select[data-s=form] { width: 140px; }
+.osh-tools :focus-visible, .osh-tabs :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* 글쇠를 받는 칸. 쉬는 동안은 보이지 않게 고른 칸 자리에 있고, 치기 시작하면 그 칸 위에 뜬다. 종이 위라 어두운 화면에서도 문서 색을 쓴다 */
+.osh-edit { position: absolute; z-index: 1; box-sizing: border-box; width: 1px; height: 1px; margin: 0; padding: 0 2px; border: 0; border-radius: 0; outline: 0; opacity: 0; resize: none; overflow: hidden; white-space: pre; pointer-events: none; caret-color: transparent; }
+.osh-edit.on { opacity: 1; pointer-events: auto; color: var(--cell-ink, #000); caret-color: var(--cell-ink, #000); background: var(--cell-fill, #fff); box-shadow: 0 0 0 2px #1f6a52, var(--shadow-float); line-height: 1.35; }
+/* 고른 그림의 테두리와 네 모서리 손잡이 */
+.osh-pic { position: absolute; z-index: 1; box-sizing: border-box; border: 1px solid var(--accent); cursor: move; touch-action: none; } .osh-pic[hidden] { display: none; }
+.osh-pic.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.osh-pic i { position: absolute; width: 9px; height: 9px; box-sizing: border-box; border: 1px solid var(--accent); background: #fff; }
+.osh-pic i::before { content: ''; position: absolute; inset: -6px; } @media (pointer: coarse) { .osh-pic i::before { inset: -14px; } }
+.osh-pic [data-c=nw] { left: -5px; top: -5px; cursor: nwse-resize; } .osh-pic [data-c=ne] { right: -5px; top: -5px; cursor: nesw-resize; }
+.osh-pic [data-c=sw] { left: -5px; bottom: -5px; cursor: nesw-resize; } .osh-pic [data-c=se] { right: -5px; bottom: -5px; cursor: nwse-resize; }
+.osh-memo { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--btn-border); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; resize: vertical; }
+.osh-guide { position: absolute; z-index: 1; border: 0 dashed var(--accent); border-width: 1px; pointer-events: none; }
+.osh-tabs input { flex: none; height: 26px; margin-top: 2px; padding: 0 8px; border: 1px solid var(--accent); border-radius: 4px; background: var(--surface); color: var(--text); font-size: 13px; }
+@media (pointer: coarse) { .osh-tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .osh-tools button, .osh-tools select { min-width: 40px; height: 40px; } .osh-tools select[data-s=form] { width: 156px; } }
+.osh-key { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; align-items: center; margin: 8px 0; } .osh-key:has([data-d]) { grid-template-columns: 84px minmax(0, 1fr) 112px; } .osh-key select, .osh-key input { height: 34px; min-width: 0; padding: 0 10px; border: 1px solid var(--btn-border); border-radius: 6px; background: var(--surface); color: var(--text); }
+.osh-check { display: flex; gap: 8px; align-items: center; margin: 10px 0 0; } .osh-range { margin: 0 0 4px; color: var(--muted); }
+/* 필터: 남길 값 고르기 */
+.f-find { width: 100%; height: 34px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--btn-border); border-radius: 6px; background: var(--surface); color: var(--text); }
+.osh-vals { max-height: min(46vh, 340px); overflow: auto; margin-top: 8px; border: 1px solid var(--line); border-radius: 6px; }
+.osh-vals label { display: flex; gap: 8px; align-items: center; padding: 6px 10px; } .osh-vals label:hover { background: var(--hover); }
+.osh-vals span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .osh-vals small, .osh-vals p { color: var(--muted); } .osh-vals p { margin: 0; padding: 8px 10px; }
+@media (pointer: coarse) { .osh-vals label { padding: 11px 10px; } }

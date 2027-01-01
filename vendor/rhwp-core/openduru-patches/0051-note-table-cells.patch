@@ -1,0 +1,525 @@
+diff --git a/src/document_core/commands/table_fit.rs b/src/document_core/commands/table_fit.rs
+index 6a26d2c..e03ba02 100644
+--- a/src/document_core/commands/table_fit.rs
++++ b/src/document_core/commands/table_fit.rs
+@@ -68,12 +68,13 @@ impl DocumentCore {
+         if let Some((&(outer_control, cell_idx, host), outer)) = container.split_last() {
+             let mut cell_path = outer.to_vec();
+             cell_path.push((outer_control, cell_idx, host));
+-            let cell = &mut self.resolve_table_mut_by_cell_path(section_idx, para_idx, &cell_path)?.cells[cell_idx];
+-            let Some(para) = cell.paragraphs.get_mut(host) else { return Ok(false) };
++            // OPENDURU PATCH 0051: 그릇이 칸이 아니라 각주여도 된다
++            let paragraphs = self.get_cell_paragraphs_mut_by_path(section_idx, para_idx, &cell_path)?;
++            let Some(para) = paragraphs.get_mut(host) else { return Ok(false) };
+             let top = para.line_segs.first().map_or(0, |line| line.vertical_pos);
+             let Some(delta) = resize_host_line(para, control_idx, old, new) else { return Ok(false) };
+             if delta != 0 {
+-                for para in &mut cell.paragraphs[host + 1..] {
++                for para in &mut paragraphs[host + 1..] {
+                     if !shift_lines_after(para.line_segs.iter_mut(), top, delta) {
+                         break;
+                     }
+@@ -115,6 +116,14 @@ impl DocumentCore {
+         }
+     }
+ 
++    /// 경로에서 처음 나오는 표의 깊이. 각주 안의 표는 첫 마디가 각주라 2다.
++    fn first_table_depth(&self, section_idx: usize, para_idx: usize, path: &TablePath) -> usize {
++        let root = path.first().and_then(|step| {
++            self.document.sections.get(section_idx)?.paragraphs.get(para_idx)?.controls.get(step.0)
++        });
++        if matches!(root, Some(Control::Footnote(_))) { 2 } else { 1 }
++    }
++
+     /// 경로에 든 표마다 (안쪽부터) 지금 내용이 필요한 높이와 적힌 높이.
+     pub fn table_fit_heights_native(
+         &mut self,
+@@ -125,7 +134,7 @@ impl DocumentCore {
+         let measurer = self.table_content_measurer().with_session_edited(true);
+         let styles = self.styles.clone();
+         let dpi = self.dpi;
+-        (1..=path.len())
++        (self.first_table_depth(section_idx, para_idx, path)..=path.len())
+             .rev()
+             .map(|depth| {
+                 let table = self.resolve_table_mut_by_cell_path(section_idx, para_idx, &path[..depth])?;
+@@ -149,7 +158,8 @@ impl DocumentCore {
+         structure: bool,
+     ) -> Result<bool, HwpError> {
+         let mut changed = false;
+-        for (i, depth) in (1..=path.len()).rev().enumerate() {
++        let first = self.first_table_depth(section_idx, para_idx, path);
++        for (i, depth) in (first..=path.len()).rev().enumerate() {
+             let path = &path[..depth];
+             let (content, height) = self.table_fit_heights_native(section_idx, para_idx, path)?[0];
+             let (old_content, old_height) = before.get(i).copied().unwrap_or((content, height));
+diff --git a/src/document_core/commands/table_path_ops.rs b/src/document_core/commands/table_path_ops.rs
+index 4f37ebe..aeab50f 100644
+--- a/src/document_core/commands/table_path_ops.rs
++++ b/src/document_core/commands/table_path_ops.rs
+@@ -137,6 +137,8 @@ fn host_paragraph<'a>(outer: &'a Paragraph, steps: &CellPath) -> Result<&'a Para
+                     .ok_or_else(|| step_error(i, control, control_idx))?
+                     .paragraphs
+             }
++            // OPENDURU PATCH 0051: 각주 안의 표
++            Some(Control::Footnote(note)) if i == 0 && cell_idx == 0 => &note.paragraphs,
+             _ => return Err(step_error(i, control, control_idx)),
+         };
+         para = paragraphs
+@@ -166,6 +168,7 @@ fn host_paragraph_mut<'a>(
+                     .ok_or_else(|| error(format!("경로[{}]: 글상자가 없습니다", i)))?
+                     .paragraphs
+             }
++            Some(Control::Footnote(note)) if i == 0 && cell_idx == 0 => &mut note.paragraphs,
+             _ => return Err(error(format!("경로[{}]: 표나 글상자가 아닙니다", i))),
+         };
+         let count = paragraphs.len();
+diff --git a/src/document_core/commands/text_editing.rs b/src/document_core/commands/text_editing.rs
+index d6480e3..baa0cb9 100644
+--- a/src/document_core/commands/text_editing.rs
++++ b/src/document_core/commands/text_editing.rs
+@@ -8073,6 +8073,13 @@ impl DocumentCore {
+                         })?;
+                     continue;
+                 }
++                // OPENDURU PATCH 0051: 각주 안의 표
++                Some(Control::Footnote(note)) if i == 0 && cell_idx == 0 && path.len() > 1 => {
++                    para = note.paragraphs.get_mut(_cpi).ok_or_else(|| {
++                        HwpError::RenderError("각주 문단 범위 초과".to_string())
++                    })?;
++                    continue;
++                }
+                 _ => {
+                     return Err(HwpError::RenderError(
+                         "경로: 표나 글상자가 아닙니다".to_string(),
+@@ -8202,6 +8209,13 @@ impl DocumentCore {
+                         })?;
+                     continue;
+                 }
++                // OPENDURU PATCH 0051: 각주 안의 표
++                Some(Control::Footnote(note)) if i == 0 && cell_idx == 0 && path.len() > 1 => {
++                    para = note.paragraphs.get_mut(_cpi).ok_or_else(|| {
++                        HwpError::RenderError("각주 문단 범위 초과".to_string())
++                    })?;
++                    continue;
++                }
+                 _ => {
+                     return Err(HwpError::RenderError(
+                         "경로: 표나 글상자가 아닙니다".to_string(),
+diff --git a/src/document_core/queries/cursor_nav.rs b/src/document_core/queries/cursor_nav.rs
+index 72b8d46..7135515 100644
+--- a/src/document_core/queries/cursor_nav.rs
++++ b/src/document_core/queries/cursor_nav.rs
+@@ -31,9 +31,14 @@ pub(crate) fn header_footer_step(
+             step, cell_idx
+         )));
+     }
+-    let paragraphs = control.header_footer_paragraphs().ok_or_else(|| {
+-        HwpError::RenderError(format!("경로[{}]: 머리말·꼬리말이 아닙니다", step))
+-    })?;
++    // OPENDURU PATCH 0051: 각주·미주도 셀 0 하나인 그릇이다(가변 경로 해석기와 같은 꼴).
++    let paragraphs = match control {
++        Control::Footnote(note) => &note.paragraphs,
++        Control::Endnote(note) => &note.paragraphs,
++        _ => control.header_footer_paragraphs().ok_or_else(|| {
++            HwpError::RenderError(format!("경로[{}]: 머리말·꼬리말이 아닙니다", step))
++        })?,
++    };
+     paragraphs.get(cell_para_idx).ok_or_else(|| {
+         HwpError::RenderError(format!(
+             "경로[{}]: 머리말·꼬리말 문단 {} 범위 초과 (총 {}개)",
+@@ -956,7 +961,10 @@ impl DocumentCore {
+                         ))
+                     })?;
+                 }
+-                Control::Header(_) | Control::Footer(_) => {
++                Control::Header(_)
++                | Control::Footer(_)
++                | Control::Footnote(_)
++                | Control::Endnote(_) => {
+                     para = header_footer_step(ctrl, i, cell_idx, cell_para_idx)?;
+                 }
+                 _ => {
+@@ -1065,7 +1073,12 @@ impl DocumentCore {
+                         ))
+                     })?
+                 }
+-                Some(ctrl @ (Control::Header(_) | Control::Footer(_))) => {
++                Some(
++                    ctrl @ (Control::Header(_)
++                    | Control::Footer(_)
++                    | Control::Footnote(_)
++                    | Control::Endnote(_)),
++                ) => {
+                     header_footer_step(ctrl, i, cell_idx, cell_para_idx)?
+                 }
+                 _ => {
+@@ -1170,7 +1183,12 @@ impl DocumentCore {
+                         ))
+                     })?
+                 }
+-                Some(ctrl @ (Control::Header(_) | Control::Footer(_))) => {
++                Some(
++                    ctrl @ (Control::Header(_)
++                    | Control::Footer(_)
++                    | Control::Footnote(_)
++                    | Control::Endnote(_)),
++                ) => {
+                     header_footer_step(ctrl, i, cell_idx, cell_para_idx)?
+                 }
+                 _ => {
+diff --git a/src/document_core/queries/cursor_rect.rs b/src/document_core/queries/cursor_rect.rs
+index 8427703..0dad212 100644
+--- a/src/document_core/queries/cursor_rect.rs
++++ b/src/document_core/queries/cursor_rect.rs
+@@ -115,6 +115,34 @@ fn footnote_area_at(
+         .min_by(|a, b| distance(a).total_cmp(&distance(b)))
+ }
+ 
++/// 각주 안 문단이 렌더 트리에서 쓰는 문단 번호(`layout_footnote_area` 와 같은 셈).
++fn footnote_marker_para(note_para_idx: usize) -> usize {
++    usize::MAX - 2000 - note_para_idx
++}
++
++/// 쪽의 `index` 번째 각주에서 문단 `marker` 의 `control` 번째 표 노드.
++fn footnote_table_node(
++    root: &crate::renderer::render_tree::RenderNode,
++    index: usize,
++    marker: usize,
++    control: usize,
++) -> Option<&crate::renderer::render_tree::RenderNode> {
++    use crate::renderer::render_tree::{RenderNode, RenderNodeType};
++    fn visit(node: &RenderNode, key: (usize, usize, usize)) -> Option<&RenderNode> {
++        if let RenderNodeType::Table(ref table) = node.node_type {
++            if (table.section_index, table.para_index, table.control_index)
++                == (Some(key.0), Some(key.1), Some(key.2))
++            {
++                return Some(node);
++            }
++        }
++        node.children.iter().find_map(|child| visit(child, key))
++    }
++    footnote_area_nodes(root)
++        .into_iter()
++        .find_map(|area| visit(area, (index, marker, control)))
++}
++
+ /// 묶음 개체(GSO Group)인가. 자식 Image 노드는 외곽 Group의 control_index를 물려받는다.
+ fn is_group_shape_control(ctrl: &Control) -> bool {
+     matches!(
+@@ -4085,9 +4113,13 @@ impl DocumentCore {
+         // 그 노드의 칸 글은 머리말 문단 번호를 부모 문단으로 갖는다. 구역 번호는 본문 것이 아니므로
+         // 본문 문단을 읽는 보정(`repair_unwrapped_wrapper_cell_context`)이 닿지 않게 둔다.
+         let header_footer = self.header_footer_path_root(section_idx, parent_para_idx, path);
+-        let (search_section, search_parent, path) = match header_footer {
+-            Some(_) => (usize::MAX, path[0].2, &path[1..]),
+-            None => (section_idx, parent_para_idx, path),
++        // OPENDURU PATCH 0051: 각주 안의 표도 같은 꼴이다. 뿌리는 그 각주의 표 노드 하나다.
++        let note = self.footnote_path_root(section_idx, parent_para_idx, path);
++        let note_table = path.get(1).map(|step| step.0);
++        let (search_section, search_parent, path) = match (header_footer, &note) {
++            (Some(_), _) => (usize::MAX, path[0].2, &path[1..]),
++            (None, Some(_)) => (usize::MAX, footnote_marker_para(path[0].2), &path[1..]),
++            _ => (section_idx, parent_para_idx, path),
+         };
+ 
+         // 커서 좌표를 렌더 트리에서 찾기 ([#2021] 힌트 페이지 우선 탐색)
+@@ -4098,6 +4130,8 @@ impl DocumentCore {
+                 Some(page) => vec![page],
+                 None => (0..self.page_count()).collect(),
+             }
++        } else if let Some(note) = &note {
++            Self::order_pages_by_hint(note.iter().map(|&(page, _)| page).collect(), hint_page)
+         } else {
+             let (ctrl0, cell0, cpi0) = path[0];
+             let cell_target = if path.len() == 1 {
+@@ -4123,6 +4157,18 @@ impl DocumentCore {
+                 Some((is_header, apply_to)) => Ok(self
+                     .header_footer_page_tree(page_num, section_idx, is_header, apply_to)
+                     .and_then(|tree| header_footer_node(&tree.root, is_header).and_then(search))),
++                None if note.is_some() => self.with_page_tree_cached(page_num, |tree| {
++                    let index = note
++                        .iter()
++                        .flatten()
++                        .find_map(|&(page, index)| (page == page_num).then_some(index));
++                    Ok(index
++                        .zip(note_table)
++                        .and_then(|(index, table)| {
++                            footnote_table_node(&tree.root, index, search_parent, table)
++                        })
++                        .and_then(search))
++                }),
+                 None => self.with_page_tree_cached(page_num, |tree| Ok(search(&tree.root))),
+             };
+ 
+@@ -4647,6 +4693,28 @@ impl DocumentCore {
+         }
+ 
+         let mut cells = Vec::new();
++        // OPENDURU PATCH 0051: 각주 안의 표. 그 각주가 놓인 쪽에서 그 표 노드만 본다.
++        if let Some(note) = self.footnote_path_root(section_idx, parent_para_idx, &path) {
++            let marker = footnote_marker_para(path[0].2);
++            for (page, index) in note {
++                if only_page.is_some_and(|only| only != page) {
++                    continue;
++                }
++                self.with_page_tree_cached(page, |tree| {
++                    if let Some(table) = footnote_table_node(&tree.root, index, marker, path[1].0) {
++                        find_nested_table_cells(
++                            table,
++                            marker,
++                            &path[1..],
++                            page as usize,
++                            &mut cells,
++                        );
++                    }
++                    Ok(())
++                })?;
++            }
++            return Ok(format!("[{}]", cells.join(",")));
++        }
+         // OPENDURU PATCH 0017: 표가 놓인 쪽만 본다. 첫 쪽부터 뒤지면 고칠 때마다 앞쪽을 모두 다시 배치하고,
+         // 다른 구역의 같은 문단 번호 표를 잡을 수도 있다. 쪽을 모르면 예전처럼 처음부터 찾는다.
+         let mut pages: Vec<u32> = self
+@@ -4884,6 +4952,13 @@ impl DocumentCore {
+                     // 해당 행/열에 셀 없음 — 현재 위치 유지
+                     (path.clone(), char_offset)
+                 }
++            } else if path.len() == 2
++                && self
++                    .footnote_path_root(section_idx, parent_para_idx, &path)
++                    .is_some()
++            {
++                // OPENDURU PATCH 0051: 각주 안 표의 끝 줄. 각주의 글로 나가는 일은 부른 쪽이 한다.
++                (path.clone(), char_offset)
+             } else {
+                 // CASE D: 표의 첫/마지막 줄 — 바깥 칸 기준으로 위/아래 줄을 찾는다
+                 match self.vertical_line_in_outer_cell_by_path(
+@@ -5446,6 +5521,42 @@ impl DocumentCore {
+         }
+     }
+ 
++    /// 셀 경로의 첫 마디가 본문 각주이고 그 안의 표를 가리키면, 그 각주가 놓인
++    /// (쪽, 그 쪽의 각주 번호)들. 여러 쪽에 나뉜 각주는 여럿이다.
++    pub(crate) fn footnote_path_root(
++        &self,
++        section_idx: usize,
++        parent_para_idx: usize,
++        path: &[(usize, usize, usize)],
++    ) -> Option<Vec<(u32, usize)>> {
++        use crate::renderer::pagination::FootnoteSource;
++        if path.len() < 2 {
++            return None;
++        }
++        let para = self.document.sections.get(section_idx)?.paragraphs.get(parent_para_idx)?;
++        if !matches!(para.controls.get(path[0].0)?, Control::Footnote(_)) {
++            return None;
++        }
++        let base = self.global_page_base_for_section(section_idx);
++        let pages = &self.pagination.get(section_idx)?.pages;
++        Some(
++            pages
++                .iter()
++                .enumerate()
++                .filter_map(|(local, page)| {
++                    let index = page.footnotes.iter().position(|note| {
++                        matches!(
++                            &note.source,
++                            FootnoteSource::Body { para_index, control_index }
++                                if *para_index == parent_para_idx && *control_index == path[0].0
++                        )
++                    })?;
++                    Some((base + local as u32, index))
++                })
++                .collect(),
++        )
++    }
++
+     /// 머리말·꼬리말 문단에 든 표의 칸 안을 누르면 그 칸의 글자 자리를 돌려준다. 칸 경로의
+     /// 첫 마디는 머리말·꼬리말(`{controlIndex: 머리말 컨트롤, cellIndex: 0, cellParaIndex: 머리말 문단}`)
+     /// 이고 `parentParaIndex` 는 머리말 컨트롤이 든 본문 문단이다. 칸 밖이면 `None`.
+diff --git a/src/document_core/queries/hwpctrl_sets.rs b/src/document_core/queries/hwpctrl_sets.rs
+index df9bee9..7673b0b 100644
+--- a/src/document_core/queries/hwpctrl_sets.rs
++++ b/src/document_core/queries/hwpctrl_sets.rs
+@@ -1538,6 +1538,76 @@ impl DocumentCore {
+         Ok(format!(r#"{{"ok":true,"moved":{}}}"#, moved))
+     }
+ 
++    /// OPENDURU PATCH 0051: 표 칸·글상자 안 개체의 앞뒤 순서. 같은 그릇(칸)에서 같은 층에 놓인
++    /// 개체끼리 저장된 순위를 바꿔 갖는다. 다른 칸과 본문의 순위는 그대로다.
++    pub fn set_control_z_order_by_path(
++        &mut self,
++        section_idx: usize,
++        parent_para_idx: usize,
++        path: &[(usize, usize, usize)],
++        control_index: usize,
++        mode: &str,
++    ) -> Result<String, HwpError> {
++        let para_index = path
++            .last()
++            .ok_or_else(|| HwpError::InvalidField("경로가 비어있습니다".to_string()))?
++            .2;
++        let paragraphs = self.get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, path)?;
++        let Some(target) = paragraphs
++            .get(para_index)
++            .and_then(|para| para.controls.get(control_index))
++            .and_then(control_common)
++            .filter(|common| !common.treat_as_char)
++        else {
++            return Ok(r#"{"ok":false,"reason":"순서를 가진 개체가 아니다"}"#.to_string());
++        };
++        let plane = LayoutEngine::render_layer_plane(Some(target.text_wrap));
++        let mut slots: Vec<(usize, usize, i32)> = Vec::new();
++        for (pi, para) in paragraphs.iter().enumerate() {
++            for (ci, ctrl) in para.controls.iter().enumerate() {
++                if let Some(common) = control_common(ctrl).filter(|common| {
++                    !common.treat_as_char
++                        && LayoutEngine::render_layer_plane(Some(common.text_wrap)) == plane
++                }) {
++                    slots.push((pi, ci, common.z_order));
++                }
++            }
++        }
++        slots.sort_unstable_by_key(|&(pi, ci, rank)| (rank, pi, ci));
++        let from = slots
++            .iter()
++            .position(|&(pi, ci, _)| (pi, ci) == (para_index, control_index))
++            .expect("대상 주소가 존재한다");
++        let to = match mode {
++            "forward" => (from + 1).min(slots.len() - 1),
++            "backward" => from.saturating_sub(1),
++            "front" => slots.len() - 1,
++            "back" => 0,
++            _ => {
++                return Ok(format!(
++                    r#"{{"ok":false,"reason":"모르는 갈래: {}"}}"#,
++                    mode
++                ))
++            }
++        };
++        if to == from {
++            return Ok(r#"{"ok":true,"moved":false}"#.to_string());
++        }
++        let ranks = ranks_after_move(&mut slots, from, to)?;
++        for ((pi, ci, before), rank) in slots.into_iter().zip(ranks) {
++            if before != rank {
++                if let Some(common) = control_common_mut(&mut paragraphs[pi].controls[ci]) {
++                    common.z_order = rank;
++                }
++            }
++        }
++        self.document.sections[section_idx].raw_stream = None;
++        self.recompose_section(section_idx);
++        self.paginate_if_needed();
++        self.invalidate_page_tree_cache();
++        Ok(r#"{"ok":true,"moved":true}"#.to_string())
++    }
++
+     /// 개체를 뒤집는다 — 웹한글컨트롤 `Run("ShapeObj{Horz,Vert}Flip[OrgState]")`.
+     ///
+     /// 저장본 앞뒤 대조로 실측했다(`probes/pM*.json`, 계획서 §4.20·§4.22). 파일에는
+diff --git a/src/renderer/layout/footnote_floats.rs b/src/renderer/layout/footnote_floats.rs
+index e54e968..f9e85a2 100644
+--- a/src/renderer/layout/footnote_floats.rs
++++ b/src/renderer/layout/footnote_floats.rs
+@@ -13,6 +13,20 @@ use crate::renderer::height_measurer::MeasuredTable;
+ use crate::renderer::hwpunit_to_px;
+ use crate::renderer::style_resolver::ResolvedStyleSet;
+ 
++/// OPENDURU PATCH 0051: 번호가 `index`보다 뒤의 문단에 적혀 있는가. 각주가 표로 시작하면 번호는
++/// 표 다음 문단에 있다. 그 문단이 번호를 그리므로 앞 문단에는 그리지 않는다.
++pub(super) fn number_is_later(paragraphs: &[Paragraph], index: usize) -> bool {
++    let holds = |para: &Paragraph| {
++        para.controls.iter().any(|control| {
++            matches!(control, Control::AutoNumber(number) if matches!(
++                number.number_type,
++                AutoNumberType::Footnote | AutoNumberType::Endnote
++            ))
++        })
++    };
++    paragraphs.iter().position(holds).is_some_and(|at| at > index)
++}
++
+ /// 주석 번호가 문단이 아니라 표의 칸 안에 있는가. 그러면 번호는 그 칸이 그리므로
+ /// 첫 문단 앞에 한 번 더 그리지 않는다.
+ pub(super) fn number_is_in_table(paragraphs: &[Paragraph]) -> bool {
+diff --git a/src/renderer/layout/picture_footnote.rs b/src/renderer/layout/picture_footnote.rs
+index 7178e00..0f64dfc 100644
+--- a/src/renderer/layout/picture_footnote.rs
++++ b/src/renderer/layout/picture_footnote.rs
+@@ -2162,7 +2162,7 @@ impl LayoutEngine {
+         let mut total = origin_y;
+         let mut flat_line = 0usize;
+         let mut number_drawn = super::footnote_floats::number_is_in_table(paragraphs);
+-        for para in paragraphs {
++        for (p_idx, para) in paragraphs.iter().enumerate() {
+             let composed = compose_footnote_paragraph(para, area_width, styles, self.dpi);
+             let line_count = composed.lines.len().max(1);
+             let para_start = flat_line;
+@@ -2177,7 +2177,7 @@ impl LayoutEngine {
+                 &composed,
+                 styles,
+                 fragment,
+-                number_drawn,
++                number_drawn || super::footnote_floats::number_is_later(paragraphs, p_idx),
+                 selected_start..selected_end,
+                 total,
+                 area_width,
+@@ -2370,7 +2370,7 @@ impl LayoutEngine {
+                     &composed,
+                     styles,
+                     fn_ref.fragment,
+-                    number_drawn,
++                    number_drawn || super::footnote_floats::number_is_later(fn_paras, p_idx),
+                     selected_start..selected_end,
+                     y - fn_area.y,
+                     fn_area.width,
+@@ -2473,7 +2473,14 @@ impl LayoutEngine {
+                         bin_data_content,
+                         Some(&block.measured),
+                         0,
+-                        Some((marker_para, 0)),
++                        // OPENDURU PATCH 0051: 번호 뒤의 표도 제 컨트롤 번호로 적어야 칸을 찾는다.
++                        Some((
++                            marker_para,
++                            para.controls
++                                .iter()
++                                .position(|control| matches!(control, Control::Table(_)))
++                                .unwrap_or(0),
++                        )),
+                         style.map_or(Alignment::Left, |style| style.alignment),
+                         None,
+                         style.map_or(0.0, |style| style.margin_left),
+diff --git a/src/wasm_api.rs b/src/wasm_api.rs
+index ea8dffe..7f204bd 100644
+--- a/src/wasm_api.rs
++++ b/src/wasm_api.rs
+@@ -9119,6 +9119,27 @@ impl HwpDocument {
+             .map_err(|e| e.into())
+     }
+ 
++    /// OPENDURU PATCH 0051: 표 칸·글상자 안 개체의 앞뒤 순서(`front`·`back`·`forward`·`backward`).
++    #[wasm_bindgen(js_name = setControlZOrderByPath)]
++    pub fn set_control_z_order_by_path_api(
++        &mut self,
++        section_idx: u32,
++        parent_para_idx: u32,
++        cell_path_json: &str,
++        control_index: u32,
++        mode: &str,
++    ) -> Result<String, JsValue> {
++        let path = DocumentCore::parse_cell_path(cell_path_json)?;
++        self.set_control_z_order_by_path(
++            section_idx as usize,
++            parent_para_idx as usize,
++            &path,
++            control_index as usize,
++            mode,
++        )
++        .map_err(|e| e.into())
++    }
++
+     /// 개체를 뒤집는다 — 웹한글컨트롤 `Run("ShapeObjHorzFlip")` 계열.
+     #[wasm_bindgen(js_name = setControlFlipAt)]
+     pub fn set_control_flip_at_api(

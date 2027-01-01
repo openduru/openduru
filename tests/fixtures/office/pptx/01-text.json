@@ -1,0 +1,124 @@
+{
+    "file":  "01-text.pptx",
+    "officeVersion":  "16.0",
+    "officeBuild":  "17932",
+    "unit":  "pt",
+    "slideWidth":  960,
+    "slideHeight":  540,
+    "slideCount":  1,
+    "slides":  [
+                   {
+                       "index":  1,
+                       "png":  "01-text.slide1.png",
+                       "exportWidthPx":  1920,
+                       "exportHeightPx":  1080,
+                       "shapes":  [
+                                      {
+                                          "name":  "제목상자",
+                                          "id":  2,
+                                          "type":  17,
+                                          "left":  48,
+                                          "top":  36,
+                                          "width":  864,
+                                          "height":  50.89,
+                                          "rotation":  0,
+                                          "zOrderPosition":  1,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "가상 보고서 제목: 맑은 고딕 글자 시험",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "가상 보고서 제목: 맑은 고딕 글자 시험",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  39.6,
+                                                                             "boundWidth":  625.13,
+                                                                             "boundHeight":  43.2,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  36,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "본문상자",
+                                          "id":  3,
+                                          "type":  17,
+                                          "left":  48,
+                                          "top":  120,
+                                          "width":  864,
+                                          "height":  88.46,
+                                          "rotation":  0,
+                                          "zOrderPosition":  2,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "굵은 글씨 24pt 파란색 — 가나다라마바사 ABC 1234\r기울임 글씨 18pt 빨간색 — 가상 문장입니다. Italic Test 5678\r밑줄 글씨 14pt 초록색 — 항목별 확인용 문장입니다. Underline 90\r보통 글씨 11pt 진회색 — 작은 크기와 행 간격을 살피기 위한 가상 본문입니다. 0123456789",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "굵은 글씨 24pt 파란색 — 가나다라마바사 ABC 1234",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  123.6,
+                                                                             "boundWidth":  583.63,
+                                                                             "boundHeight":  28.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  24,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  2,
+                                                                             "text":  "기울임 글씨 18pt 빨간색 — 가상 문장입니다. Italic Test 5678",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  152.4,
+                                                                             "boundWidth":  501.5,
+                                                                             "boundHeight":  21.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  false,
+                                                                             "italic":  true
+                                                                         },
+                                                                         {
+                                                                             "index":  3,
+                                                                             "text":  "밑줄 글씨 14pt 초록색 — 항목별 확인용 문장입니다. Underline 90",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  174,
+                                                                             "boundWidth":  424,
+                                                                             "boundHeight":  16.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  4,
+                                                                             "text":  "보통 글씨 11pt 진회색 — 작은 크기와 행 간격을 살피기 위한 가상 본문입니다. 0123456789",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  190.8,
+                                                                             "boundWidth":  454.38,
+                                                                             "boundHeight":  13.2,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  11,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      }
+                                  ]
+                   }
+               ]
+}

@@ -1,0 +1,26 @@
+name: Bug / 버그
+description: Something does not work / 잘 안 되는 것이 있어요
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not attach documents with personal information. 개인정보가 든 문서는 붙이지 마세요.
+  - type: input
+    id: version
+    attributes: { label: Version / 버전, description: Settings → About / 설정 → 정보, placeholder: 0.7.0 }
+    validations: { required: true }
+  - type: dropdown
+    id: where
+    attributes: { label: Where / 기기, options: [Windows, Android phone / 휴대폰, Android tablet / 태블릿, Web] }
+    validations: { required: true }
+  - type: input
+    id: kind
+    attributes: { label: File type / 파일 종류, placeholder: HWPX }
+  - type: textarea
+    id: steps
+    attributes: { label: What happened, step by step / 한 일과 나온 결과 }
+    validations: { required: true }
+  - type: textarea
+    id: want
+    attributes: { label: What you expected / 기대한 결과 }

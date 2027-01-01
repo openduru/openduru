@@ -1,0 +1,53 @@
+FONTLOG — 오픈두루 대체 글꼴 (OpenDuru Myeongjo 01–08 / OpenDuru Gothic 01–09)
+=============================================================================
+
+무엇인가
+  한컴 글꼴이 없는 PC에서도 한글(정품)과 같은 곳에서 줄이 바뀌도록, 글자마다 진행 폭을
+  한글이 실제로 배치한 폭에 맞춘 무료 글꼴. 글자 모양은 아래 바탕 글꼴(SIL OFL 1.1)의 것이다.
+
+바탕 글꼴 (정품 한글 PDF의 같은 줄에 겹쳐 비교해 고름, 2026-12-20)
+  Myeongjo 01 (한컴바탕)        Nanum Myeongjo Regular + 한자 Noto Serif KR 300
+  Myeongjo 02 (HY견명조)        Noto Serif KR 700
+  Myeongjo 03 (한양신명조)      Nanum Myeongjo Regular + 한자 Noto Serif KR 300
+  Myeongjo 04 (휴먼명조)        Nanum Myeongjo Regular + 한자 Noto Serif KR 300
+  Myeongjo 05 (HY신명조)        Noto Serif KR 400
+  Myeongjo 06 (한양견명조)      Noto Serif KR 700
+  Myeongjo 07 (신명조·세명조)   Nanum Myeongjo Regular + 한자 Noto Serif KR 300
+  Myeongjo 08 (함초롬바탕)      Noto Serif KR 400 / Bold 700
+  Gothic 01 (한컴돋움)          Gothic A1 Regular + 한자 Noto Sans KR 400
+  Gothic 02 (HY헤드라인M)       Pretendard Black + 한자 Noto Sans KR 900
+  Gothic 03 (HY중고딕)          Gothic A1 Medium + 한자 Noto Sans KR 500
+  Gothic 04 (한양중고딕)        Gothic A1 Light + 한자 Noto Sans KR 300
+  Gothic 05 (HY견고딕)          Gothic A1 ExtraBold + 한자 Noto Sans KR 800
+  Gothic 06 (휴먼고딕)          Pretendard Medium + 한자 Noto Sans KR 500
+  Gothic 07 (한양견고딕)        Gothic A1 ExtraBold + 한자 Noto Sans KR 800
+  Gothic 08 (휴먼둥근헤드라인)  Gothic A1 ExtraBold + 한자 Noto Sans KR 800
+  Gothic 09 (함초롬돋움)        Noto Sans KR 400 / Bold 700
+  (괄호 안 이름은 설명용이며 글꼴 파일 안에는 없다. 연결은 mapping.json.)
+
+바꾼 것
+  - 글자마다 진행 폭(hmtx). 목표 폭은 정품 한글 2024(13.0.0.3189)가 시험 문서를 PDF로
+    내보낸 결과에서, 같은 글자를 4~10번 되풀이한 줄의 글자 배치 좌표 차이로 잰 값(1/1000 em,
+    문서 크기 10pt로 나눔). 측정 도구 odmeasure 0.3.1, 시험 문서와 방법은 측정 키트 docs/METHOD.md.
+  - 바탕 글꼴에 없는 글자(주로 한자)는 Noto Serif/Sans KR에서 옮겨 와 '가'의 높이와 아래 끝에 맞춤.
+  - 폭이 달라진 만큼 한글·한자는 가운데로 옮기고(6% 이내), 그 밖의 글자는 가로로 최대 12%
+    늘이거나 줄인 뒤 가운데 맞춤. 같은 글리프를 다른 폭으로 쓰는 글자는 글리프를 복사해 나눔.
+  - 커닝(kern·GPOS)과 글자 바꿈(GSUB)을 뺌(한글은 커닝을 끈 채 배치하고, Noto의 문맥 대체가
+    한글 사이 빈칸을 좁혀 줄 길이를 바꾸기 때문).
+  - 글꼴 이름을 새로 붙임. 바탕 글꼴의 예약 이름을 쓰지 않음.
+  - 굵게(Bold) 파일은 보통 굵기와 같은 폭을 씀(한글 PDF에서 함초롬 굵은 글씨의 한글 폭이 보통과 같음을 확인).
+
+쓰지 않은 것
+  정품 글꼴 파일(TTF·HFT)을 열거나 분석하지 않았고, PDF에 들어 있는 글꼴 데이터(FontFile*)도
+  꺼내지 않았다. PDF의 /Widths·/W 값은 확인용으로만 비교했다.
+
+확인
+  verify_fit.py: 측정한 모든 글자의 폭이 0.6/1000 em 안에서 일치. 바탕·채움 글꼴 모두에 없는 기호 1~55자는 빠짐.
+
+변경 기록
+  2026-12-20  0.1    첫 묶음 15종(Noto Serif KR·Gothic A1).
+  2026-12-20  0.1.1  Myeongjo 01–07: GSUB 뺌(브라우저에서 줄이 약 2.5% 짧아지던 문제).
+  2026-12-21  0.2    정품 PDF 비교로 바탕을 다시 고름(나눔명조·Pretendard·Gothic A1 굵기 조정),
+                     한자 채우기, 함초롬바탕·함초롬돋움 대체(Myeongjo 08, Gothic 09, 보통·굵게).
+                     같은 날: 전각으로 넓어진 여는·닫는 따옴표·괄호를 칸 오른쪽·왼쪽에 붙임,
+                     겹친 글리프(composite)를 풀어 다른 글리프와 함께 두 번 밀리던 문제 고침.

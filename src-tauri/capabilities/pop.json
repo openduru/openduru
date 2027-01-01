@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "pop",
+  "description": "앱 창보다 큰 메뉴를 그리는 비치는 창(menu.html). 메뉴를 그리고 고른 것의 번호를 앱 창에 알리기만 한다. 파일 권한은 없다",
+  "platforms": ["windows"],
+  "windows": ["pop-*"],
+  "permissions": ["core:default", "core:window:allow-show", "core:window:allow-hide", "core:window:allow-set-focus"]
+}

@@ -1,0 +1,66 @@
+diff --git a/src/renderer/layout.rs b/src/renderer/layout.rs
+index d300a7a..d3162a3 100644
+--- a/src/renderer/layout.rs
++++ b/src/renderer/layout.rs
+@@ -18460,11 +18460,11 @@ impl LayoutEngine {
+                     .get(para_index + 1)
+                     .is_some_and(|next| {
+                         para_is_empty_topbottom_table_anchor(next)
+-                            && !(self.profile.get().hwp5_stored_pagination_layout()
+-                                && !self.profile.get().session_edited()
+-                                && crate::renderer::stored_float_anchor::stored_anchor_successor_rewinds(
+-                                    para, next,
+-                                ))
++                            && !crate::renderer::stored_float_anchor::starts_new_table_page(
++                                self.profile.get(),
++                                para,
++                                next,
++                            )
+                     });
+                 let suppress_empty_anchor_spacing =
+                     is_current_empty_para_float && !next_is_empty_topbottom_table_anchor;
+diff --git a/src/renderer/stored_float_anchor.rs b/src/renderer/stored_float_anchor.rs
+index a5097f3..858bee6 100644
+--- a/src/renderer/stored_float_anchor.rs
++++ b/src/renderer/stored_float_anchor.rs
+@@ -39,6 +39,20 @@ fn stored_vpos(para: &Paragraph) -> Option<i64> {
+     stored_seg(para).map(|seg| i64::from(seg.vertical_pos))
+ }
+ 
++/// HWPX에서 다음 표가 명시적으로 새 쪽의 원점에서 시작하면
++/// 현재 표와 같은 쪽에 쌓이지 않는다. 다른 문단 편집 뒤에도 쪽 나눔은 남는다.
++pub(crate) fn starts_new_table_page(
++    profile: crate::model::provenance::LayoutCompatibilityProfile,
++    para: &Paragraph,
++    next: &Paragraph,
++) -> bool {
++    let explicit_break = profile.hwpx_stored_layout()
++        && next.column_type == crate::model::paragraph::ColumnBreakType::Page
++        && next.line_segs.first().is_some_and(|line| line.vertical_pos == 0);
++    (explicit_break || (profile.hwp5_stored_pagination_layout() && !profile.session_edited()))
++        && stored_anchor_successor_rewinds(para, next)
++}
++
+ /// A successor on a new saved page does not authenticate spacing between two
+ /// stacked empty anchors. The preceding table's split policy does not change
+ /// which frame owns that successor. Both pagination and paint use this query.
+diff --git a/src/renderer/typeset/table/host_spacing.rs b/src/renderer/typeset/table/host_spacing.rs
+index af1964d..d0c076a 100644
+--- a/src/renderer/typeset/table/host_spacing.rs
++++ b/src/renderer/typeset/table/host_spacing.rs
+@@ -195,13 +195,8 @@ pub(super) fn resolve(
+         .map(|p| {
+             let is_table_anchor =
+                 para_is_empty_topbottom_table_anchor(p) || para_is_empty_tac_table_anchor(p);
+-            // A source page reset is not a same-frame table stack. Its next
+-            // empty anchor belongs after this table's continuation, so it
+-            // cannot authenticate leading/trailing host spacing on this page.
+-            // Preserve the stack rule for edited/reflowed or synthetic input.
+-            let source_frame_reset = profile().hwp5_stored_pagination_layout()
+-                && !profile().session_edited()
+-                && crate::renderer::stored_float_anchor::stored_anchor_successor_rewinds(para, p);
++            let source_frame_reset =
++                crate::renderer::stored_float_anchor::starts_new_table_page(profile(), para, p);
+             is_table_anchor && !source_frame_reset
+         })
+         .unwrap_or(false);

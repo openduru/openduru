@@ -1,0 +1,21 @@
+[package]
+name = "openduru-pdf"
+version = "0.1.0"
+description = "오픈두루 PDF 엔진: lopdf(MIT) 고치기·저장 + hayro(MIT OR Apache-2.0) 읽기·그리기 + subsetter(MIT OR Apache-2.0) 글꼴 자르기"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "odpdf"
+path = "src/main.rs"
+
+[dependencies]
+lopdf = "0.48"
+hayro = "0.10"
+subsetter = "0.2"
+serde_json = "1"
+# 글꼴 이름·글자 표·폭 읽기. hayro·subsetter가 이미 쓰는 것과 같은 판(새로 받는 것 없음)
+skrifa = "0.50"
+# 한글 프로그램 PDF의 한국어 글꼴 이름(EUC-KR) 읽기. rdocx가 이미 쓰는 것과 같은 판
+encoding_rs = "0.8"

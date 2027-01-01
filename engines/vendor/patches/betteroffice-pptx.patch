@@ -1,0 +1,79 @@
+diff -ruN a/betteroffice-pptx/src/presentation.rs b/betteroffice-pptx/src/presentation.rs
+--- a/betteroffice-pptx/src/presentation.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/betteroffice-pptx/src/presentation.rs	2026-12-30 05:40:43.525594800 +0900
+@@ -879,6 +879,75 @@
+             .set_paragraph_alignment(context, story_id, start, end, alignment)?)
+     }
+ 
++    /// OpenDuru: each paragraph's level, the bullet it draws, and where the two stand.
++    pub fn paragraph_lists(
++        &self,
++        slide_id: &str,
++        shape_id: &str,
++        story_id: &str,
++    ) -> Result<Vec<pptx_edit::paragraph::ParagraphList>> {
++        Ok(self.session.paragraph_lists(slide_id, shape_id, story_id)?)
++    }
++
++    /// OpenDuru: gives every paragraph the range touches a line spacing (1.0 is single).
++    pub fn set_line_spacing(
++        &self,
++        context: &EditCtx,
++        story_id: &str,
++        start: u32,
++        end: u32,
++        share: f64,
++    ) -> Result<()> {
++        Ok(self
++            .session
++            .set_line_spacing(context, story_id, start, end, share)?)
++    }
++
++    /// OpenDuru: stands the shape's text at the top, the middle or the bottom.
++    pub fn set_shape_text_anchor(
++        &self,
++        context: &EditCtx,
++        slide_id: &str,
++        shape_id: &str,
++        anchor: pptx_edit::TextVerticalAnchor,
++    ) -> Result<()> {
++        Ok(self
++            .session
++            .set_shape_text_anchor(context, slide_id, shape_id, anchor)?)
++    }
++
++    /// OpenDuru: writes one list look on every paragraph the range touches, as it is.
++    pub fn put_paragraph_list(
++        &self,
++        context: &EditCtx,
++        story_id: &str,
++        start: u32,
++        end: u32,
++        list: &pptx_edit::paragraph::ParagraphList,
++    ) -> Result<()> {
++        Ok(self
++            .session
++            .put_paragraph_list(context, story_id, start, end, list)?)
++    }
++
++    /// OpenDuru: gives the paragraphs the range touches a bullet, and moves them `step` levels.
++    #[allow(clippy::too_many_arguments)]
++    pub fn set_paragraph_list(
++        &self,
++        context: &EditCtx,
++        slide_id: &str,
++        shape_id: &str,
++        story_id: &str,
++        start: u32,
++        end: u32,
++        list: Option<&pptx_parse::Bullet>,
++        step: i32,
++    ) -> Result<()> {
++        Ok(self
++            .session
++            .set_paragraph_list(context, slide_id, shape_id, story_id, start, end, list, step)?)
++    }
++
+     /// Inserts a row before or after an existing table row.
+     #[allow(clippy::too_many_arguments)]
+     pub fn insert_table_row(

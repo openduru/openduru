@@ -1,0 +1,614 @@
+diff -ruN a/betteroffice-pptx-edit/src/deck.rs b/betteroffice-pptx-edit/src/deck.rs
+--- a/betteroffice-pptx-edit/src/deck.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/betteroffice-pptx-edit/src/deck.rs	2026-12-30 05:36:45.663142900 +0900
+@@ -1394,6 +1394,22 @@
+         })
+     }
+ 
++    /// OpenDuru: stands the shape's text at the top, the middle or the bottom.
++    pub fn set_shape_text_anchor(
++        &self,
++        context: &EditCtx,
++        slide_id: &str,
++        shape_id: &str,
++        anchor: TextVerticalAnchor,
++    ) -> EditResult<()> {
++        let mut txn = self.transact_for(context);
++        require_shape_membership(&txn, slide_id, shape_id)?;
++        let shape = shape_ref(&txn, shape_id)?;
++        require_shape_kind(&shape, &txn)?;
++        shape.insert(&mut txn, "textAnchor", anchor.as_str());
++        Ok(())
++    }
++
+     pub fn set_shape_stroke(
+         &self,
+         context: &EditCtx,
+@@ -2422,12 +2438,14 @@
+         || target.space_before != source.space_before
+         || target.space_after != source.space_after
+         || target.default_tab_size != source.default_tab_size
++        || target.latin_line_break != source.latin_line_break
+         || target.tab_stops != source.tab_stops;
+     target.line_spacing = source.line_spacing;
+     target.margin_right = source.margin_right;
+     target.space_before = source.space_before;
+     target.space_after = source.space_after;
+     target.default_tab_size = source.default_tab_size;
++    target.latin_line_break = source.latin_line_break;
+     target.tab_stops.clone_from(&source.tab_stops);
+     if let (
+         Some(pptx_parse::Bullet::AutoNumber {
+diff -ruN a/betteroffice-pptx-edit/src/model.rs b/betteroffice-pptx-edit/src/model.rs
+--- a/betteroffice-pptx-edit/src/model.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/betteroffice-pptx-edit/src/model.rs	2026-12-30 05:36:45.536441000 +0900
+@@ -90,6 +90,12 @@
+     pub alignment: Option<String>,
+     pub level: u32,
+     pub bullet_json: Option<String>,
++    /// OpenDuru: where a list edit put the text and its bullet; `None` leaves the source's place.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub hang: Option<pptx_parse::ParagraphHang>,
++    /// OpenDuru: the line spacing an edit gave the paragraph, as a share of single spacing.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub line_spacing: Option<f64>,
+     pub runs: Vec<TextRunSnapshot>,
+ }
+ 
+diff -ruN a/betteroffice-pptx-edit/src/paragraph.rs b/betteroffice-pptx-edit/src/paragraph.rs
+--- a/betteroffice-pptx-edit/src/paragraph.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/betteroffice-pptx-edit/src/paragraph.rs	2026-12-30 05:36:56.144582700 +0900
+@@ -9,11 +9,11 @@
+     resolve_color_value_to_hex_with_theme, resolve_theme_font_ref,
+ };
+ use pptx_parse::{
+-    Bullet, GraphicFrameData, ParagraphProperties, Placeholder, PptxPackage, Presentation,
++    Bullet, GraphicFrameData, ParagraphHang, ParagraphProperties, Placeholder, PptxPackage, Presentation,
+     RunProperties, ShapeNode, Slide, SlideLayout, SlideMaster, TextBody, TextParagraph, TextRun,
+     builtin_table_style,
+ };
+-use yrs::Transact;
++use yrs::{Map, Text, Transact};
+ 
+ use crate::deck::{map_string, required_map, shape_base, shape_parts, slide_ref};
+ use crate::{
+@@ -48,6 +48,180 @@
+         Err(EditError::StoryNotFound(story_id.to_owned()))
+     }
+ 
++    /// OpenDuru: runs `f` over the cascade a story's paragraphs inherit from.
++    fn with_cascade<R>(
++        &self,
++        slide_id: &str,
++        shape_id: &str,
++        story_id: &str,
++        f: impl FnOnce(&ParagraphCascade<'_>, &StorySnapshot) -> R,
++    ) -> EditResult<R> {
++        let txn = self.doc.transact();
++        let slide = slide_ref(&txn, slide_id)?;
++        let source_path = map_string(&slide, &txn, "sourcePartPath");
++        let layout_path = map_string(&slide, &txn, "layoutPartPath");
++        let package = self.package();
++        let theme =
++            pptx_parse::slide_theme(package, source_path.as_deref(), layout_path.as_deref());
++        let parents =
++            SlideParents::resolve(package, source_path.as_deref(), layout_path.as_deref());
++        let shape = shape_parts(&required_map(&txn, SHAPES)?, &txn, shape_id, Some(&theme))?;
++        if !shape.story_ids.iter().any(|id| id == story_id) {
++            return Err(EditError::StoryNotFound(story_id.to_owned()));
++        }
++        let node = parents
++            .slide
++            .and_then(|slide| find_source_node(&slide.shapes, shape.snapshot.source_id));
++        let cell = cell_formatting(package, parents.master, node, &shape.snapshot, story_id);
++        let cascade = match &cell {
++            Some((text, inherited)) => ParagraphCascade {
++                primary: Some(text),
++                master: Some(inherited),
++                ..ParagraphCascade::default()
++            },
++            None => shape_cascade(
++                &parents,
++                &package.presentation,
++                shape.snapshot.placeholder.as_ref(),
++                node.and_then(node_text),
++            ),
++        };
++        Ok(f(&cascade, &self.story(story_id)?))
++    }
++
++    /// OpenDuru: each paragraph's level, the bullet it draws, and where the two stand.
++    pub fn paragraph_lists(
++        &self,
++        slide_id: &str,
++        shape_id: &str,
++        story_id: &str,
++    ) -> EditResult<Vec<ParagraphList>> {
++        self.with_cascade(slide_id, shape_id, story_id, |cascade, story| {
++            story
++                .paragraphs
++                .iter()
++                .map(|paragraph| {
++                    let own = own_properties(cascade, &story.id, paragraph).unwrap_or_default();
++                    let was = inherited_list(cascade, &story.id, paragraph, paragraph.level);
++                    let bullet = own_bullet(paragraph).or(was.bullet);
++                    let font = own.bullet_font.or(was.bullet_font);
++                    let hang = paragraph.hang.clone().unwrap_or_else(|| ParagraphHang {
++                        margin_left: own.margin_left.or(was.margin_left).unwrap_or_default(),
++                        indent: own.indent.or(was.indent).unwrap_or_default(),
++                        font: typeface(font.as_ref()),
++                    });
++                    ParagraphList {
++                        level: paragraph.level,
++                        bullet: bullet.filter(|bullet| *bullet != Bullet::None),
++                        hang: Some(hang),
++                        spacing: paragraph.line_spacing.or_else(|| {
++                            match own.line_spacing.or(was.line_spacing) {
++                                Some(pptx_parse::LineSpacing::Percent { value }) => Some(value),
++                                _ => None,
++                            }
++                        }),
++                    }
++                })
++                .collect()
++        })
++    }
++
++    /// OpenDuru: writes one list look on every paragraph the range touches, as it is.
++    pub fn put_paragraph_list(
++        &self,
++        context: &crate::EditCtx,
++        story_id: &str,
++        start: u32,
++        end: u32,
++        list: &ParagraphList,
++    ) -> EditResult<()> {
++        self.write_lists(context, story_id, start, end, std::iter::repeat(list.clone()))
++    }
++
++    /// OpenDuru: gives every paragraph the range touches a line spacing (1.0 is single).
++    pub fn set_line_spacing(
++        &self,
++        context: &crate::EditCtx,
++        story_id: &str,
++        start: u32,
++        end: u32,
++        share: f64,
++    ) -> EditResult<()> {
++        if !(0.1..=10.0).contains(&share) {
++            return Err(EditError::InvalidState("line spacing out of range".into()));
++        }
++        let mut txn = self.transact_for(context);
++        let story = self.story_mut(&txn, story_id)?;
++        let start = start.min(story.len(&txn).saturating_sub(1));
++        let mut paragraph_start = 0;
++        for (offset, pilcrow, _) in crate::story::paragraph_projections(&story, &txn, story_id) {
++            if crate::story::selects_paragraph(start, end, paragraph_start, offset) {
++                pilcrow.insert(&mut txn, "lineSpacing", share.to_string());
++            }
++            paragraph_start = offset + 1;
++        }
++        Ok(())
++    }
++
++    /// OpenDuru: gives every paragraph the range touches a bullet (`Some`), and moves it `step`
++    /// levels in or out.
++    #[allow(clippy::too_many_arguments)]
++    pub fn set_paragraph_list(
++        &self,
++        context: &crate::EditCtx,
++        slide_id: &str,
++        shape_id: &str,
++        story_id: &str,
++        start: u32,
++        end: u32,
++        list: Option<&Bullet>,
++        step: i32,
++    ) -> EditResult<()> {
++        let changes = self.with_cascade(slide_id, shape_id, story_id, |cascade, story| {
++            story
++                .paragraphs
++                .iter()
++                .map(|paragraph| list_change(cascade, &story.id, paragraph, list, step))
++                .collect::<Vec<_>>()
++        })?;
++        self.write_lists(context, story_id, start, end, changes)
++    }
++
++    fn write_lists(
++        &self,
++        context: &crate::EditCtx,
++        story_id: &str,
++        start: u32,
++        end: u32,
++        changes: impl IntoIterator<Item = ParagraphList>,
++    ) -> EditResult<()> {
++        let mut txn = self.transact_for(context);
++        let story = self.story_mut(&txn, story_id)?;
++        let start = start.min(story.len(&txn).saturating_sub(1));
++        let mut paragraph_start = 0;
++        let projections = crate::story::paragraph_projections(&story, &txn, story_id);
++        for ((offset, pilcrow, _), change) in projections.into_iter().zip(changes) {
++            if crate::story::selects_paragraph(start, end, paragraph_start, offset) {
++                pilcrow.insert(&mut txn, "level", f64::from(change.level));
++                if let Some(bullet) = change.bullet {
++                    let json = serde_json::to_string(&bullet)
++                        .map_err(|error| EditError::Json(error.to_string()))?;
++                    pilcrow.insert(&mut txn, "bulletJson", json);
++                }
++                if let Some(hang) = change.hang {
++                    let json = serde_json::to_string(&hang)
++                        .map_err(|error| EditError::Json(error.to_string()))?;
++                    pilcrow.insert(&mut txn, "hang", json);
++                }
++                if let Some(share) = change.spacing {
++                    pilcrow.insert(&mut txn, "lineSpacing", share.to_string());
++                }
++            }
++            paragraph_start = offset + 1;
++        }
++        Ok(())
++    }
++
+     pub fn story_formatting(
+         &self,
+         slide_id: &str,
+@@ -177,6 +351,209 @@
+         .collect()
+ }
+ 
++/// OpenDuru: a paragraph's place in a list; in an edit, `None` leaves the value alone.
++#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
++pub struct ParagraphList {
++    pub level: u32,
++    pub bullet: Option<Bullet>,
++    pub hang: Option<ParagraphHang>,
++    /// Line spacing as a share of single spacing.
++    #[serde(default)]
++    pub spacing: Option<f64>,
++}
++
++fn typeface(font: Option<&pptx_parse::BulletFont>) -> Option<String> {
++    match font {
++        Some(pptx_parse::BulletFont::Typeface(font)) => Some(font.clone()),
++        _ => None,
++    }
++}
++
++/// EMU between two list levels outside the placeholders that style their own.
++const LEVEL_STEP: i64 = 457_200;
++
++fn own_bullet(paragraph: &ParagraphSnapshot) -> Option<Bullet> {
++    serde_json::from_str(paragraph.bullet_json.as_deref()?).ok()
++}
++
++/// OpenDuru: the properties a paragraph's own `a:pPr` declares in the source.
++fn own_properties(
++    cascade: &ParagraphCascade<'_>,
++    story_id: &str,
++    paragraph: &ParagraphSnapshot,
++) -> Option<ParagraphProperties> {
++    let source = paragraph.source_paragraphs.first();
++    let xml = match source {
++        Some(source) => source.xml.as_deref(),
++        None => paragraph.preserved_xml.as_deref(),
++    };
++    match xml {
++        Some(xml) => pptx_parse::text_paragraph_properties(xml).ok(),
++        None => {
++            let index = source_index(story_id, paragraph)?;
++            let body = cascade.primary?;
++            Some(body.paragraphs.get(index)?.properties.clone())
++        }
++    }
++}
++
++fn source_index(story_id: &str, paragraph: &ParagraphSnapshot) -> Option<usize> {
++    paragraph
++        .source_paragraphs
++        .first()
++        .map(|source| source.id.as_str())
++        .unwrap_or(&paragraph.id)
++        .strip_prefix(&format!("para:{story_id}:"))?
++        .parse()
++        .ok()
++}
++
++/// OpenDuru: what a paragraph would take at `level` with no properties of its own.
++fn inherited_list(
++    cascade: &ParagraphCascade<'_>,
++    story_id: &str,
++    paragraph: &ParagraphSnapshot,
++    level: u32,
++) -> ParagraphProperties {
++    let primary = TextBody {
++        list_style: cascade
++            .primary
++            .map(|body| body.list_style.clone())
++            .unwrap_or_default(),
++        default_list_style: cascade
++            .primary
++            .and_then(|body| body.default_list_style.clone()),
++        ..TextBody::default()
++    };
++    ParagraphCascade {
++        primary: Some(&primary),
++        ..*cascade
++    }
++    .properties(
++        source_index(story_id, paragraph).unwrap_or(usize::MAX),
++        level,
++        None,
++    )
++}
++
++/// OpenDuru: how far PowerPoint hangs the text of a list set at `size` points.
++fn hang_width(size: f64, numbered: bool) -> i64 {
++    match (size, numbered) {
++        (..20.0, false) => 285_750,
++        (..28.0, false) | (..20.0, true) => 342_900,
++        (..36.0, false) | (..28.0, true) => 457_200,
++        (..44.0, false) => 571_500,
++        (..36.0, true) => 514_350,
++        (_, false) => 685_800,
++        (_, true) => 742_950,
++    }
++}
++
++fn list_change(
++    cascade: &ParagraphCascade<'_>,
++    story_id: &str,
++    paragraph: &ParagraphSnapshot,
++    list: Option<&Bullet>,
++    step: i32,
++) -> ParagraphList {
++    let level = (paragraph.level as i32 + step).clamp(0, 8) as u32;
++    let own = own_properties(cascade, story_id, paragraph);
++    let was = inherited_list(cascade, story_id, paragraph, paragraph.level);
++    let now = inherited_list(cascade, story_id, paragraph, level);
++    let listed = |properties: &ParagraphProperties| {
++        matches!(&properties.bullet, Some(bullet) if *bullet != Bullet::None)
++            && properties.margin_left.is_some_and(|margin| margin > 0)
++    };
++    let like = |properties: &ParagraphProperties| ParagraphHang {
++        margin_left: properties.margin_left.unwrap_or_default(),
++        indent: properties.indent.unwrap_or_default(),
++        font: typeface(properties.bullet_font.as_ref()),
++    };
++    let Some(list) = list else {
++        let bullet = own_bullet(paragraph);
++        let hang = paragraph.hang.clone().or_else(|| {
++            let own = own.as_ref()?;
++            own.margin_left.map(|margin_left| ParagraphHang {
++                margin_left,
++                indent: own.indent.or(was.indent).unwrap_or_default(),
++                font: None,
++            })
++        });
++        let follows = listed(&was) && listed(&now);
++        let bullet = match bullet {
++            Some(bullet) if follows && was.bullet.as_ref() == Some(&bullet) => now.bullet.clone(),
++            _ => None,
++        };
++        let hang = hang.map(|hang| {
++            let stands = |properties: &ParagraphProperties| {
++                properties.margin_left == Some(hang.margin_left)
++                    && properties.indent.unwrap_or_default() == hang.indent
++            };
++            if follows && stands(&was) {
++                like(&now)
++            } else {
++                ParagraphHang {
++                    margin_left: (hang.margin_left
++                        + LEVEL_STEP * (i64::from(level) - i64::from(paragraph.level)))
++                    .max((-hang.indent).max(0)),
++                    ..hang
++                }
++            }
++        });
++        return ParagraphList {
++            level,
++            bullet,
++            hang,
++            spacing: None,
++        };
++    };
++    // the bullet stands where the placeholder puts it, or one step in per level
++    let base = if listed(&now) {
++        (now.margin_left.unwrap_or_default() + now.indent.unwrap_or_default()).max(0)
++    } else {
++        i64::from(level) * LEVEL_STEP
++    };
++    let size = paragraph
++        .runs
++        .iter()
++        .find_map(|run| run.style.font_size_pt)
++        .or_else(|| now.default_run.as_ref()?.font_size_pt)
++        .unwrap_or(18.0);
++    let (bullet, hang) = match list {
++        Bullet::None => (
++            Bullet::None,
++            ParagraphHang {
++                margin_left: base,
++                indent: 0,
++                font: None,
++            },
++        ),
++        Bullet::Character { .. }
++            if listed(&now) && matches!(now.bullet, Some(Bullet::Character { .. })) =>
++        {
++            (now.bullet.clone().unwrap_or(Bullet::None), like(&now))
++        }
++        list => {
++            let numbered = matches!(list, Bullet::AutoNumber { .. });
++            let width = hang_width(size, numbered);
++            (
++                list.clone(),
++                ParagraphHang {
++                    margin_left: base + width,
++                    indent: -width,
++                    font: Some(if numbered { "+mj-lt" } else { "Arial" }.to_owned()),
++                },
++            )
++        }
++    };
++    ParagraphList {
++        level,
++        bullet: Some(bullet),
++        hang: Some(hang),
++        spacing: None,
++    }
++}
++
+ fn paragraph_strike(
+     cascade: &ParagraphCascade<'_>,
+     story_id: &str,
+@@ -1108,7 +1485,8 @@
+                     )
+                 });
+         }
+-        if let Some(authored @ Bullet::AutoNumber { .. }) = authored {
++        // OpenDuru: any authored bullet, not only a number, stands over the source's.
++        if let Some(authored) = authored {
+             properties.bullet = Some(authored.clone());
+             if let Some(Bullet::AutoNumber {
+                 restart, start_at, ..
+@@ -1183,6 +1561,9 @@
+     if source.rtl.is_some() {
+         target.rtl = source.rtl;
+     }
++    if source.latin_line_break.is_some() {
++        target.latin_line_break = source.latin_line_break;
++    }
+     if let Some(source) = &source.default_run {
+         let target = target
+             .default_run
+diff -ruN a/betteroffice-pptx-edit/src/save.rs b/betteroffice-pptx-edit/src/save.rs
+--- a/betteroffice-pptx-edit/src/save.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/betteroffice-pptx-edit/src/save.rs	2026-12-30 05:36:45.618232700 +0900
+@@ -839,6 +839,10 @@
+     if shape.adjust_values != base.adjust_values {
+         patch.adjust_values = Some(shape.adjust_values.clone());
+     }
++    // OpenDuru: where the text stands in the shape
++    if shape.text_anchor != base.text_anchor {
++        patch.text_anchor = shape.text_anchor.map(|anchor| anchor.as_str().to_owned());
++    }
+     patch.table_structure = shape.table_structure.clone();
+     let baseline_stories: HashMap<&str, &StorySnapshot> = base
+         .text_stories
+@@ -1000,6 +1004,8 @@
+                 alignment: None,
+                 level: 0,
+                 bullet: None,
++                hang: None,
++                line_spacing: None,
+                 runs: Vec::new(),
+             });
+             continue;
+@@ -1009,6 +1015,8 @@
+                 base.alignment != paragraph.alignment
+                     || base.level != paragraph.level
+                     || base.bullet_json != paragraph.bullet_json
++                    || base.hang != paragraph.hang
++                    || base.line_spacing != paragraph.line_spacing
+             }
+             None => true,
+         };
+@@ -1031,6 +1039,8 @@
+             alignment: paragraph.alignment.clone(),
+             level: paragraph.level,
+             bullet,
++            hang: paragraph.hang.clone(),
++            line_spacing: paragraph.line_spacing,
+             runs: paragraph
+                 .runs
+                 .iter()
+diff -ruN a/betteroffice-pptx-edit/src/story.rs b/betteroffice-pptx-edit/src/story.rs
+--- a/betteroffice-pptx-edit/src/story.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/betteroffice-pptx-edit/src/story.rs	2026-12-30 05:36:45.557608900 +0900
+@@ -323,7 +323,14 @@
+ }
+ 
+ /// A paragraph's own properties, kept on the pilcrow that ends it.
+-const PARAGRAPH_PROPERTY_KEYS: [&str; 4] = ["alignment", "level", "bulletJson", "preservedXml"];
++const PARAGRAPH_PROPERTY_KEYS: [&str; 6] = [
++    "alignment",
++    "level",
++    "bulletJson",
++    "hang",
++    "lineSpacing",
++    "preservedXml",
++];
+ 
+ fn append_pilcrow(
+     story: &TextRef,
+@@ -806,6 +813,21 @@
+         }
+         for (key, value) in [
+             ("bulletJson", properties.bullet_json.as_deref()),
++            (
++                "hang",
++                properties
++                    .hang
++                    .as_ref()
++                    .and_then(|hang| serde_json::to_string(hang).ok())
++                    .as_deref(),
++            ),
++            (
++                "lineSpacing",
++                properties
++                    .line_spacing
++                    .map(|share| share.to_string())
++                    .as_deref(),
++            ),
+             ("preservedXml", properties.preserved_xml.as_deref()),
+         ] {
+             if map_string(&marker, &txn, key).as_deref() != value {
+@@ -1617,6 +1639,8 @@
+             alignment: None,
+             level: 0,
+             bullet_json: None,
++            hang: None,
++            line_spacing: None,
+             runs: Vec::new(),
+         });
+     } else {
+@@ -1660,6 +1684,8 @@
+                 alignment: paragraph.properties.alignment.clone(),
+                 level: paragraph.properties.level,
+                 bullet_json,
++                hang: None,
++                line_spacing: None,
+                 runs,
+             });
+         }
+@@ -1759,6 +1785,10 @@
+                     alignment: map_string(map, txn, "alignment"),
+                     level: map_number(map, txn, "level").unwrap_or_default() as u32,
+                     bullet_json: map_string(map, txn, "bulletJson"),
++                    hang: map_string(map, txn, "hang")
++                        .and_then(|json| serde_json::from_str(&json).ok()),
++                    line_spacing: map_string(map, txn, "lineSpacing")
++                        .and_then(|share| share.parse().ok()),
+                     runs: std::mem::take(&mut runs),
+                 });
+             }
+@@ -1784,7 +1814,7 @@
+ }
+ 
+ impl DeckSession {
+-    fn story_mut<T: ReadTxn>(&self, txn: &T, story_id: &str) -> EditResult<TextRef> {
++    pub(crate) fn story_mut<T: ReadTxn>(&self, txn: &T, story_id: &str) -> EditResult<TextRef> {
+         let story = story_ref(txn, story_id)?;
+         self.story_owners
+             .owner(txn, story_id)?
+@@ -1890,7 +1920,7 @@
+         .unwrap_or_default()
+ }
+ 
+-fn paragraph_projections<T: ReadTxn>(
++pub(crate) fn paragraph_projections<T: ReadTxn>(
+     story: &TextRef,
+     txn: &T,
+     story_id: &str,

@@ -1,0 +1,13 @@
+[package]
+name = "openduru-numfmt"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "엑셀 표시 형식을 한국어판 엑셀처럼 글로 바꾼다. 보기 엔진과 고치기 엔진이 함께 쓴다"
+
+[dependencies]
+# 표시 형식의 뼈대(Apache-2.0, 러스트만)
+betteroffice-xlsx-model = "=0.8.0"
+
+[workspace]

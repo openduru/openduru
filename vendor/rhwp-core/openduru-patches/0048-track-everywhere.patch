@@ -1,0 +1,726 @@
+diff --git a/src/document_core/commands/header_footer_ops.rs b/src/document_core/commands/header_footer_ops.rs
+index 2292e5c..62c4fb8 100644
+--- a/src/document_core/commands/header_footer_ops.rs
++++ b/src/document_core/commands/header_footer_ops.rs
+@@ -196,14 +196,14 @@ impl DocumentCore {
+     }
+ 
+     /// 바탕쪽을 고쳤으면 HWP 저장이 읽는 문단의 구역 정의에도 옮긴다.
+-    fn sync_master_page_edit(&mut self, section_idx: usize, apply_to: u8) {
++    pub(crate) fn sync_master_page_edit(&mut self, section_idx: usize, apply_to: u8) {
+         if master_page_slot(apply_to).is_some() {
+             self.sync_section_def_controls_from_section(section_idx);
+         }
+     }
+ 
+     /// 머리말/꼬리말 내부 문단에 대한 가변 참조를 얻는다.
+-    fn get_hf_paragraph_mut(
++    pub(crate) fn get_hf_paragraph_mut(
+         &mut self,
+         section_idx: usize,
+         is_header: bool,
+@@ -261,7 +261,7 @@ impl DocumentCore {
+     }
+ 
+     /// 머리말/꼬리말 내부 문단에 대한 불변 참조를 얻는다.
+-    fn get_hf_paragraph_ref(
++    pub(crate) fn get_hf_paragraph_ref(
+         &self,
+         section_idx: usize,
+         is_header: bool,
+diff --git a/src/document_core/commands/mod.rs b/src/document_core/commands/mod.rs
+index 3cf49d5..3be445c 100644
+--- a/src/document_core/commands/mod.rs
++++ b/src/document_core/commands/mod.rs
+@@ -37,7 +37,7 @@ mod numbering_restart;
+ mod object_ops;
+ pub(crate) mod paragraph_block;
+ mod paragraph_format_path;
+-mod track_ops;
++pub(crate) mod track_ops;
+ pub use object_ops::{
+     check_picture_props, check_shape_props, TableColumnWidths, TableCreationOptions,
+ };
+diff --git a/src/document_core/commands/track_ops.rs b/src/document_core/commands/track_ops.rs
+index 14a4065..b52228f 100644
+--- a/src/document_core/commands/track_ops.rs
++++ b/src/document_core/commands/track_ops.rs
+@@ -1,14 +1,48 @@
+ //! OPENDURU PATCH 0041: 변경 내용 추적을 켜고 끄고, 넣은 글과 지운 글에 기록을 달고, 하나씩 정리한다.
++//! OPENDURU PATCH 0048: 머리말·꼬리말·각주·미주의 글과, 표·그림 같은 개체를 통째로 넣고 지운 것까지.
+ 
+ use crate::error::HwpError;
+ use crate::model::control::Control;
+ use crate::model::paragraph::Paragraph;
+ use crate::model::track::{self, Entry, Track, DELETE, INSERT};
++use crate::document_core::{header_footer_apply_to_u8, MASTER_PAGE_APPLY_BASE};
+ use crate::DocumentCore;
+ use serde_json::json;
+ 
+ type Path = [(usize, usize, usize)];
+ 
++/// 문단이 놓인 곳. 본문과 표 칸은 칸 경로(빈 경로는 본문)로, 그 밖은 글 상자로 가리킨다.
++#[derive(Debug, Clone, PartialEq, Eq)]
++pub enum Spot {
++    Cell(Vec<(usize, usize, usize)>),
++    /// 머리말·꼬리말(바탕쪽 포함). `apply`는 머리말 함수들이 쓰는 값
++    Band { header: bool, apply: u8 },
++    /// 본문 문단 `host`의 `ctrl`번째 개체인 각주·미주
++    Note { host: usize, ctrl: usize },
++}
++
++impl Spot {
++    /// 앱의 글 자리 → 놓인 곳. 빈 글은 본문, 배열은 칸 경로, 개체는 `{kind, apply}`나 `{kind, host, ctrl}`
++    pub fn read(text: &str) -> Result<Self, HwpError> {
++        if text.is_empty() || text == "[]" {
++            return Ok(Self::Cell(Vec::new()));
++        }
++        if !text.starts_with('{') {
++            return Ok(Self::Cell(DocumentCore::parse_cell_path(text)?));
++        }
++        let bad = || HwpError::RenderError(format!("글 자리를 읽을 수 없음: {text}"));
++        let v: serde_json::Value = serde_json::from_str(text).map_err(|_| bad())?;
++        let number = |key: &str| v[key].as_u64().and_then(|n| usize::try_from(n).ok()).ok_or_else(bad);
++        match v["kind"].as_str() {
++            Some(kind @ ("header" | "footer")) => {
++                Ok(Self::Band { header: kind == "header", apply: u8::try_from(number("apply")?).map_err(|_| bad())? })
++            }
++            Some("footnote" | "endnote") => Ok(Self::Note { host: number("host")?, ctrl: number("ctrl")? }),
++            _ => Err(bad()),
++        }
++    }
++}
++
+ /// 커서 자리(글자와 인라인 개체를 하나씩 셈)마다의 UTF-16 자리. 마지막은 문단 끝 표시의 자리.
+ fn stops(para: &Paragraph) -> Vec<u32> {
+     let mut at: Vec<u32> = para.char_offsets.clone();
+@@ -21,7 +55,7 @@ fn stops(para: &Paragraph) -> Vec<u32> {
+         }
+     }
+     at.sort_unstable();
+-    at.push(para.char_count.saturating_sub(1));
++    at.push(track::text_end(para));
+     at
+ }
+ 
+@@ -57,10 +91,42 @@ fn drop_range(para: &mut Paragraph, from: u32, mut to: u32) {
+     }
+ }
+ 
++/// 기록의 자리를 모을 때 문단이 놓인 곳
++#[derive(Clone)]
++struct Here {
++    sec: usize,
++    para: usize,
++    path: Vec<(usize, usize, usize)>,
++    side: Option<serde_json::Value>,
++}
++
++/// 사람이 하나의 물건으로 보는 개체의 종류. 구역 정의처럼 보이지 않는 것은 없다.
++fn object_kind(control: &Control) -> Option<&'static str> {
++    Some(match control {
++        Control::Table(_) => "table",
++        Control::Picture(_) => "picture",
++        Control::Shape(_) => "shape",
++        Control::Equation(_) => "equation",
++        Control::Footnote(_) => "footnote",
++        Control::Endnote(_) => "endnote",
++        Control::Header(_) => "header",
++        Control::Footer(_) => "footer",
++        _ => return None,
++    })
++}
++
+ impl DocumentCore {
+-    fn track_para(&self, sec: usize, para: usize, path: &Path) -> Result<&Paragraph, HwpError> {
+-        if !path.is_empty() {
+-            return self.resolve_paragraph_by_path(sec, para, path);
++    fn track_para(&self, sec: usize, para: usize, spot: &Spot) -> Result<&Paragraph, HwpError> {
++        let missing = || HwpError::RenderError(format!("구역 {sec}에 없는 글 자리: {spot:?} 문단 {para}"));
++        match spot {
++            Spot::Cell(path) if path.is_empty() => {}
++            Spot::Cell(path) => return self.resolve_paragraph_by_path(sec, para, path),
++            Spot::Band { header, apply } => {
++                return self.get_hf_paragraph_ref(sec, *header, *apply, para).ok_or_else(missing)
++            }
++            Spot::Note { host, ctrl } => {
++                return self.get_footnote_paragraph_ref(sec, *host, *ctrl, para).ok_or_else(missing)
++            }
+         }
+         self.document
+             .sections
+@@ -89,16 +155,17 @@ impl DocumentCore {
+         &mut self,
+         sec: usize,
+         para: usize,
+-        path: &Path,
++        spot: &Spot,
+         f: impl FnOnce(&mut Paragraph, &mut Vec<crate::model::style::CharShape>) -> bool,
+     ) -> Result<bool, HwpError> {
+-        self.track_para(sec, para, path)?;
++        self.track_para(sec, para, spot)?;
+         let mut shapes = std::mem::take(&mut self.document.doc_info.char_shapes);
+         let before = shapes.len();
+-        let target = if path.is_empty() {
+-            Ok(&mut self.document.sections[sec].paragraphs[para])
+-        } else {
+-            self.get_cell_paragraph_mut_by_path(sec, para, path)
++        let target = match spot {
++            Spot::Cell(path) if path.is_empty() => Ok(&mut self.document.sections[sec].paragraphs[para]),
++            Spot::Cell(path) => self.get_cell_paragraph_mut_by_path(sec, para, path),
++            Spot::Band { header, apply } => self.get_hf_paragraph_mut(sec, *header, *apply, para),
++            Spot::Note { host, ctrl } => self.get_footnote_paragraph_mut(sec, *host, *ctrl, para),
+         };
+         let changed = target.map(|p| f(p, &mut shapes));
+         if shapes.len() != before {
+@@ -107,11 +174,24 @@ impl DocumentCore {
+         self.document.doc_info.char_shapes = shapes;
+         if changed? {
+             self.document.sections[sec].raw_stream = None;
+-            if let Some(step) = path.first() {
+-                self.mark_cell_control_dirty(sec, para, step.0);
+-                self.rebuild_section_deferred_in_batch(sec);
+-            } else {
+-                self.rebuild_paragraph_deferred_in_batch(sec, para);
++            match spot {
++                Spot::Cell(path) => {
++                    if let Some(step) = path.first() {
++                        self.mark_cell_control_dirty(sec, para, step.0);
++                        self.rebuild_section_deferred_in_batch(sec);
++                    } else {
++                        self.rebuild_paragraph_deferred_in_batch(sec, para);
++                    }
++                }
++                Spot::Band { header, apply } => {
++                    self.reflow_hf_paragraph(sec, *header, *apply, para);
++                    self.sync_master_page_edit(sec, *apply);
++                    self.rebuild_section_deferred_in_batch(sec);
++                }
++                Spot::Note { host, ctrl } => {
++                    self.reflow_footnote_paragraph(sec, *host, *ctrl, para);
++                    self.rebuild_section_deferred_in_batch(sec);
++                }
+             }
+             return Ok(true);
+         }
+@@ -135,8 +215,8 @@ impl DocumentCore {
+     }
+ 
+     /// 문단 하나의 기록: `{runs:[{from,to,ins,del}], end:{ins,del}, length}`. 자리는 커서 자리다.
+-    pub fn track_runs_native(&self, sec: usize, para: usize, path: &Path) -> Result<String, HwpError> {
+-        let p = self.track_para(sec, para, path)?;
++    pub fn track_runs_native(&self, sec: usize, para: usize, spot: &Spot) -> Result<String, HwpError> {
++        let p = self.track_para(sec, para, spot)?;
+         let stops = stops(p);
+         let runs: Vec<_> = track::runs(p, &self.document.doc_info.char_shapes)
+             .into_iter()
+@@ -155,13 +235,67 @@ impl DocumentCore {
+         &mut self,
+         sec: usize,
+         para: usize,
+-        path: &Path,
++        spot: &Spot,
+         from: usize,
+         to: usize,
+         end: bool,
+         action: &str,
+         author: &str,
+         date: [u16; 5],
++    ) -> Result<bool, HwpError> {
++        let stops = stops(self.track_para(sec, para, spot)?);
++        let last = stops.len() - 1;
++        self.mark_units(sec, para, spot, (stops[from.min(last)], stops[to.min(last)]), end, action, author, date)
++    }
++
++    /// 표·그림 같은 개체 하나에 기록을 단다. 떠 있는 개체는 커서로는 폭이 없어 번호로 가리킨다.
++    #[allow(clippy::too_many_arguments)]
++    pub fn track_mark_control_native(
++        &mut self,
++        sec: usize,
++        para: usize,
++        spot: &Spot,
++        ctrl: usize,
++        action: &str,
++        author: &str,
++        date: [u16; 5],
++    ) -> Result<bool, HwpError> {
++        let p = self.track_para(sec, para, spot)?;
++        let slot = p
++            .controls
++            .get(ctrl)
++            .filter(|c| c.occupies_ctrl_char_slot() && !matches!(c, Control::SectionDef(_) | Control::ColumnDef(_)))
++            .and_then(|_| p.control_utf16_positions().get(ctrl).copied())
++            .ok_or_else(|| HwpError::RenderError(format!("기록을 달 수 없는 개체 {ctrl}")))?;
++        self.mark_units(sec, para, spot, (slot, slot + 8), false, action, author, date)
++    }
++
++    /// 문단에 든 개체의 종류(번호 차례). 보이지 않는 것은 빈 글
++    pub fn track_objects_native(&self, sec: usize, para: usize, spot: &Spot) -> Result<String, HwpError> {
++        let p = self.track_para(sec, para, spot)?;
++        Ok(json!(p.controls.iter().map(|c| object_kind(c).unwrap_or("")).collect::<Vec<_>>()).to_string())
++    }
++
++    /// 개체 하나의 기록: `{ins, del}`
++    pub fn track_of_control_native(&self, sec: usize, para: usize, spot: &Spot, ctrl: usize) -> Result<Track, HwpError> {
++        let p = self.track_para(sec, para, spot)?;
++        let Some(&slot) = p.control_utf16_positions().get(ctrl) else { return Ok(Track::default()) };
++        let runs = track::runs(p, &self.document.doc_info.char_shapes);
++        Ok(runs.into_iter().find(|(a, b, _)| *a <= slot && slot < *b).map(|r| r.2).unwrap_or_default())
++    }
++
++    /// UTF-16 자리 `[start, stop)`와 (`end`이면) 문단 끝 표시에 기록을 단다
++    #[allow(clippy::too_many_arguments)]
++    fn mark_units(
++        &mut self,
++        sec: usize,
++        para: usize,
++        spot: &Spot,
++        (start, stop): (u32, u32),
++        end: bool,
++        action: &str,
++        author: &str,
++        date: [u16; 5],
+     ) -> Result<bool, HwpError> {
+         let kind = match action {
+             "insert" => INSERT,
+@@ -169,11 +303,8 @@ impl DocumentCore {
+             "clear" | "clearInsert" | "clearDelete" => 0,
+             _ => return Err(HwpError::RenderError(format!("모르는 기록 동작: {action}"))),
+         };
+-        let (start, stop, touched) = {
+-            let p = self.track_para(sec, para, path)?;
+-            let stops = stops(p);
+-            let last = stops.len() - 1;
+-            let (start, stop) = (stops[from.min(last)], stops[to.min(last)]);
++        let touched = {
++            let p = self.track_para(sec, para, spot)?;
+             let mut touched: Vec<Track> = track::runs(p, &self.document.doc_info.char_shapes)
+                 .into_iter()
+                 .filter(|(a, b, _)| *a < stop && *b > start)
+@@ -182,7 +313,7 @@ impl DocumentCore {
+             if end {
+                 touched.push(p.end_track);
+             }
+-            (start, stop, touched)
++            touched
+         };
+         let entries = track::entries(&self.document.doc_info);
+         let authors = track::authors(&self.document.doc_info);
+@@ -212,7 +343,7 @@ impl DocumentCore {
+                 _ => *t = Track::default(),
+             }
+         };
+-        self.edit_tracks(sec, para, path, |p, shapes| {
++        self.edit_tracks(sec, para, spot, |p, shapes| {
+             let mut changed = track::mark(p, shapes, start, stop, &mut |t| apply(t));
+             if end {
+                 let before = p.end_track;
+@@ -229,13 +360,13 @@ impl DocumentCore {
+         &mut self,
+         sec: usize,
+         para: usize,
+-        path: &Path,
++        spot: &Spot,
+         (from, to): (usize, usize),
+         track: Track,
+         accept: bool,
+     ) -> Result<bool, HwpError> {
+         let run = {
+-            let p = self.track_para(sec, para, path)?;
++            let p = self.track_para(sec, para, spot)?;
+             let stops = stops(p);
+             track::runs(p, &self.document.doc_info.char_shapes)
+                 .into_iter()
+@@ -243,14 +374,14 @@ impl DocumentCore {
+         };
+         let Some((start, stop, _)) = run else { return Ok(false) };
+         let gone = if accept { track.del != 0 } else { track.ins != 0 };
+-        let done = self.edit_tracks(sec, para, path, |p, shapes| {
++        let done = self.edit_tracks(sec, para, spot, |p, shapes| {
+             if gone {
+                 drop_range(p, start, stop);
+                 return true;
+             }
+             track::mark(p, shapes, start, stop, &mut |t| if accept { t.ins = 0 } else { t.del = 0 })
+         })?;
+-        if gone && path.is_empty() {
++        if gone && matches!(spot, Spot::Cell(path) if path.is_empty()) {
+             self.rebuild_section_deferred_in_batch(sec);
+         }
+         Ok(done)
+@@ -272,13 +403,17 @@ impl DocumentCore {
+         id
+     }
+ 
+-    /// 문서 차례대로 모은 기록의 자리. `path`가 없으면(머리말·각주 따위) 커서로 갈 수 없는 곳이다.
++    /// 문서 차례대로 모은 기록의 자리. `path`는 본문과 칸, `box`는 머리말·각주다. 둘 다 없으면(각주 안의 표,
++    /// 캡션 따위) 커서로 갈 수 없는 곳이다. `objects`는 그 자리에 든 개체 `[번호, 종류]`.
+     pub fn tracked_ranges_native(&self) -> String {
+         let mut out = Vec::new();
+         for (sec, section) in self.document.sections.iter().enumerate() {
+-            self.ranges_in(&section.paragraphs, &mut out, &|i| Some((sec, i, Vec::new())));
+-            for page in &section.section_def.master_pages {
+-                self.ranges_in(&page.paragraphs, &mut out, &|_| None);
++            self.ranges_in(&section.paragraphs, &mut out, &|i| Some(Here { sec, para: i, path: Vec::new(), side: None }));
++            for (slot, page) in section.section_def.master_pages.iter().enumerate() {
++                let side = json!({"kind": "header", "apply": usize::from(MASTER_PAGE_APPLY_BASE) + slot});
++                self.ranges_in(&page.paragraphs, &mut out, &|i| {
++                    Some(Here { sec, para: i, path: Vec::new(), side: Some(side.clone()) })
++                });
+             }
+         }
+         serde_json::Value::Array(out).to_string()
+@@ -288,7 +423,7 @@ impl DocumentCore {
+         &self,
+         paragraphs: &[Paragraph],
+         out: &mut Vec<serde_json::Value>,
+-        place: &dyn Fn(usize) -> Option<(usize, usize, Vec<(usize, usize, usize)>)>,
++        place: &dyn Fn(usize) -> Option<Here>,
+     ) {
+         let shapes = &self.document.doc_info.char_shapes;
+         for (index, p) in paragraphs.iter().enumerate() {
+@@ -298,24 +433,32 @@ impl DocumentCore {
+                 let stops = stops(p);
+                 let last = stops.len() - 1;
+                 let at = |v: &mut serde_json::Value| {
+-                    if let Some((sec, para, path)) = &here {
+-                        v["sec"] = json!(sec);
+-                        v["para"] = json!(para);
+-                        v["path"] = json!(path);
++                    if let Some(h) = &here {
++                        v["sec"] = json!(h.sec);
++                        v["para"] = json!(h.para);
++                        match &h.side {
++                            Some(side) => v["box"] = side.clone(),
++                            None => v["path"] = json!(h.path),
++                        }
+                     }
+                 };
++                let slots = p.control_utf16_positions();
+                 for (a, b, t) in runs.into_iter().filter(|r| !r.2.is_none()) {
++                    let objects: Vec<_> = (0..p.controls.len())
++                        .filter(|&i| slots.get(i).is_some_and(|s| (a..b).contains(s)))
++                        .filter_map(|i| Some(json!([i, object_kind(&p.controls[i])?])))
++                        .collect();
+                     let first = p.char_offsets.partition_point(|&o| o < a);
+                     let count = p.char_offsets.partition_point(|&o| o < b) - first;
+                     let text: String = p.text.chars().skip(first).take(count.min(200)).collect();
+                     let mut v = json!({"from": stop_at(&stops, a), "to": stop_at(&stops, b), "end": false,
+-                                       "ins": t.ins, "del": t.del, "text": text});
++                                       "ins": t.ins, "del": t.del, "text": text, "objects": objects});
+                     at(&mut v);
+                     out.push(v);
+                 }
+                 if !p.end_track.is_none() {
+                     let mut v = json!({"from": last, "to": last, "end": true,
+-                                       "ins": p.end_track.ins, "del": p.end_track.del, "text": ""});
++                                       "ins": p.end_track.ins, "del": p.end_track.del, "text": "", "objects": []});
+                     at(&mut v);
+                     out.push(v);
+                 }
+@@ -324,12 +467,27 @@ impl DocumentCore {
+                 let inside = |cell: usize| {
+                     let here = here.clone();
+                     move |i: usize| {
+-                        here.clone().map(|(sec, para, mut path)| {
+-                            path.push((ci, cell, i));
+-                            (sec, para, path)
++                        // 머리말·각주 안의 표는 앱이 고치지 않는 곳이다
++                        here.clone().filter(|h| h.side.is_none()).map(|mut h| {
++                            h.path.push((ci, cell, i));
++                            h
+                         })
+                     }
+                 };
++                let body = here.as_ref().filter(|h| h.path.is_empty() && h.side.is_none()).map(|h| (h.sec, h.para));
++                let boxed = |side: Option<serde_json::Value>| {
++                    move |i: usize| {
++                        let (sec, _) = body?;
++                        Some(Here { sec, para: i, path: Vec::new(), side: Some(side.clone()?) })
++                    }
++                };
++                // 같은 쪽에 쓰는 머리말이 여럿이면 앱은 첫째 것만 고친다
++                let band = |header: bool, apply| {
++                    let (sec, para) = body?;
++                    let first = self.find_header_footer_control(sec, header, apply)? == (para, ci);
++                    first.then(|| json!({"kind": if header { "header" } else { "footer" }, "apply": header_footer_apply_to_u8(apply)}))
++                };
++                let note = |kind: &str| body.map(|(_, host)| json!({"kind": kind, "host": host, "ctrl": ci}));
+                 match control {
+                     Control::Table(t) => {
+                         for (cell, c) in t.cells.iter().enumerate() {
+@@ -344,10 +502,10 @@ impl DocumentCore {
+                             self.ranges_in(&b.paragraphs, out, &inside(0));
+                         }
+                     }
+-                    Control::Header(h) => self.ranges_in(&h.paragraphs, out, &|_| None),
+-                    Control::Footer(h) => self.ranges_in(&h.paragraphs, out, &|_| None),
+-                    Control::Footnote(n) => self.ranges_in(&n.paragraphs, out, &|_| None),
+-                    Control::Endnote(n) => self.ranges_in(&n.paragraphs, out, &|_| None),
++                    Control::Header(h) => self.ranges_in(&h.paragraphs, out, &boxed(band(true, h.apply_to))),
++                    Control::Footer(h) => self.ranges_in(&h.paragraphs, out, &boxed(band(false, h.apply_to))),
++                    Control::Footnote(n) => self.ranges_in(&n.paragraphs, out, &boxed(note("footnote"))),
++                    Control::Endnote(n) => self.ranges_in(&n.paragraphs, out, &boxed(note("endnote"))),
+                     _ => {}
+                 }
+             }
+@@ -362,15 +520,16 @@ impl DocumentCore {
+         path: &Path,
+         f: impl FnOnce(&mut Self) -> Result<T, HwpError>,
+     ) -> Result<T, HwpError> {
++        let spot = &Spot::Cell(path.to_vec());
+         let runs = if track::tracked(&self.document.doc_info) {
+-            let p = self.track_para(sec, para, path)?;
++            let p = self.track_para(sec, para, spot)?;
+             track::runs(p, &self.document.doc_info.char_shapes)
+         } else {
+             Vec::new()
+         };
+         let done = f(self)?;
+         if runs.iter().any(|r| !r.2.is_none()) {
+-            self.edit_tracks(sec, para, path, |p, shapes| {
++            self.edit_tracks(sec, para, spot, |p, shapes| {
+                 track::restore(p, shapes, &runs);
+                 true
+             })?;
+diff --git a/src/document_core/mod.rs b/src/document_core/mod.rs
+index d7dbbd7..cd3df6d 100644
+--- a/src/document_core/mod.rs
++++ b/src/document_core/mod.rs
+@@ -52,6 +52,7 @@ pub use host_font_environment::{
+     DeclaredFontFallbackRequest, ObservedFontFallback, ObservedFontSource,
+ };
+ mod commands;
++pub use commands::track_ops::Spot as TrackSpot;
+ pub use commands::InsertDocumentOptions;
+ pub use commands::paragraph_block::{
+     FillTemplateRequest, FillTemplateResult, ImportParagraphBlockLimits,
+diff --git a/src/model/paragraph.rs b/src/model/paragraph.rs
+index 8312c22..dd1a61c 100644
+--- a/src/model/paragraph.rs
++++ b/src/model/paragraph.rs
+@@ -3104,6 +3104,8 @@ impl Paragraph {
+             + self.title_marks.len()) as u32
+             * 8;
+         self.char_count = kept_text_code_units + ctrl_code_units + 1; // +1 for paragraph end marker
++        // OPENDURU PATCH 0048: 남은 번호의 자리표 공백은 번호의 8유닛에 들어 있다
++        self.char_count -= self.number_placeholders();
+         let new_char_count = new_text_code_units
+             + (new_controls.len()
+                 + new_field_ranges.len()
+@@ -3502,6 +3504,7 @@ impl Paragraph {
+                 + self.title_marks.len()) as u32
+                 * 8
+             + 1;
++        self.char_count -= self.number_placeholders();
+ 
+         // 7. has_para_text: 병합 후 텍스트/컨트롤이 있으면 PARA_TEXT 필요
+         if !self.text.is_empty() || !self.controls.is_empty() {
+@@ -4253,6 +4256,18 @@ impl Paragraph {
+         storage.collect(sources.into_iter().map(|source| source.utf16))
+     }
+ 
++    /// OPENDURU PATCH 0048: 자동 번호의 8유닛 안에 든 자리표 공백의 수. 글자와 컨트롤을 따로 세면 두 번 세어진다.
++    fn number_placeholders(&self) -> u32 {
++        let numbers = |c: &Control| matches!(c, Control::AutoNumber(_) | Control::NewNumber(_));
++        if !self.controls.iter().any(numbers) {
++            return 0;
++        }
++        let slots = self.control_utf16_positions();
++        let spaces = self.text.chars().zip(&self.char_offsets).filter(|(c, _)| *c == ' ').map(|(_, o)| *o);
++        let spaces: Vec<u32> = spaces.collect();
++        self.controls.iter().zip(slots).filter(|(c, slot)| numbers(c) && spaces.contains(slot)).count() as u32
++    }
++
+     /// 편집/커서 이동용 control position 을 반환한다.
+     ///
+     /// [`Self::control_text_positions`] 는 HWP/HWPX record stream 의 raw text position 을
+diff --git a/src/model/track.rs b/src/model/track.rs
+index 5fdc409..3a24c5e 100644
+--- a/src/model/track.rs
++++ b/src/model/track.rs
+@@ -118,9 +118,11 @@ pub(crate) fn shown(cs: &CharShape, info: &DocInfo) -> Option<CharShape> {
+     Some(shape)
+ }
+ 
+-/// 문단 끝 표시(CR)의 자리
+-fn text_end(para: &Paragraph) -> u32 {
+-    para.char_count.saturating_sub(1)
++/// 문단 끝 표시(CR)의 자리. 새로 만든 머리말·바탕쪽의 문단은 `char_count`가 끝 표시를 빠뜨리고 세어져 있어 글로도 잰다.
++pub(crate) fn text_end(para: &Paragraph) -> u32 {
++    let last = para.char_offsets.last().zip(para.text.chars().last());
++    let text = last.map_or(0, |(at, c)| at + Paragraph::char_stream_len(c));
++    para.char_count.saturating_sub(1).max(text)
+ }
+ 
+ /// HWPX에서 읽은 표식을 HWP와 같은 범위로 바꾼다
+@@ -225,6 +227,10 @@ pub(crate) fn mark(
+ /// 문단의 글(문단 끝 빼고)을 기록이 같은 토막으로 나눈다: (시작, 끝, 기록)
+ pub(crate) fn runs(para: &Paragraph, shapes: &[CharShape]) -> Vec<(u32, u32, Track)> {
+     let end = text_end(para);
++    // 새로 만든 바탕쪽처럼 글자 모양을 하나도 적지 않은 문단
++    if para.char_shapes.is_empty() && end > 0 {
++        return vec![(0, end, Track::default())];
++    }
+     let mut out: Vec<(u32, u32, Track)> = Vec::new();
+     for (i, r) in para.char_shapes.iter().enumerate() {
+         let start = if i == 0 { 0 } else { r.start_pos };
+diff --git a/src/parser/hwpx/mod.rs b/src/parser/hwpx/mod.rs
+index 9c4eba9..cf504b4 100644
+--- a/src/parser/hwpx/mod.rs
++++ b/src/parser/hwpx/mod.rs
+@@ -548,22 +548,25 @@ fn attach_hwpx_master_page(
+     section: &mut Section,
+     master_page_href: &str,
+     bin_data_items: &[content::PackageItem],
++    tracking_visibility: &tracked_changes::Visibility,
+ ) -> Result<bool, HwpxError> {
+     match reader.read_file(master_page_href) {
+-        Ok(master_page_xml) => match section::parse_hwpx_master_page(&canonicalize_bin_item_refs(
+-            &master_page_xml,
+-            bin_data_items,
+-        )) {
+-            Ok(master_page) => {
+-                section.section_def.master_pages.push(master_page);
+-                Ok(true)
+-            }
+-            Err(e @ HwpxError::DrawingTextStructure(_)) => Err(e),
+-            Err(e) => {
+-                eprintln!("경고: {} 파싱 실패: {}", master_page_href, e);
+-                Ok(false)
++        Ok(master_page_xml) => {
++            let xml = canonicalize_bin_item_refs(&master_page_xml, bin_data_items);
++            // OPENDURU PATCH 0048: 바탕쪽의 변경 기록도 본문처럼 거른다
++            let xml = tracking_visibility.project(&xml)?.unwrap_or(xml);
++            match section::parse_hwpx_master_page(&xml) {
++                Ok(master_page) => {
++                    section.section_def.master_pages.push(master_page);
++                    Ok(true)
++                }
++                Err(e @ HwpxError::DrawingTextStructure(_)) => Err(e),
++                Err(e) => {
++                    eprintln!("경고: {} 파싱 실패: {}", master_page_href, e);
++                    Ok(false)
++                }
+             }
+-        },
++        }
+         Err(e @ HwpxError::XmlReadBudgetExceeded { .. }) => Err(e),
+         Err(e) => {
+             eprintln!("경고: {} 읽기 실패: {}", master_page_href, e);
+@@ -910,6 +913,7 @@ fn parse_hwpx_package(
+                         &mut section,
+                         master_page_href,
+                         &package_info.bin_data_items,
++                        &tracking_visibility,
+                     )? {
+                         attached_master_page_count += 1;
+                     }
+@@ -927,6 +931,7 @@ fn parse_hwpx_package(
+                                     &mut section,
+                                     master_page_href,
+                                     &package_info.bin_data_items,
++                                    &tracking_visibility,
+                                 )?;
+                             }
+                         }
+diff --git a/src/wasm_api/track.rs b/src/wasm_api/track.rs
+index efeb71c..9edda36 100644
+--- a/src/wasm_api/track.rs
++++ b/src/wasm_api/track.rs
+@@ -1,7 +1,9 @@
+-//! OPENDURU PATCH 0041: 변경 기록을 지키고 남기고 정리하는 바깥 함수
++//! OPENDURU PATCH 0041·0048: 변경 기록을 지키고 남기고 정리하는 바깥 함수.
++//! `path`는 글이 놓인 곳이다: 빈 글은 본문, 배열은 칸 경로, `{kind, apply}`는 머리말·꼬리말, `{kind, host, ctrl}`은 각주·미주.
++//! 상자 안이면 `para`는 그 상자 안의 문단 번호다.
+ 
+ use super::HwpDocument;
+-use crate::document_core::DocumentCore;
++use crate::document_core::TrackSpot as Spot;
+ use wasm_bindgen::prelude::*;
+ 
+ fn date(text: &str) -> [u16; 5] {
+@@ -9,11 +11,8 @@ fn date(text: &str) -> [u16; 5] {
+     std::array::from_fn(|_| parts.next().unwrap_or(0))
+ }
+ 
+-fn cell_path(json: &str) -> Result<Vec<(usize, usize, usize)>, JsValue> {
+-    if json.is_empty() || json == "[]" {
+-        return Ok(Vec::new());
+-    }
+-    DocumentCore::parse_cell_path(json).map_err(JsValue::from)
++fn spot(json: &str) -> Result<Spot, JsValue> {
++    Spot::read(json).map_err(JsValue::from)
+ }
+ 
+ #[wasm_bindgen]
+@@ -42,10 +41,10 @@ impl HwpDocument {
+         self.core.set_track_recording_native(on);
+     }
+ 
+-    /// 문단 하나의 기록. `path`는 칸 경로 JSON이고 본문이면 빈 글.
++    /// 문단 하나의 기록
+     #[wasm_bindgen(js_name = trackRuns)]
+     pub fn track_runs(&self, sec: usize, para: usize, path: &str) -> Result<String, JsValue> {
+-        self.core.track_runs_native(sec, para, &cell_path(path)?).map_err(Into::into)
++        self.core.track_runs_native(sec, para, &spot(path)?).map_err(Into::into)
+     }
+ 
+     #[wasm_bindgen(js_name = trackMark)]
+@@ -63,10 +62,41 @@ impl HwpDocument {
+         when: &str,
+     ) -> Result<bool, JsValue> {
+         self.core
+-            .track_mark_native(sec, para, &cell_path(path)?, from, to, end, action, author, date(when))
++            .track_mark_native(sec, para, &spot(path)?, from, to, end, action, author, date(when))
++            .map_err(Into::into)
++    }
++
++    /// 개체 하나에 기록을 단다
++    #[wasm_bindgen(js_name = trackMarkControl)]
++    #[allow(clippy::too_many_arguments)]
++    pub fn track_mark_control(
++        &mut self,
++        sec: usize,
++        para: usize,
++        path: &str,
++        ctrl: usize,
++        action: &str,
++        author: &str,
++        when: &str,
++    ) -> Result<bool, JsValue> {
++        self.core
++            .track_mark_control_native(sec, para, &spot(path)?, ctrl, action, author, date(when))
+             .map_err(Into::into)
+     }
+ 
++    /// 문단에 든 개체의 종류(번호 차례)
++    #[wasm_bindgen(js_name = trackObjects)]
++    pub fn track_objects(&self, sec: usize, para: usize, path: &str) -> Result<String, JsValue> {
++        self.core.track_objects_native(sec, para, &spot(path)?).map_err(Into::into)
++    }
++
++    /// 개체 하나의 기록 `{ins, del}`
++    #[wasm_bindgen(js_name = trackOfControl)]
++    pub fn track_of_control(&self, sec: usize, para: usize, path: &str, ctrl: usize) -> Result<String, JsValue> {
++        let track = self.core.track_of_control_native(sec, para, &spot(path)?, ctrl)?;
++        Ok(serde_json::json!(track).to_string())
++    }
++
+     /// `trackedRanges`가 준 자리 하나를 받아들이거나(`accept`) 되돌린다. 문단 끝 표시는 다루지 않는다.
+     #[wasm_bindgen(js_name = trackSettle)]
+     #[allow(clippy::too_many_arguments)]
+@@ -82,11 +112,11 @@ impl HwpDocument {
+         accept: bool,
+     ) -> Result<bool, JsValue> {
+         self.core
+-            .track_settle_native(sec, para, &cell_path(path)?, (from, to), crate::model::track::Track { ins, del }, accept)
++            .track_settle_native(sec, para, &spot(path)?, (from, to), crate::model::track::Track { ins, del }, accept)
+             .map_err(Into::into)
+     }
+ 
+-    /// `[{sec, para, path, from, to, end, ins, del, text}]`
++    /// `[{sec, para, path | box, from, to, end, ins, del, text, objects}]`
+     #[wasm_bindgen(js_name = trackedRanges)]
+     pub fn tracked_ranges(&self) -> String {
+         self.core.tracked_ranges_native()

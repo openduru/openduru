@@ -1,0 +1,157 @@
+diff -ruN a/betteroffice-xlsx/src/conditional.rs b/betteroffice-xlsx/src/conditional.rs
+--- a/betteroffice-xlsx/src/conditional.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/betteroffice-xlsx/src/conditional.rs	2026-12-30 04:14:55.229894500 +0900
+@@ -243,6 +243,8 @@
+     format: Arc<DifferentialFormat>,
+     fill_unknown: bool,
+     stop: bool,
++    // OPENDURU PATCH 0004: 화면이 규칙을 알아보게 차례를 남긴다
++    priority: u32,
+ }
+ 
+ enum Test {
+@@ -573,6 +575,61 @@
+         (formats, pending)
+     }
+ 
++    /// OPENDURU PATCH 0004: 식을 쓰는 규칙마다 맞는 칸들. 셈할 수 없거나 `limit`을 넘으면 `None`
++    pub(crate) fn hits(
++        model: &Workbook,
++        sheet: SheetId,
++        axes: &[Option<SheetAxes>],
++        now_serial: f64,
++        area: CellRange,
++        limit: u64,
++    ) -> Vec<(u32, Option<Vec<CellRef>>)> {
++        let mut cache = Self {
++            now_serial: Some(now_serial),
++            ..Self::default()
++        };
++        let rules = rules(model, sheet, true, axes);
++        let mut context = EvalContext::with_now(model, sheet, now_serial);
++        let mut spent = 0u64;
++        let mut out = Vec::new();
++        for (index, rule) in rules.iter().enumerate() {
++            let known = match rule.test {
++                Test::Expression | Test::CellIs(_) => true,
++                Test::Undecidable(_) => false,
++                _ => continue,
++            };
++            let mut cells = known.then(Vec::new);
++            'cells: for range in rule.ranges.iter().filter(|_| known) {
++                for row in range.start.row..=range.end.row.min(area.end.row) {
++                    for col in range.start.col..=range.end.col.min(area.end.col) {
++                        if spent > limit {
++                            cells = None;
++                            break 'cells;
++                        }
++                        spent += 1;
++                        let at = CellRef::new(row, col);
++                        let value = model
++                            .sheet(sheet)
++                            .and_then(|owner| owner.cell(at))
++                            .map_or(CellValue::Empty, |cell| cell.value.clone());
++                        match cache.matches(
++                            model, sheet, index, rule, &value, at, &mut context, &mut spent,
++                        ) {
++                            Ok(Some(_)) => cells.get_or_insert_default().push(at),
++                            Ok(None) | Err(Unknown::ErrorBound) => {}
++                            Err(_) => {
++                                cells = None;
++                                break 'cells;
++                            }
++                        }
++                    }
++                }
++            }
++            out.push((rule.priority, cells));
++        }
++        out
++    }
++
+     /// Holds a decided cell in place of its result from the epoch before,
+     /// first dropping the cells outside the frame and every whole-range build
+     /// when full; false when the frame alone fills the cap.
+@@ -1057,6 +1114,8 @@
+                         .map(|op| (Test::CellIs(op), rule.formulas.clone())),
+                     "expression" | "containsText" | "notContainsText" | "beginsWith"
+                     | "endsWith" | "containsBlanks" | "notContainsBlanks" | "containsErrors"
++                    // OPENDURU PATCH 0004: 날짜 규칙(어제, 지난주 …)도 파일에 식이 함께 적혀 있다
++                    | "timePeriod"
+                     | "notContainsErrors" => Some((
+                         Test::Expression,
+                         rule.formulas.iter().take(1).cloned().collect(),
+@@ -1146,6 +1205,7 @@
+                         format: Arc::new(format),
+                         fill_unknown,
+                         stop: stop && !scale,
++                        priority: rule.priority,
+                     },
+                 ))
+             })
+@@ -1883,6 +1943,7 @@
+             format: Arc::new(DifferentialFormat::default()),
+             fill_unknown: false,
+             stop: false,
++            priority: 1,
+         }
+     }
+ 
+diff -ruN a/betteroffice-xlsx/src/workbook.rs b/betteroffice-xlsx/src/workbook.rs
+--- a/betteroffice-xlsx/src/workbook.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/betteroffice-xlsx/src/workbook.rs	2026-12-30 04:14:55.071629900 +0900
+@@ -7309,6 +7309,21 @@
+                 validate_cell_ref(range.end)?;
+             }
+         }
++        // OpenDuru: a caller may set filter criteria on the range the sheet already filters.
++        Op::RestoreAutoFilter { sheet, filter } => {
++            require_sheet(model, *sheet)?;
++            let current = model
++                .sheet(*sheet)
++                .and_then(|sheet| sheet.auto_filter.as_ref());
++            if filter.is_none()
++                || filter.as_ref().map(|filter| filter.range) != current.map(|filter| filter.range)
++                || current.is_some_and(|filter| filter.source_count > 1)
++            {
++                return Err(Error::InvalidOperation(
++                    "filter criteria must keep the sheet's filter range".to_string(),
++                ));
++            }
++        }
+         Op::AddTable { sheet, range, .. } => {
+             require_sheet(model, *sheet)?;
+             validate_range(*range)?;
+@@ -7440,7 +7455,6 @@
+         | Op::RestoreTableColumn { .. }
+         | Op::SetCharts { .. }
+         | Op::SetConditionalFormats { .. }
+-        | Op::RestoreAutoFilter { .. }
+         | Op::RestoreColStyles { .. }
+         | Op::RestoreRowStyles { .. } => {
+             return Err(Error::InvalidOperation(
+@@ -8506,6 +8520,24 @@
+         (formats, pending)
+     }
+ 
++    /// OPENDURU PATCH 0004: 식을 쓰는 조건부 서식마다 (차례, 맞는 칸들)
++    pub fn conditional_hits(
++        &self,
++        sheet: SheetId,
++        area: CellRange,
++        now_serial: f64,
++        limit: u64,
++    ) -> Vec<(u32, Option<Vec<CellRef>>)> {
++        crate::conditional::Cache::hits(
++            &self.model,
++            sheet,
++            &self.preserved.axes,
++            now_serial,
++            area,
++            limit,
++        )
++    }
++
+     /// Sets the evaluation one frame on screen spends on conditional formats.
+     #[doc(hidden)]
+     pub fn set_conditional_budget(&self, visits: u64) {

@@ -1,0 +1,37 @@
+[package]
+name = "openduru-slides"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "파워포인트(PPTX) 읽기와 고치기. 화면(JavaScript)이 Worker 안에서 부르는 wasm"
+
+# 앱(src-tauri)이나 다른 엔진과 섞이지 않게 혼자 빌드한다
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# PPTX를 읽고 그릴 목록을 만들고, 고친 부분의 XML만 바꿔 저장한다(Apache-2.0, 러스트만). 판이 어려 꼭 이 판만 쓴다
+betteroffice-pptx = { version = "=0.8.0", default-features = false }
+betteroffice-metafile = { version = "=0.8.0", features = ["svg"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+
+# 고친 조각(engines/vendor/PATCHES.md)
+[patch.crates-io]
+betteroffice-drawingml = { path = "../vendor/betteroffice-drawingml" }
+betteroffice-pptx = { path = "../vendor/betteroffice-pptx" }
+betteroffice-pptx-render = { path = "../vendor/betteroffice-pptx-render" }
+betteroffice-pptx-edit = { path = "../vendor/betteroffice-pptx-edit" }
+betteroffice-pptx-parse = { path = "../vendor/betteroffice-pptx-parse" }

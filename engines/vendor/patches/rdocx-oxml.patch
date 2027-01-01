@@ -1,0 +1,296 @@
+diff -ruN a/rdocx-oxml/src/document.rs b/rdocx-oxml/src/document.rs
+--- a/rdocx-oxml/src/document.rs	2026-12-24 01:56:50.503909300 +0900
++++ b/rdocx-oxml/src/document.rs	2026-12-28 03:39:08.430396200 +0900
+@@ -29030,7 +29030,22 @@
+                         if raw_element_has_child_content(&raw)?
+                             || !page_margin_attributes_are_modeled(e, &prefixes)?
+                         {
+-                            sect.push_extra_xml(raw, 5, 0);
++                            // OPENDURU PATCH 0001: a bare <w:pgMar> wrapping another
++                            // <w:pgMar>; Word lays the page out with the inner one.
++                            if let Some((inner, inner_prefixes)) =
++                                openduru_nested_page_margin(&raw, e, &prefixes)?
++                            {
++                                styles_assigned = Self::parse_page_margin_attributes(
++                                    &mut sect,
++                                    &inner,
++                                    &inner_prefixes,
++                                )?;
++                                if styles_assigned {
++                                    styles_slot = Some(6);
++                                }
++                            } else {
++                                sect.push_extra_xml(raw, 5, 0);
++                            }
+                         } else {
+                             styles_assigned =
+                                 Self::parse_page_margin_attributes(&mut sect, e, &prefixes)?;
+@@ -35571,6 +35586,56 @@
+     name == b"xmlns" || name.starts_with(b"xmlns:")
+ }
+ 
++/// OPENDURU PATCH 0001: some generators write
++/// `<w:pgMar><w:pgMar w:top=".." .../></w:pgMar>`. Word takes the inner element's
++/// margins, so when the outer element carries no attributes of its own and holds
++/// exactly one child `<w:pgMar>` with only modeled attributes, return that child.
++fn openduru_nested_page_margin(
++    raw: &[u8],
++    outer: &BytesStart<'_>,
++    outer_prefixes: &[String],
++) -> Result<Option<(BytesStart<'static>, Vec<String>)>> {
++    for attribute in outer.attributes() {
++        if !namespace_declaration(attribute?.key.as_ref()) {
++            return Ok(None);
++        }
++    }
++    let mut reader = Reader::from_reader(raw);
++    reader.config_mut().trim_text(false);
++    let mut buffer = Vec::new();
++    let mut depth = 0usize;
++    let mut found: Option<(BytesStart<'static>, Vec<String>)> = None;
++    loop {
++        let event = reader.read_event_into(&mut buffer)?;
++        match event {
++            Event::Start(ref e) | Event::Empty(ref e) if depth == 1 => {
++                let prefixes = word_prefixes_at(e, outer_prefixes, None)?;
++                if found.is_some()
++                    || !is_word_element(e.name().as_ref(), b"pgMar", &prefixes)
++                    || !page_margin_attributes_are_modeled(e, &prefixes)?
++                {
++                    return Ok(None);
++                }
++                found = Some((e.to_owned(), prefixes.into_owned()));
++                if matches!(event, Event::Start(_)) {
++                    depth += 1;
++                }
++            }
++            Event::Start(_) | Event::Empty(_) if depth >= 2 => return Ok(None),
++            Event::Start(_) => depth += 1,
++            Event::Text(ref text)
++                if depth > 0 && text.as_ref().iter().any(|byte| !byte.is_ascii_whitespace()) =>
++            {
++                return Ok(None);
++            }
++            Event::End(_) => depth = depth.saturating_sub(1),
++            Event::Eof => return Ok(found),
++            _ => {}
++        }
++        buffer.clear();
++    }
++}
++
+ fn raw_element_has_child_content(raw: &[u8]) -> Result<bool> {
+     let mut reader = Reader::from_reader(raw);
+     reader.config_mut().trim_text(false);
+diff -ruN a/rdocx-oxml/src/drawing.rs b/rdocx-oxml/src/drawing.rs
+--- a/rdocx-oxml/src/drawing.rs	2026-12-24 01:56:50.949049700 +0900
++++ b/rdocx-oxml/src/drawing.rs	2026-12-30 02:36:23.554861200 +0900
+@@ -425,6 +425,8 @@
+     pub doc_pr_id: u32,
+     /// Whether the drawing is behind document text.
+     pub behind_doc: bool,
++    /// OPENDURU PATCH 0019: `@layoutInCell` (표 칸 안에서 칸을 기준으로 놓기). 없으면 켜짐.
++    pub layout_in_cell: bool,
+     /// Horizontal position offset in EMUs.
+     pub pos_h_offset: Emu,
+     /// Horizontal relative-from.
+@@ -735,6 +737,16 @@
+             Ok(Event::Empty(ref e)) => {
+                 let name = e.name();
+                 let local = name.as_ref();
++                // OPENDURU PATCH 0118: 비치는 정도(`a:alpha`)를 색 뒤에 두 자리로 붙인다.
++                if matches_local_name(local, b"alpha") && in_solid_fill {
++                    let alpha = e.attributes().flatten().find(|attr| attr.key.as_ref() == b"val").and_then(|attr| {
++                        std::str::from_utf8(&attr.value).ok()?.parse::<f64>().ok()
++                    });
++                    let color = if ln_depth == 0 { &mut fill } else { &mut stroke_color };
++                    if let (Some(alpha), Some(color)) = (alpha, color.as_mut().filter(|color| color.len() == 6)) {
++                        color.push_str(&format!("{:02X}", (alpha / 100_000.0 * 255.0).round().clamp(0.0, 255.0) as u8));
++                    }
++                }
+                 if matches_local_name(local, b"prstGeom") {
+                     for attr in e.attributes().flatten() {
+                         if attr.key.as_ref() == b"prst" {
+@@ -991,6 +1003,7 @@
+         CT_Anchor {
+             doc_pr_id: 1,
+             behind_doc: true,
++            layout_in_cell: true,
+             pos_h_offset: Emu(0),
+             pos_h_relative_from: ST_RelativeFromH::Page,
+             pos_h_align: None,
+@@ -1058,6 +1071,7 @@
+         let cursor = mapped.map(|(input, raw)| input.cursor(raw)).transpose()?;
+         let AnchorAttributes {
+             behind_doc,
++            layout_in_cell,
+             relative_height,
+             dist_t,
+             dist_b,
+@@ -1277,6 +1291,7 @@
+             doc_pr_id: doc_pr_id
+                 .ok_or_else(|| crate::OxmlError::MissingElement("wp:docPr/@id".to_owned()))?,
+             behind_doc,
++            layout_in_cell,
+             pos_h_offset,
+             pos_h_relative_from,
+             pos_h_align,
+@@ -2297,6 +2312,7 @@
+ 
+ pub(crate) struct AnchorAttributes {
+     behind_doc: bool,
++    layout_in_cell: bool,
+     relative_height: u32,
+     dist_t: Emu,
+     dist_b: Emu,
+@@ -2308,6 +2324,7 @@
+     pub(crate) fn read(start: &BytesStart<'_>) -> Result<Self> {
+         let mut result = Self {
+             behind_doc: false,
++            layout_in_cell: true,
+             relative_height: 0,
+             dist_t: Emu(0),
+             dist_b: Emu(0),
+@@ -2319,6 +2336,7 @@
+             let value = std::str::from_utf8(&attribute.value)?;
+             match attribute.key.as_ref() {
+                 b"behindDoc" => result.behind_doc = value == "1" || value == "true",
++                b"layoutInCell" => result.layout_in_cell = !(value == "0" || value == "false"),
+                 b"relativeHeight" => result.relative_height = value.parse().unwrap_or(0),
+                 b"distT" => result.dist_t = Emu(value.parse().unwrap_or(0)),
+                 b"distB" => result.dist_b = Emu(value.parse().unwrap_or(0)),
+diff -ruN a/rdocx-oxml/src/theme.rs b/rdocx-oxml/src/theme.rs
+--- a/rdocx-oxml/src/theme.rs	2026-12-24 01:56:52.125262600 +0900
++++ b/rdocx-oxml/src/theme.rs	2026-12-30 01:23:12.317003700 +0900
+@@ -16,6 +16,55 @@
+     pub major_font: Option<String>,
+     /// Minor font family (typically used for body text).
+     pub minor_font: Option<String>,
++    /// OPENDURU PATCH 0009: the East Asian heading and body faces Word uses for
++    /// `majorEastAsia` and `minorEastAsia`: the theme's `a:ea` typeface, or
++    /// when that is empty, the script font (`a:font script=..`) for the
++    /// document's East Asian theme language (`w:themeFontLang/@w:eastAsia`).
++    pub major_east_asian: Option<String>,
++    pub minor_east_asian: Option<String>,
++}
++
++static THEME_EAST_ASIAN_LANGUAGE: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
++
++/// OPENDURU PATCH 0009: the document's `w:themeFontLang/@w:eastAsia`, read by
++/// the caller before the document is opened. `None` means Korean, the
++/// language of the Word the corpus was checked against.
++pub fn set_theme_east_asian_language(language: Option<&str>) {
++    if let Ok(mut slot) = THEME_EAST_ASIAN_LANGUAGE.write() {
++        *slot = language.map(str::to_owned);
++    }
++}
++
++fn theme_script_for_east_asian_language() -> &'static str {
++    let language = THEME_EAST_ASIAN_LANGUAGE
++        .read()
++        .ok()
++        .and_then(|slot| slot.clone())
++        .unwrap_or_default()
++        .to_ascii_lowercase();
++    if language.starts_with("ja") {
++        "Jpan"
++    } else if language.starts_with("zh-tw") || language.starts_with("zh-hk") || language.starts_with("zh-mo") {
++        "Hant"
++    } else if language.starts_with("zh") {
++        "Hans"
++    } else {
++        "Hang"
++    }
++}
++
++fn east_asian_face(collection: &oxml_drawing::theme::CT_FontCollection) -> Option<String> {
++    let ea = collection.east_asian.typeface.trim();
++    if !ea.is_empty() {
++        return Some(ea.to_owned());
++    }
++    let script = theme_script_for_east_asian_language();
++    collection
++        .supplemental_fonts
++        .iter()
++        .find(|font| font.script == script)
++        .map(|font| font.typeface.clone())
++        .filter(|face| !face.trim().is_empty())
+ }
+ 
+ /// The 12 standard theme colors, stored as 6-character hex RGB strings.
+@@ -226,36 +275,31 @@
+ 
+ /// Apply theme tint/shade modifiers to a base color.
+ ///
+-/// `tint_val` is 0-255 where 255 means full tint (lightest).
+-/// `shade_val` is 0-255 where 255 means full shade (darkest).
++/// OPENDURU PATCH 0108: 워드는 테마 색을 HSL 밝기로 바꾼다. `w:themeTint` t(0~255)는
++/// 밝기 L을 `L*t + (1-t)`로, `w:themeShade` s는 `L*s`로. 255면 그대로다.
++/// 워드가 `w:val`에 함께 적는 값과 같다(text1 A6 → 595959, 4472C4 99 → 8EAADB,
++/// 4472C4 shade BF → 2F5496). 원본은 tint를 거꾸로 섞어 A6A6A6을 냈다.
+ pub fn apply_tint_shade(hex: &str, tint_val: Option<u8>, shade_val: Option<u8>) -> String {
+     let hex = hex.trim_start_matches('#');
+-    if hex.len() < 6 {
++    if hex.len() < 6 || (tint_val.is_none() && shade_val.is_none()) {
+         return hex.to_string();
+     }
+-
+-    let r = u8::from_str_radix(&hex[0..2], 16).unwrap_or(0) as f64 / 255.0;
+-    let g = u8::from_str_radix(&hex[2..4], 16).unwrap_or(0) as f64 / 255.0;
+-    let b = u8::from_str_radix(&hex[4..6], 16).unwrap_or(0) as f64 / 255.0;
+-
+-    let (r, g, b) = if let Some(tint) = tint_val {
+-        // Tint: mix with white. tint=0 means no change, tint=255 means pure white
++    let part = |range| u8::from_str_radix(&hex[range], 16).unwrap_or(0) as f64 / 255.0;
++    let rgb = [part(0..2), part(2..4), part(4..6)];
++    let max = rgb.iter().copied().fold(0.0, f64::max);
++    let min = rgb.iter().copied().fold(1.0, f64::min);
++    let light = (max + min) / 2.0;
++    let room = |l: f64| 1.0 - (2.0 * l - 1.0).abs();
++    let new_light = if let Some(tint) = tint_val {
+         let t = tint as f64 / 255.0;
+-        (r + (1.0 - r) * t, g + (1.0 - g) * t, b + (1.0 - b) * t)
+-    } else if let Some(shade) = shade_val {
+-        // Shade: mix with black. shade=0 means pure black, shade=255 means no change
+-        let s = shade as f64 / 255.0;
+-        (r * s, g * s, b * s)
++        light * t + (1.0 - t)
+     } else {
+-        (r, g, b)
++        light * shade_val.unwrap_or(255) as f64 / 255.0
+     };
+-
+-    format!(
+-        "{:02X}{:02X}{:02X}",
+-        (r.clamp(0.0, 1.0) * 255.0) as u8,
+-        (g.clamp(0.0, 1.0) * 255.0) as u8,
+-        (b.clamp(0.0, 1.0) * 255.0) as u8,
+-    )
++    // 색상과 채도는 그대로이므로, 가운데 밝기에서 벗어난 만큼만 같은 비로 늘이거나 줄인다
++    let scale = if room(light) > 1e-9 { room(new_light) / room(light) } else { 0.0 };
++    let out = rgb.map(|c| ((new_light + (c - light) * scale).clamp(0.0, 1.0) * 255.0).round() as u8);
++    format!("{:02X}{:02X}{:02X}", out[0], out[1], out[2])
+ }
+ 
+ /// Project a shared DrawingML theme onto this crate's Word theme.
+@@ -288,6 +332,8 @@
+             },
+             major_font: Some(fonts.major_font.latin.typeface.clone()),
+             minor_font: Some(fonts.minor_font.latin.typeface.clone()),
++            major_east_asian: east_asian_face(&fonts.major_font),
++            minor_east_asian: east_asian_face(&fonts.minor_font),
+         }
+     }
+ }
+@@ -472,7 +518,10 @@
+     fn tint_shade_modifiers() {
+         // Pure red with 50% tint → pinkish
+         let result = apply_tint_shade("FF0000", Some(128), None);
+-        assert_eq!(result, "FF8080");
++        assert_eq!(result, "FF7F7F");
++        assert_eq!(apply_tint_shade("000000", Some(0xA6), None), "595959");
++        assert_eq!(apply_tint_shade("4472C4", Some(0x99), None), "8EAADB");
++        assert_eq!(apply_tint_shade("4472C4", None, Some(0xBF)), "2F5496");
+ 
+         // Pure red with no modification
+         let result = apply_tint_shade("FF0000", None, None);

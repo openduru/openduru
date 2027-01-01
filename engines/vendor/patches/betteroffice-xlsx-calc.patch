@@ -1,0 +1,134 @@
+diff -ruN a/betteroffice-xlsx-calc/src/functions/stats.rs b/betteroffice-xlsx-calc/src/functions/stats.rs
+--- a/betteroffice-xlsx-calc/src/functions/stats.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/betteroffice-xlsx-calc/src/functions/stats.rs	2026-12-29 07:27:39.302718900 +0900
+@@ -302,9 +302,50 @@
+ #[derive(Default)]
+ struct NestedScan {
+     cache: HashMap<SheetId, HashMap<String, bool>>,
++    hidden: HiddenRows,
++}
++
++/// OpenDuru: which hidden rows an aggregate leaves out.
++#[derive(Default, Clone, Copy, PartialEq)]
++enum HiddenRows {
++    /// Rows an auto filter hides.
++    #[default]
++    Filtered,
++    /// Those and the rows hidden by hand.
++    All,
+ }
+ 
+ impl NestedScan {
++    /// OpenDuru: a scan that leaves out every hidden row when `all` is set, else the filtered ones.
++    fn hiding(all: bool) -> Self {
++        Self {
++            hidden: if all {
++                HiddenRows::All
++            } else {
++                HiddenRows::Filtered
++            },
++            ..Self::default()
++        }
++    }
++
++    /// OpenDuru: whether the aggregate passes over a cell, for its row or for a nested aggregate.
++    fn skips(&mut self, nested: bool, sheet: SheetId, at: CellRef, ctx: &EvalContext<'_>) -> bool {
++        let hidden = ctx
++            .provider
++            .workbook()
++            .and_then(|workbook| workbook.sheet(sheet))
++            .is_some_and(|sheet| {
++                sheet.row_hidden(at.row)
++                    && (self.hidden == HiddenRows::All
++                        || sheet.auto_filter.as_ref().is_some_and(|filter| {
++                            !filter.filter_columns.is_empty()
++                                && at.row > filter.range.start.row
++                                && at.row <= filter.range.end.row
++                        }))
++            });
++        hidden || (nested && self.is_nested(sheet, at, ctx))
++    }
++
+     fn is_nested(&mut self, sheet: SheetId, at: CellRef, ctx: &EvalContext<'_>) -> bool {
+         let Some(src) = ctx.provider.formula(sheet, at) else {
+             return false;
+@@ -373,7 +414,7 @@
+                 for area in &areas {
+                     let (bounded, values) = bounded_values(area, ctx)?;
+                     for (index, value) in values.iter().enumerate() {
+-                        if skip && scan.is_nested(bounded.sheet, cell_at(&bounded, index), ctx) {
++                        if scan.skips(skip, bounded.sheet, cell_at(&bounded, index), ctx) {
+                             continue;
+                         }
+                         super::push_reference_number(&mut nums, value)?;
+@@ -423,7 +464,7 @@
+                 for area in &areas {
+                     let (bounded, values) = bounded_values(area, ctx)?;
+                     for (index, value) in values.iter().enumerate() {
+-                        if skip && scan.is_nested(bounded.sheet, cell_at(&bounded, index), ctx) {
++                        if scan.skips(skip, bounded.sheet, cell_at(&bounded, index), ctx) {
+                             continue;
+                         }
+                         let counted = if counta {
+@@ -617,12 +658,12 @@
+ }
+ 
+ /// SUBTOTAL(code, ...): one of eleven aggregates, chosen by code. 1-11 and
+-/// 101-111 select the same function; the 100 series also skips manually
+-/// hidden rows, which we do not model, so both behave alike here. cells in
++/// 101-111 select the same function; both skip filtered rows and the 100
++/// series also skips rows hidden by hand. cells in
+ /// the references whose own formula contains a SUBTOTAL or AGGREGATE call
+ /// (see [`contains_nested_aggregate`]) are skipped as if empty, for every
+ /// code including COUNT and COUNTA, so a grand total over group subtotals
+-/// does not double count. hidden/filtered rows are not modelled.
++/// does not double count.
+ pub(crate) fn subtotal(args: &[Expr], ctx: &EvalContext<'_>) -> CellValue {
+     if args.len() < 2 {
+         return err(ErrorValue::Value);
+@@ -631,7 +672,8 @@
+         Ok(code) => code,
+         Err(e) => return err(e),
+     };
+-    let code = if (101..=111).contains(&code) {
++    let hides_all = (101..=111).contains(&code);
++    let code = if hides_all {
+         code - 100
+     } else {
+         code
+@@ -640,7 +682,7 @@
+         return err(ErrorValue::Value);
+     }
+     let rest = &args[1..];
+-    let mut scan = NestedScan::default();
++    let mut scan = NestedScan::hiding(hides_all);
+     match code {
+         2 | 3 => match count_skipping(rest, ctx, true, code == 3, &mut scan) {
+             Ok(count) => num(count as f64),
+@@ -661,7 +703,7 @@
+ /// or AGGREGATE call, as SUBTOTAL itself does; options 4-7 include those
+ /// cells. only the reference form has cells to skip: a computed array
+ /// argument (the array form used with codes 14-19) is taken as computed.
+-/// hidden rows are not modelled.
++/// options 1, 3, 5 and 7 skip rows hidden by hand as well as filtered ones.
+ pub(crate) fn aggregate(args: &[Expr], ctx: &EvalContext<'_>) -> CellValue {
+     if args.len() < 3 {
+         return err(ErrorValue::Value);
+@@ -680,7 +722,7 @@
+     let rest = &args[2..];
+     let skip_errors = matches!(options, 2 | 3 | 6 | 7);
+     let skip_nested = matches!(options, 0..=3);
+-    let mut scan = NestedScan::default();
++    let mut scan = NestedScan::hiding(matches!(options, 1 | 3 | 5 | 7));
+     let value = match code {
+         1..=13 if code == 2 || code == 3 => {
+             match count_skipping(rest, ctx, skip_nested, code == 3, &mut scan) {
+@@ -729,7 +771,7 @@
+                 for area in &areas {
+                     if let Ok((bounded, values)) = bounded_values(area, ctx) {
+                         for (index, value) in values.iter().enumerate() {
+-                            if skip && scan.is_nested(bounded.sheet, cell_at(&bounded, index), ctx)
++                            if scan.skips(skip, bounded.sheet, cell_at(&bounded, index), ctx)
+                             {
+                                 continue;
+                             }

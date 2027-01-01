@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 윈도우 11의 새 오른쪽 단추 메뉴. 앱은 들어 있지 않고 메뉴 부품만 든다.
+     Publisher는 서명한 인증서의 이름과 같아야 한다. 바꾸면 src-tauri/src/shell/mod.rs의 FAMILY도 바꾼다(tests/shellmenu.test.mjs가 알려 준다). -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+  xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
+  xmlns:desktop5="http://schemas.microsoft.com/appx/manifest/desktop/windows10/5"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap com desktop4 desktop5 rescap">
+  <Identity Name="OpenDuru.ExplorerMenu" Publisher="CN=OpenDuru Test" Version="{VERSION}" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>두루두루</DisplayName>
+    <PublisherDisplayName>OpenDuru</PublisherDisplayName>
+    <Logo>logo150.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="ko-KR" />
+    <Resource Language="en-US" />
+  </Resources>
+  <Applications>
+    <Application Id="Menu" Executable="openduru-go.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="두루두루" Description="두루두루 탐색기 메뉴" BackgroundColor="transparent" Square150x150Logo="logo150.png" Square44x44Logo="logo44.png" AppListEntry="none" />
+      <Extensions>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:SurrogateServer DisplayName="두루두루 탐색기 메뉴">
+              <com:Class Id="6d0f2c1e-58a7-4b0b-9a53-1e7c0d5b7a41" Path="openduru_menu.dll" ThreadingModel="STA" />
+            </com:SurrogateServer>
+          </com:ComServer>
+        </com:Extension>
+        <desktop4:Extension Category="windows.fileExplorerContextMenus">
+          <desktop4:FileExplorerContextMenus>
+            <desktop4:ItemType Type="*">
+              <desktop4:Verb Id="OpenDuru" Clsid="6d0f2c1e-58a7-4b0b-9a53-1e7c0d5b7a41" />
+            </desktop4:ItemType>
+            <desktop5:ItemType Type="Directory">
+              <desktop5:Verb Id="OpenDuruFolder" Clsid="6d0f2c1e-58a7-4b0b-9a53-1e7c0d5b7a41" />
+            </desktop5:ItemType>
+          </desktop4:FileExplorerContextMenus>
+        </desktop4:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

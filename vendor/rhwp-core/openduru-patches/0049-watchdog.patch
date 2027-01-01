@@ -1,0 +1,122 @@
+diff --git a/src/lib.rs b/src/lib.rs
+index 976e762..df94f0c 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -54,6 +54,8 @@ pub mod service;
+ pub mod subsecond_dev;
+ #[cfg(feature = "wasm-api")]
+ pub mod wasm_api;
++#[cfg(all(target_arch = "wasm32", feature = "wasm-api"))]
++mod watchdog; // OPENDURU PATCH 0049
+ pub mod wmf;
+ 
+ pub use document_core::DocumentCore;
+diff --git a/src/watchdog.rs b/src/watchdog.rs
+new file mode 100644
+index 0000000..a016135
+--- /dev/null
++++ b/src/watchdog.rs
+@@ -0,0 +1,103 @@
++//! OPENDURU PATCH 0049: 끝나지 않는 셈을 멈춘다(wasm만).
++//!
++//! 엔진은 화면과 같은 스레드에서 돌아 끝나지 않으면 앱이 통째로 굳는다. 어디서 끝나지 않을지는 미리 알 수 없지만,
++//! 문서를 읽고 배치하는 일은 메모리를 끊임없이 얻는다. 그래서 메모리를 얻을 때마다 세고, 가끔 시계를 보아 정한 시간을
++//! 넘었으면 멈춘다(trap). 앱은 새 엔진을 띄워 고친 내용을 되살린다. 메모리를 얻지 않는 고리는 잡지 못한다.
++use std::alloc::{GlobalAlloc, Layout, System};
++use std::cell::Cell;
++
++use wasm_bindgen::prelude::*;
++
++/// 이만큼 얻을 때마다 시계를 본다. 시계를 보는 것은 바깥(JS)을 부르는 일이라 자주 하지 않는다.
++const EVERY: u32 = 1 << 15;
++
++struct Watch {
++    left: Cell<u32>,
++    limit: Cell<f64>,
++    started: Cell<f64>,
++}
++
++// wasm에는 스레드가 하나뿐이다(atomics를 켜지 않는다).
++unsafe impl Sync for Watch {}
++
++static WATCH: Watch = Watch {
++    left: Cell::new(EVERY),
++    limit: Cell::new(0.0),
++    started: Cell::new(0.0),
++};
++
++impl Watch {
++    #[inline(always)]
++    fn tick(&self) {
++        let left = self.left.get();
++        if left == 0 {
++            self.look();
++        } else {
++            self.left.set(left - 1);
++        }
++    }
++
++    #[cold]
++    #[inline(never)]
++    fn look(&self) {
++        self.left.set(EVERY);
++        if self.limit.get() <= 0.0 {
++            return;
++        }
++        let now = js_sys::Date::now();
++        if self.started.get() == 0.0 {
++            self.started.set(now);
++        } else if now - self.started.get() > self.limit.get() {
++            // 메모리를 얻는 길에서 패닉 글을 만들면 다시 메모리를 얻는다. 곧바로 멈춘다.
++            core::arch::wasm32::unreachable();
++        }
++    }
++}
++
++// 부르는 곳마다 펼치면 wasm이 2MB 커진다. 그래서 inline(never)다.
++struct Watched;
++
++unsafe impl GlobalAlloc for Watched {
++    #[inline(never)]
++    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
++        WATCH.tick();
++        System.alloc(layout)
++    }
++    #[inline(never)]
++    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
++        System.dealloc(ptr, layout)
++    }
++    #[inline(never)]
++    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
++        WATCH.tick();
++        System.alloc_zeroed(layout)
++    }
++    #[inline(never)]
++    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, size: usize) -> *mut u8 {
++        WATCH.tick();
++        System.realloc(ptr, layout, size)
++    }
++}
++
++#[global_allocator]
++static ALLOCATOR: Watched = Watched;
++
++/// 이제부터 하는 일의 한도(밀리초). 0이면 재지 않는다. 앱이 엔진을 부르기 바로 앞에 부른다.
++#[wasm_bindgen(js_name = odWatch)]
++pub fn watch(limit_ms: f64) {
++    WATCH.limit.set(limit_ms);
++    WATCH.started.set(0.0);
++    WATCH.left.set(EVERY);
++}
++
++/// 시험용: 메모리를 얻으며 끝없이 돈다.
++#[wasm_bindgen(js_name = odSpin)]
++pub fn spin() {
++    let mut kept = std::collections::VecDeque::new();
++    loop {
++        kept.push_back(vec![0u8; 64]);
++        if kept.len() > 1000 {
++            kept.pop_front();
++        }
++    }
++}

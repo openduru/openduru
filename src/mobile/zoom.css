@@ -1,0 +1,23 @@
+/* 확대·축소(src/mobile/zoom.js). 휴대폰과 태블릿이 함께 쓴다 */
+#m-zoom { position: fixed; z-index: 90; transform: translateX(-50%); padding: 5px 14px; border-radius: 999px; background: var(--toast-bg); color: #fff; font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none; opacity: 0; transition: opacity .25s; }
+#m-zoom.on { opacity: .85; transition: none; }
+/* 짧은 문서는 화면 가운데에. 화면에 다 들어오면 위아래로 움직이지 않는다 */
+:is(.mobile, .tablet) #pages { box-sizing: border-box; min-height: 100%; justify-content: center; }
+/* 쪽이 화면보다 좁으면 비스듬히 밀어도 좌우로 흔들리지 않는다. 바깥 여백까지 더하면 몇 px 넘칠 때가 있다 */
+:is(.mobile, .tablet) .snug { overflow-x: hidden; touch-action: pan-y; } :is(.mobile, .tablet) .snug > :is(#pages, #pages2) { width: 100%; }
+.tablet #pages { padding: 12px 7px; }
+.tablet #pages.multi { padding: 12px; align-content: center; }
+
+/* 오른쪽 막대와 맨 위로(slider.js): 넘기는 동안만. 보이는 막대는 가늘고, 잡는 자리는 넓다 */
+#m-slide { position: fixed; z-index: 80; width: 32px; height: 56px; touch-action: none; user-select: none; } #m-slide[hidden], #m-top-go[hidden] { display: none; }
+#m-slide i { position: absolute; top: 0; right: 4px; width: 5px; height: 100%; border-radius: 3px; background: rgba(71, 85, 105, .75); } #m-slide.on i { right: 3px; width: 8px; border-radius: 4px; background: var(--accent); }
+#m-slide b { position: absolute; top: 50%; right: 24px; transform: translateY(-50%); padding: 9px 18px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; box-shadow: var(--shadow-float); }
+#m-top-go { position: fixed; z-index: 80; transform: translateX(-50%); display: grid; place-items: center; width: 52px; height: 52px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: rgba(51, 65, 85, .78); color: #fff; --ic-point: currentColor; box-shadow: var(--shadow-float); }
+
+/* 소리 재생기(sound.js) */
+.omv-own { width: min(520px, calc(100% - 40px)); margin: 0 auto 28px; } .omv-own input { width: 100%; height: 44px; margin: 0; accent-color: var(--accent); }
+.omv-time { display: flex; justify-content: space-between; margin-top: -4px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.omv-keys { display: flex; align-items: center; justify-content: center; gap: 28px; margin-top: 10px; } .omv-keys button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%; background: none; font-size: 11px; font-weight: 500; } .omv-keys .primary { width: 72px; height: 72px; background: var(--accent-bg, var(--accent)); }
+/* 끝난 일과 이어서 할 일(host.js) */
+#m-did { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 1300; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; width: max-content; max-width: min(560px, calc(100vw - 24px)); padding: 8px 8px 8px 18px; border-radius: 18px; background: var(--toast-bg); color: #fff; font-size: 14px; white-space: pre-line; box-sizing: border-box; box-shadow: 0 6px 20px rgba(27, 38, 33, .3); }
+#m-did button { flex: none; height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: #fff; color: #1b2621; font-size: 14px; font-weight: 600; }

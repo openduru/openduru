@@ -1,0 +1,31 @@
+[package]
+name = "openduru-sound"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "소리 읽기·자르기·잇기·MP3 만들기. 화면(JavaScript)이 Worker 안에서 부르는 wasm"
+
+# 앱(src-tauri)이나 다른 엔진과 섞이지 않게 혼자 빌드한다
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# 소리 읽기(MPL-2.0, 고치지 않고 그대로 쓴다). 원본 소스의 자리는 NOTICES.txt에 적힌다
+symphonia = { version = "=0.6.1", default-features = false, features = ["mp3", "mp2", "aac", "alac", "flac", "vorbis", "pcm", "adpcm", "isomp4", "ogg", "wav", "aiff", "mkv", "id3v1", "id3v2", "ape"] }
+# MP3 만들기(Apache-2.0, 러스트만). LGPL인 lame·shine 쪽 코드는 쓰지 않는다
+rusty_mp3 = "=1.8.1"
+# 귀에 들리는 크기 재기(EBU R128, MIT)
+ebur128 = "0.1.11"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+js-sys = "0.3"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

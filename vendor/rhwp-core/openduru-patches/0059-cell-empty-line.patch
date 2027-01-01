@@ -1,0 +1,42 @@
+diff --git a/src/renderer/layout/table_layout.rs b/src/renderer/layout/table_layout.rs
+index a92a237..9e43ef4 100644
+--- a/src/renderer/layout/table_layout.rs
++++ b/src/renderer/layout/table_layout.rs
+@@ -18452,6 +18452,22 @@ content_cell_y + pad_top + match cell.vertical_align {
+                 _ => true,
+             }
+         });
++        // 한 칸의 전체 높이가 표 개체보다 크고 저장 줄이 새 원점에서
++        // 다시 시작하면, 칸 안의 앞뒤 위치로 빈 줄의 전진을 판정할 수 있다.
++        let continued_text_cell = self.profile.get().hwpx_stored_layout()
++            && is_block_rowbreak_table
++            && table.row_count == 1
++            && table.col_count == 1
++            && cell.height > table.common.height
++            && cell_ladder_uniform_exact
++            && cell.paragraphs.iter().all(|q| q.controls.is_empty())
++            && cell.paragraphs.windows(2).any(|pair| {
++                matches!(
++                    (pair[0].line_segs.last(), pair[1].line_segs.first()),
++                    (Some(a), Some(b)) if a.vertical_pos > 0 && b.vertical_pos == 0
++                        && !line_seg_is_synthetic(a) && !line_seg_is_synthetic(b)
++                )
++            });
+         let authenticated_hwpx_frame = self.direct_hwpx_cell_preserves_stored_frame(cell, table);
+         let plain_empty_paragraph: Vec<bool> = cell
+             .paragraphs
+@@ -19026,6 +19042,14 @@ content_cell_y + pad_top + match cell.vertical_align {
+                     // collapse를 유지한다(hwpx_sample2.hwp: 500~600/1000HU).
+                     // 다음 문단이 중첩 control을 host하면 그 vpos는 control 배치
+                     // 좌표이므로 빈 Enter의 독립 줄박스 증거로 사용하지 않는다.
++                    // 짧은 빈 줄도 앞뒤 저장 위치가 모두 맞으면 한 줄을
++                    // 차지한다. 다음 문단의 글자 크기로 이 간격을 지우지 않는다.
++                    || (continued_text_cell
++                        && pi + 1 < para_count
++                        && !cell.paragraphs[pi + 1].text.trim().is_empty()
++                        && empty_line_flow::closed_stored_empty_line_owns_advance(
++                            cell, pi, styles, self.dpi,
++                        ))
+                     || preserve_forward_stored_empty_spacer
+                     // 마지막 빈 줄은 앞 줄의 전진으로 닫히고, 개체의 첫 물리 상자가
+                     // 원본 사다리의 실제 페이지 분할을 입증한다.

@@ -1,0 +1,936 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "OpenDuru",
+  "identifier": "com.openduru.app",
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "url": "mobile.html",
+        "title": "OpenDuru"
+      }
+    ]
+  },
+  "bundle": {
+    "fileAssociations": [
+      {
+        "ext": [
+          "hwp"
+        ],
+        "name": "한글 문서",
+        "rank": "Default",
+        "exportedType": {
+          "identifier": "com.openduru.hwp",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "hwpx"
+        ],
+        "name": "한글 표준 문서",
+        "rank": "Default",
+        "exportedType": {
+          "identifier": "com.openduru.hwpx",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "odt"
+        ],
+        "name": "오픈도큐먼트 문서",
+        "rank": "Default",
+        "contentTypes": [
+          "org.oasis-open.opendocument.text"
+        ]
+      },
+      {
+        "ext": [
+          "hml"
+        ],
+        "name": "한글 XML 문서",
+        "rank": "Alternate",
+        "exportedType": {
+          "identifier": "com.openduru.hml",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "pdf"
+        ],
+        "name": "PDF 문서",
+        "rank": "Default",
+        "contentTypes": [
+          "com.adobe.pdf"
+        ]
+      },
+      {
+        "ext": [
+          "docx"
+        ],
+        "name": "워드 문서",
+        "rank": "Default",
+        "contentTypes": [
+          "org.openxmlformats.wordprocessingml.document"
+        ]
+      },
+      {
+        "ext": [
+          "pptx"
+        ],
+        "name": "파워포인트 문서",
+        "rank": "Default",
+        "contentTypes": [
+          "org.openxmlformats.presentationml.presentation"
+        ]
+      },
+      {
+        "ext": [
+          "pptm"
+        ],
+        "name": "매크로가 든 파워포인트 문서",
+        "rank": "Default",
+        "contentTypes": [
+          "org.openxmlformats.presentationml.presentation.macroenabled"
+        ]
+      },
+      {
+        "ext": [
+          "ppsx"
+        ],
+        "name": "파워포인트 쇼",
+        "rank": "Default",
+        "contentTypes": [
+          "org.openxmlformats.presentationml.slideshow"
+        ]
+      },
+      {
+        "ext": [
+          "ppsm"
+        ],
+        "name": "매크로가 든 파워포인트 쇼",
+        "rank": "Alternate",
+        "contentTypes": [
+          "org.openxmlformats.presentationml.slideshow.macroenabled"
+        ]
+      },
+      {
+        "ext": [
+          "potx"
+        ],
+        "name": "파워포인트 서식",
+        "rank": "Alternate",
+        "contentTypes": [
+          "org.openxmlformats.presentationml.template"
+        ]
+      },
+      {
+        "ext": [
+          "ppt"
+        ],
+        "name": "옛 파워포인트 문서",
+        "rank": "Alternate",
+        "contentTypes": [
+          "com.microsoft.powerpoint.ppt"
+        ]
+      },
+      {
+        "ext": [
+          "pps"
+        ],
+        "name": "옛 파워포인트 쇼",
+        "rank": "Alternate",
+        "contentTypes": [
+          "com.microsoft.powerpoint.pps"
+        ]
+      },
+      {
+        "ext": [
+          "xlsx"
+        ],
+        "name": "엑셀 파일",
+        "rank": "Default",
+        "contentTypes": [
+          "org.openxmlformats.spreadsheetml.sheet"
+        ]
+      },
+      {
+        "ext": [
+          "xls"
+        ],
+        "name": "옛 엑셀 파일",
+        "rank": "Default",
+        "contentTypes": [
+          "com.microsoft.excel.xls"
+        ]
+      },
+      {
+        "ext": [
+          "xlsm"
+        ],
+        "name": "매크로가 든 엑셀 파일",
+        "rank": "Default",
+        "contentTypes": [
+          "org.openxmlformats.spreadsheetml.sheet.macroenabled"
+        ]
+      },
+      {
+        "ext": [
+          "xlsb"
+        ],
+        "name": "이진 엑셀 파일",
+        "rank": "Default",
+        "contentTypes": [
+          "com.microsoft.excel.sheet.binary.macroenabled"
+        ]
+      },
+      {
+        "ext": [
+          "xltx"
+        ],
+        "name": "엑셀 서식 파일",
+        "rank": "Alternate",
+        "contentTypes": [
+          "org.openxmlformats.spreadsheetml.template"
+        ]
+      },
+      {
+        "ext": [
+          "ods"
+        ],
+        "name": "오픈도큐먼트 표",
+        "rank": "Default",
+        "contentTypes": [
+          "org.oasis-open.opendocument.spreadsheet"
+        ]
+      },
+      {
+        "ext": [
+          "zip"
+        ],
+        "name": "ZIP 압축 파일",
+        "rank": "Default",
+        "contentTypes": [
+          "public.zip-archive"
+        ]
+      },
+      {
+        "ext": [
+          "7z"
+        ],
+        "name": "7Z 압축 파일",
+        "rank": "Default",
+        "contentTypes": [
+          "org.7-zip.7-zip-archive"
+        ]
+      },
+      {
+        "ext": [
+          "rar"
+        ],
+        "name": "RAR 압축 파일",
+        "rank": "Default",
+        "exportedType": {
+          "identifier": "com.openduru.rar",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "egg"
+        ],
+        "name": "EGG 압축 파일",
+        "rank": "Default",
+        "exportedType": {
+          "identifier": "com.openduru.egg",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "alz"
+        ],
+        "name": "ALZ 압축 파일",
+        "rank": "Default",
+        "exportedType": {
+          "identifier": "com.openduru.alz",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "tar"
+        ],
+        "name": "TAR 묶음",
+        "rank": "Default",
+        "contentTypes": [
+          "public.tar-archive"
+        ]
+      },
+      {
+        "ext": [
+          "tgz"
+        ],
+        "name": "TAR.GZ 압축 파일",
+        "rank": "Default",
+        "contentTypes": [
+          "org.gnu.gnu-zip-tar-archive"
+        ]
+      },
+      {
+        "ext": [
+          "gz"
+        ],
+        "name": "GZ 압축 파일",
+        "rank": "Default",
+        "contentTypes": [
+          "org.gnu.gnu-zip-archive"
+        ]
+      },
+      {
+        "ext": [
+          "bz2"
+        ],
+        "name": "BZ2 압축 파일",
+        "rank": "Default",
+        "contentTypes": [
+          "public.bzip2-archive"
+        ]
+      },
+      {
+        "ext": [
+          "tbz"
+        ],
+        "name": "TAR.BZ2 압축 파일",
+        "rank": "Default",
+        "contentTypes": [
+          "public.tar-bzip2-archive"
+        ]
+      },
+      {
+        "ext": [
+          "tbz2"
+        ],
+        "name": "TAR.BZ2 압축 파일",
+        "rank": "Default",
+        "contentTypes": [
+          "public.tar-bzip2-archive"
+        ]
+      },
+      {
+        "ext": [
+          "xz"
+        ],
+        "name": "XZ 압축 파일",
+        "rank": "Default",
+        "contentTypes": [
+          "org.tukaani.xz-archive"
+        ]
+      },
+      {
+        "ext": [
+          "txz"
+        ],
+        "name": "TAR.XZ 압축 파일",
+        "rank": "Default",
+        "contentTypes": [
+          "org.tukaani.tar-xz-archive"
+        ]
+      },
+      {
+        "ext": [
+          "zst"
+        ],
+        "name": "ZST 압축 파일",
+        "rank": "Default",
+        "exportedType": {
+          "identifier": "com.openduru.zst",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "tzst"
+        ],
+        "name": "TAR.ZST 압축 파일",
+        "rank": "Default",
+        "exportedType": {
+          "identifier": "com.openduru.tzst",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "cab"
+        ],
+        "name": "CAB 묶음",
+        "rank": "Alternate",
+        "contentTypes": [
+          "com.microsoft.cab"
+        ]
+      },
+      {
+        "ext": [
+          "lzh"
+        ],
+        "name": "LZH 압축 파일",
+        "rank": "Default",
+        "exportedType": {
+          "identifier": "com.openduru.lzh",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "lha"
+        ],
+        "name": "LHA 압축 파일",
+        "rank": "Default",
+        "exportedType": {
+          "identifier": "com.openduru.lha",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "001"
+        ],
+        "name": "나눠 담은 압축 파일",
+        "rank": "Alternate",
+        "exportedType": {
+          "identifier": "com.openduru.001",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "txt"
+        ],
+        "name": "텍스트",
+        "rank": "Alternate",
+        "contentTypes": [
+          "public.plain-text"
+        ]
+      },
+      {
+        "ext": [
+          "md"
+        ],
+        "name": "마크다운",
+        "rank": "Alternate",
+        "contentTypes": [
+          "net.daringfireball.markdown"
+        ]
+      },
+      {
+        "ext": [
+          "markdown"
+        ],
+        "name": "마크다운",
+        "rank": "Alternate",
+        "contentTypes": [
+          "net.daringfireball.markdown"
+        ]
+      },
+      {
+        "ext": [
+          "csv"
+        ],
+        "name": "CSV 자료",
+        "rank": "Alternate",
+        "contentTypes": [
+          "public.comma-separated-values-text"
+        ]
+      },
+      {
+        "ext": [
+          "tsv"
+        ],
+        "name": "TSV 자료",
+        "rank": "Alternate",
+        "contentTypes": [
+          "public.tab-separated-values-text"
+        ]
+      },
+      {
+        "ext": [
+          "dbf"
+        ],
+        "name": "DBF 자료",
+        "rank": "Alternate",
+        "exportedType": {
+          "identifier": "com.openduru.dbf",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "jpg"
+        ],
+        "name": "JPG 사진",
+        "rank": "Default",
+        "contentTypes": [
+          "public.jpeg"
+        ]
+      },
+      {
+        "ext": [
+          "jpeg"
+        ],
+        "name": "JPG 사진",
+        "rank": "Default",
+        "contentTypes": [
+          "public.jpeg"
+        ]
+      },
+      {
+        "ext": [
+          "jfif"
+        ],
+        "name": "JPG 사진",
+        "rank": "Default",
+        "exportedType": {
+          "identifier": "com.openduru.jfif",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "png"
+        ],
+        "name": "PNG 사진",
+        "rank": "Default",
+        "contentTypes": [
+          "public.png"
+        ]
+      },
+      {
+        "ext": [
+          "gif"
+        ],
+        "name": "GIF 사진",
+        "rank": "Default",
+        "contentTypes": [
+          "com.compuserve.gif"
+        ]
+      },
+      {
+        "ext": [
+          "webp"
+        ],
+        "name": "WEBP 사진",
+        "rank": "Default",
+        "contentTypes": [
+          "org.webmproject.webp"
+        ]
+      },
+      {
+        "ext": [
+          "avif"
+        ],
+        "name": "AVIF 사진",
+        "rank": "Default",
+        "contentTypes": [
+          "public.avif"
+        ]
+      },
+      {
+        "ext": [
+          "bmp"
+        ],
+        "name": "BMP 사진",
+        "rank": "Default",
+        "contentTypes": [
+          "com.microsoft.bmp"
+        ]
+      },
+      {
+        "ext": [
+          "svg"
+        ],
+        "name": "SVG 사진",
+        "rank": "Default",
+        "contentTypes": [
+          "public.svg-image"
+        ]
+      },
+      {
+        "ext": [
+          "ico"
+        ],
+        "name": "ICO 사진",
+        "rank": "Default",
+        "contentTypes": [
+          "com.microsoft.ico"
+        ]
+      },
+      {
+        "ext": [
+          "heic"
+        ],
+        "name": "HEIC 사진",
+        "rank": "Default",
+        "contentTypes": [
+          "public.heic"
+        ]
+      },
+      {
+        "ext": [
+          "heif"
+        ],
+        "name": "HEIC 사진",
+        "rank": "Default",
+        "contentTypes": [
+          "public.heif"
+        ]
+      },
+      {
+        "ext": [
+          "tif"
+        ],
+        "name": "TIFF 사진",
+        "rank": "Default",
+        "contentTypes": [
+          "public.tiff"
+        ]
+      },
+      {
+        "ext": [
+          "tiff"
+        ],
+        "name": "TIFF 사진",
+        "rank": "Default",
+        "contentTypes": [
+          "public.tiff"
+        ]
+      },
+      {
+        "ext": [
+          "mp4"
+        ],
+        "name": "MP4 영상",
+        "rank": "Default",
+        "contentTypes": [
+          "public.mpeg-4"
+        ]
+      },
+      {
+        "ext": [
+          "m4v"
+        ],
+        "name": "MP4 영상",
+        "rank": "Default",
+        "contentTypes": [
+          "com.apple.m4v-video"
+        ]
+      },
+      {
+        "ext": [
+          "mov"
+        ],
+        "name": "MOV 영상",
+        "rank": "Default",
+        "contentTypes": [
+          "com.apple.quicktime-movie"
+        ]
+      },
+      {
+        "ext": [
+          "webm"
+        ],
+        "name": "WEBM 영상",
+        "rank": "Default",
+        "contentTypes": [
+          "org.webmproject.webm"
+        ]
+      },
+      {
+        "ext": [
+          "mkv"
+        ],
+        "name": "MKV 영상",
+        "rank": "Default",
+        "exportedType": {
+          "identifier": "com.openduru.mkv",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "3gp"
+        ],
+        "name": "3GP 영상",
+        "rank": "Default",
+        "contentTypes": [
+          "public.3gpp"
+        ]
+      },
+      {
+        "ext": [
+          "avi"
+        ],
+        "name": "AVI 영상",
+        "rank": "Alternate",
+        "contentTypes": [
+          "public.avi"
+        ]
+      },
+      {
+        "ext": [
+          "wmv"
+        ],
+        "name": "WMV 영상",
+        "rank": "Alternate",
+        "contentTypes": [
+          "com.microsoft.windows-media-wmv"
+        ]
+      },
+      {
+        "ext": [
+          "asf"
+        ],
+        "name": "WMV 영상",
+        "rank": "Alternate",
+        "contentTypes": [
+          "com.microsoft.advanced-systems-format"
+        ]
+      },
+      {
+        "ext": [
+          "flv"
+        ],
+        "name": "FLV 영상",
+        "rank": "Alternate",
+        "contentTypes": [
+          "com.adobe.flash.video"
+        ]
+      },
+      {
+        "ext": [
+          "mpg"
+        ],
+        "name": "MPEG 영상",
+        "rank": "Alternate",
+        "contentTypes": [
+          "public.mpeg"
+        ]
+      },
+      {
+        "ext": [
+          "mpeg"
+        ],
+        "name": "MPEG 영상",
+        "rank": "Alternate",
+        "contentTypes": [
+          "public.mpeg"
+        ]
+      },
+      {
+        "ext": [
+          "mts"
+        ],
+        "name": "MTS 영상",
+        "rank": "Alternate",
+        "exportedType": {
+          "identifier": "com.openduru.mts",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "m2ts"
+        ],
+        "name": "MTS 영상",
+        "rank": "Alternate",
+        "exportedType": {
+          "identifier": "com.openduru.m2ts",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "mp3"
+        ],
+        "name": "MP3 소리",
+        "rank": "Default",
+        "contentTypes": [
+          "public.mp3"
+        ]
+      },
+      {
+        "ext": [
+          "m4a"
+        ],
+        "name": "M4A 소리",
+        "rank": "Default",
+        "contentTypes": [
+          "com.apple.m4a-audio"
+        ]
+      },
+      {
+        "ext": [
+          "aac"
+        ],
+        "name": "AAC 소리",
+        "rank": "Default",
+        "contentTypes": [
+          "public.aac-audio"
+        ]
+      },
+      {
+        "ext": [
+          "wav"
+        ],
+        "name": "WAV 소리",
+        "rank": "Default",
+        "contentTypes": [
+          "com.microsoft.waveform-audio"
+        ]
+      },
+      {
+        "ext": [
+          "ogg"
+        ],
+        "name": "OGG 소리",
+        "rank": "Default",
+        "contentTypes": [
+          "org.xiph.ogg-audio"
+        ]
+      },
+      {
+        "ext": [
+          "oga"
+        ],
+        "name": "OGG 소리",
+        "rank": "Default",
+        "contentTypes": [
+          "org.xiph.ogg-audio"
+        ]
+      },
+      {
+        "ext": [
+          "opus"
+        ],
+        "name": "OPUS 소리",
+        "rank": "Default",
+        "contentTypes": [
+          "org.xiph.ogg-audio"
+        ]
+      },
+      {
+        "ext": [
+          "flac"
+        ],
+        "name": "FLAC 소리",
+        "rank": "Default",
+        "contentTypes": [
+          "org.xiph.flac"
+        ]
+      },
+      {
+        "ext": [
+          "weba"
+        ],
+        "name": "WEBA 소리",
+        "rank": "Default",
+        "exportedType": {
+          "identifier": "com.openduru.weba",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "mka"
+        ],
+        "name": "MKA 소리",
+        "rank": "Default",
+        "exportedType": {
+          "identifier": "com.openduru.mka",
+          "conformsTo": [
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "aif"
+        ],
+        "name": "AIFF 소리",
+        "rank": "Default",
+        "contentTypes": [
+          "public.aiff-audio"
+        ]
+      },
+      {
+        "ext": [
+          "aiff"
+        ],
+        "name": "AIFF 소리",
+        "rank": "Default",
+        "contentTypes": [
+          "public.aiff-audio"
+        ]
+      },
+      {
+        "ext": [
+          "wma"
+        ],
+        "name": "WMA 소리",
+        "rank": "Alternate",
+        "contentTypes": [
+          "com.microsoft.windows-media-wma"
+        ]
+      },
+      {
+        "ext": [
+          "amr"
+        ],
+        "name": "AMR 소리",
+        "rank": "Alternate",
+        "contentTypes": [
+          "org.3gpp.adaptive-multi-rate-audio"
+        ]
+      }
+    ],
+    "iOS": {
+      "minimumSystemVersion": "17.0"
+    }
+  }
+}

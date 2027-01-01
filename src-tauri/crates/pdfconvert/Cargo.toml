@@ -1,0 +1,46 @@
+[package]
+name = "openduru-pdfconvert"
+version = "0.3.2"
+description = "오픈두루 HWP·HWPX→PDF 변환: 설치된 한글 자동화(hwp2pdf-plus 방식)와 오픈두루 자체 인쇄"
+license = "MIT"
+edition = "2021"
+rust-version = "1.79"
+
+[lib]
+name = "openduru_pdfconvert"
+path = "src/lib.rs"
+
+[[bin]]
+name = "hwpconv"
+path = "src/bin/hwpconv.rs"
+
+[features]
+default = []
+# 오픈두루 본체(Tauri 2)에 넣을 때 켠다: 명령(invoke)과 WebView2 PrintToPdf
+tauri = ["dep:tauri", "dep:serde_json", "dep:webview2-com"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+miniz_oxide = "0.8"
+serde_json = { version = "1", optional = true }
+tauri = { version = "2", optional = true, default-features = false, features = ["wry"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_System_Com",
+  "Win32_System_Ole",
+  "Win32_System_Variant",
+  "Win32_System_Registry",
+  "Win32_Storage_FileSystem",
+  "Win32_Graphics_Printing",
+  "Win32_System_Console",
+] }
+windows-core = "0.62"
+webview2-com = { version = "0.39", optional = true }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true

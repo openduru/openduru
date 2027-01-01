@@ -1,0 +1,274 @@
+{
+    "file":  "03-bullets.pptx",
+    "officeVersion":  "16.0",
+    "officeBuild":  "17932",
+    "unit":  "pt",
+    "slideWidth":  960,
+    "slideHeight":  540,
+    "slideCount":  1,
+    "slides":  [
+                   {
+                       "index":  1,
+                       "png":  "03-bullets.slide1.png",
+                       "exportWidthPx":  1920,
+                       "exportHeightPx":  1080,
+                       "shapes":  [
+                                      {
+                                          "name":  "제목",
+                                          "id":  2,
+                                          "type":  17,
+                                          "left":  48,
+                                          "top":  24,
+                                          "width":  864,
+                                          "height":  36.35,
+                                          "rotation":  0,
+                                          "zOrderPosition":  1,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "글머리표와 번호 3단계 들여쓰기 시험",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "글머리표와 번호 3단계 들여쓰기 시험",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  27.6,
+                                                                             "boundWidth":  407.88,
+                                                                             "boundHeight":  28.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  24,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "글머리표_상자",
+                                          "id":  3,
+                                          "type":  17,
+                                          "left":  48,
+                                          "top":  88,
+                                          "width":  410,
+                                          "height":  196.3,
+                                          "rotation":  0,
+                                          "zOrderPosition":  2,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "첫 번째 가상 대항목\r하위 중항목 가\r세부 소항목 1\r세부 소항목 2\r하위 중항목 나\r두 번째 가상 대항목\r하위 중항목 다",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "첫 번째 가상 대항목",
+                                                                             "boundLeft":  82.2,
+                                                                             "boundTop":  91.6,
+                                                                             "boundWidth":  169.5,
+                                                                             "boundHeight":  27.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  2,
+                                                                             "text":  "하위 중항목 가",
+                                                                             "boundLeft":  118.2,
+                                                                             "boundTop":  119.2,
+                                                                             "boundWidth":  127.13,
+                                                                             "boundHeight":  27.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  3,
+                                                                             "text":  "세부 소항목 1",
+                                                                             "boundLeft":  154.2,
+                                                                             "boundTop":  146.8,
+                                                                             "boundWidth":  119,
+                                                                             "boundHeight":  27.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  4,
+                                                                             "text":  "세부 소항목 2",
+                                                                             "boundLeft":  154.2,
+                                                                             "boundTop":  174.4,
+                                                                             "boundWidth":  119,
+                                                                             "boundHeight":  27.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  5,
+                                                                             "text":  "하위 중항목 나",
+                                                                             "boundLeft":  118.2,
+                                                                             "boundTop":  202,
+                                                                             "boundWidth":  127.13,
+                                                                             "boundHeight":  27.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  6,
+                                                                             "text":  "두 번째 가상 대항목",
+                                                                             "boundLeft":  82.2,
+                                                                             "boundTop":  229.6,
+                                                                             "boundWidth":  169.5,
+                                                                             "boundHeight":  27.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  7,
+                                                                             "text":  "하위 중항목 다",
+                                                                             "boundLeft":  118.2,
+                                                                             "boundTop":  257.2,
+                                                                             "boundWidth":  120.76,
+                                                                             "boundHeight":  21.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "번호목록_상자",
+                                          "id":  4,
+                                          "type":  17,
+                                          "left":  502,
+                                          "top":  88,
+                                          "width":  410,
+                                          "height":  196.3,
+                                          "rotation":  0,
+                                          "zOrderPosition":  3,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "첫 번째 가상 대항목\r하위 중항목 가\r세부 소항목 1\r세부 소항목 2\r하위 중항목 나\r두 번째 가상 대항목\r하위 중항목 다",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "첫 번째 가상 대항목",
+                                                                             "boundLeft":  536.2,
+                                                                             "boundTop":  91.6,
+                                                                             "boundWidth":  169.5,
+                                                                             "boundHeight":  27.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  2,
+                                                                             "text":  "하위 중항목 가",
+                                                                             "boundLeft":  572.2,
+                                                                             "boundTop":  119.2,
+                                                                             "boundWidth":  127.13,
+                                                                             "boundHeight":  27.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  3,
+                                                                             "text":  "세부 소항목 1",
+                                                                             "boundLeft":  608.2,
+                                                                             "boundTop":  146.8,
+                                                                             "boundWidth":  119,
+                                                                             "boundHeight":  27.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  4,
+                                                                             "text":  "세부 소항목 2",
+                                                                             "boundLeft":  608.2,
+                                                                             "boundTop":  174.4,
+                                                                             "boundWidth":  119,
+                                                                             "boundHeight":  27.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  5,
+                                                                             "text":  "하위 중항목 나",
+                                                                             "boundLeft":  572.2,
+                                                                             "boundTop":  202,
+                                                                             "boundWidth":  127.13,
+                                                                             "boundHeight":  27.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  6,
+                                                                             "text":  "두 번째 가상 대항목",
+                                                                             "boundLeft":  536.2,
+                                                                             "boundTop":  229.6,
+                                                                             "boundWidth":  169.5,
+                                                                             "boundHeight":  27.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         },
+                                                                         {
+                                                                             "index":  7,
+                                                                             "text":  "하위 중항목 다",
+                                                                             "boundLeft":  572.2,
+                                                                             "boundTop":  257.2,
+                                                                             "boundWidth":  120.76,
+                                                                             "boundHeight":  21.6,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  18,
+                                                                             "bold":  false,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      }
+                                  ]
+                   }
+               ]
+}

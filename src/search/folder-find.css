@@ -1,0 +1,15 @@
+.ff { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 14px 18px 18px; }
+.ff-row { display: flex; gap: 8px; align-items: center; }
+.ff-row input[type=text] { flex: 1; height: 34px; padding: 0 10px; border: 1px solid var(--btn-border); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; }
+.ff-row button { flex: none; min-width: 84px; }
+.ff-dir { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; }
+.ff-opt { flex-wrap: wrap; gap: 4px 16px; font-size: 13px; }
+.ff-say { min-height: 20px; font-size: 13px; color: var(--muted); }
+.ff-list { list-style: none; margin: 0; padding: 0; height: min(44vh, 420px); overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+.ff-list button { display: block; width: 100%; height: auto; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--text); text-align: left; font-size: 13px; }
+.ff-list button:hover, .ff-list button:focus-visible { background: var(--soft, rgba(31, 122, 92, .1)); }
+.ff-list b { margin-right: 8px; font-size: 14px; } .ff-list small, .ff-skip small { color: var(--muted); }
+.ff-list span { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ff-list mark { background: rgba(255, 213, 0, .45); color: inherit; }
+.ff-skip { font-size: 12px; } .ff-skip ul { max-height: 90px; overflow: auto; margin: 4px 0 0; }
+.ff .ff-opt label { display: inline-flex; align-items: center; gap: 6px; padding: 0; } .ff .ff-opt input { width: 16px; height: 16px; min-width: 0; margin: 0; flex: none; }

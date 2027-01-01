@@ -1,0 +1,11 @@
+name: Idea / 제안
+description: Suggest a feature or a better way / 바라는 기능
+labels: [enhancement]
+body:
+  - type: textarea
+    id: why
+    attributes: { label: What are you trying to do? / 무엇을 하려고 하나요? }
+    validations: { required: true }
+  - type: textarea
+    id: how
+    attributes: { label: What would help? / 어떻게 되면 좋을까요? }

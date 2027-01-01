@@ -1,0 +1,40 @@
+[package]
+name = "openduru-docx"
+version = "0.1.0"
+description = "오픈두루 워드(DOCX) 엔진: rdocx(MIT OR Apache-2.0) 바탕"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "openduru_docx"
+path = "src/lib.rs"
+
+[[bin]]
+name = "odocx"
+path = "src/main.rs"
+
+[dependencies]
+rdocx = "0.18"
+rdocx-oxml = "0.18"
+oxml-layout = "0.16"
+rdocx-layout = "0.18"
+oxml-pdf = "0.16"
+png = "0.18"
+# OPENDURU PATCH 0036: 그림 자르기(이미 Cargo.lock에 있는 크레이트)
+jpeg-encoder = "0.6"
+zune-core = "0.5"
+zune-jpeg = "0.5"
+serde_json = "1"
+# 이 PC에 깔린 글꼴 찾기(oxml-layout이 쓰는 것과 같은 크레이트)
+fontdb = { version = "0.23", default-features = false, features = ["std", "fs", "memmap"] }
+ttf-parser = "0.25"
+weezl = "0.1"
+zip = { version = "9.0.3", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+# 윈도우의 메모리 잡기는 작은 조각을 많이 쓰는 쪽 배치에서 시간의 셋 중 하나를 쓴다
+[target.'cfg(windows)'.dependencies]
+mimalloc = { version = "0.1", default-features = false }
+
+[dev-dependencies]
+wuff = "0.2"

@@ -1,0 +1,1026 @@
+{
+ "MoeumTR-HM": [
+  {
+   "cand": "Sunflower-Medium",
+   "shape": 0.4025,
+   "density_ratio": 0.991
+  },
+  {
+   "cand": "NotoSansKR[wght]@600",
+   "shape": 0.3549,
+   "density_ratio": 1.032
+  },
+  {
+   "cand": "NanumGothic-Bold",
+   "shape": 0.3653,
+   "density_ratio": 0.947
+  },
+  {
+   "cand": "IBMPlexSansKR-Medium",
+   "shape": 0.3738,
+   "density_ratio": 0.925
+  },
+  {
+   "cand": "Gugi-Regular",
+   "shape": 0.3946,
+   "density_ratio": 1.121
+  },
+  {
+   "cand": "NanumSquareRoundB",
+   "shape": 0.3833,
+   "density_ratio": 0.908
+  }
+ ],
+ "MalgunGothicBold": [
+  {
+   "cand": "NotoSansKR[wght]@700",
+   "shape": 0.9361,
+   "density_ratio": 1.003
+  },
+  {
+   "cand": "NanumGothic-ExtraBold",
+   "shape": 0.9045,
+   "density_ratio": 0.97
+  },
+  {
+   "cand": "NotoSansKR[wght]@600",
+   "shape": 0.9391,
+   "density_ratio": 0.915
+  },
+  {
+   "cand": "NanumBarunGothicBold",
+   "shape": 0.9106,
+   "density_ratio": 0.93
+  },
+  {
+   "cand": "GothicA1-Bold",
+   "shape": 0.8462,
+   "density_ratio": 0.96
+  },
+  {
+   "cand": "Hahmlet[wght]@700",
+   "shape": 0.8197,
+   "density_ratio": 1.017
+  }
+ ],
+ "MalgunGothic": [
+  {
+   "cand": "NanumSquareRoundR",
+   "shape": 0.9243,
+   "density_ratio": 0.989
+  },
+  {
+   "cand": "IBMPlexSansKR-Regular",
+   "shape": 0.8763,
+   "density_ratio": 0.999
+  },
+  {
+   "cand": "NotoSansKR[wght]@400",
+   "shape": 0.8988,
+   "density_ratio": 1.082
+  },
+  {
+   "cand": "Orbit-Regular",
+   "shape": 0.8553,
+   "density_ratio": 1.014
+  },
+  {
+   "cand": "NanumBarunGothic",
+   "shape": 0.8818,
+   "density_ratio": 1.108
+  },
+  {
+   "cand": "NanumGothic-Regular",
+   "shape": 0.888,
+   "density_ratio": 0.882
+  }
+ ],
+ "HaanSaleM": [
+  {
+   "cand": "IBMPlexSansKR-Medium",
+   "shape": 0.4457,
+   "density_ratio": 0.994
+  },
+  {
+   "cand": "NanumGothic-Bold",
+   "shape": 0.4492,
+   "density_ratio": 1.018
+  },
+  {
+   "cand": "NanumSquareRoundB",
+   "shape": 0.416,
+   "density_ratio": 0.975
+  },
+  {
+   "cand": "NotoSansKR[wght]@500",
+   "shape": 0.4003,
+   "density_ratio": 0.989
+  },
+  {
+   "cand": "Hahmlet[wght]@600",
+   "shape": 0.4357,
+   "density_ratio": 1.075
+  },
+  {
+   "cand": "NanumBarunGothicBold",
+   "shape": 0.4602,
+   "density_ratio": 1.127
+  }
+ ],
+ "HCRBatang": [
+  {
+   "cand": "NotoSerifKR[wght]@400",
+   "shape": 0.7943,
+   "density_ratio": 1.005
+  },
+  {
+   "cand": "GowunDodum-Regular",
+   "shape": 0.7869,
+   "density_ratio": 1.073
+  },
+  {
+   "cand": "NotoSerifKR[wght]@300",
+   "shape": 0.8031,
+   "density_ratio": 0.897
+  },
+  {
+   "cand": "GowunBatang-Regular",
+   "shape": 0.7777,
+   "density_ratio": 0.923
+  },
+  {
+   "cand": "NanumMyeongjo-Regular",
+   "shape": 0.7728,
+   "density_ratio": 0.916
+  },
+  {
+   "cand": "NotoSerifKR[wght]@500",
+   "shape": 0.7752,
+   "density_ratio": 1.149
+  }
+ ],
+ "HCRBatang-Bold": [
+  {
+   "cand": "NanumMyeongjo-ExtraBold",
+   "shape": 0.7624,
+   "density_ratio": 0.996
+  },
+  {
+   "cand": "NotoSerifKR[wght]@700",
+   "shape": 0.7833,
+   "density_ratio": 1.054
+  },
+  {
+   "cand": "NotoSerifKR[wght]@600",
+   "shape": 0.8011,
+   "density_ratio": 0.901
+  },
+  {
+   "cand": "SongMyung-Regular",
+   "shape": 0.7254,
+   "density_ratio": 0.97
+  },
+  {
+   "cand": "Hahmlet[wght]@400",
+   "shape": 0.705,
+   "density_ratio": 0.979
+  },
+  {
+   "cand": "NanumMyeongjo-Bold",
+   "shape": 0.7808,
+   "density_ratio": 0.861
+  }
+ ],
+ "휴먼명조": [
+  {
+   "cand": "NotoSerifKR[wght]@400",
+   "shape": 0.855,
+   "density_ratio": 0.99
+  },
+  {
+   "cand": "NanumMyeongjo-Regular",
+   "shape": 0.859,
+   "density_ratio": 0.903
+  },
+  {
+   "cand": "NotoSerifKR[wght]@500",
+   "shape": 0.8516,
+   "density_ratio": 1.132
+  },
+  {
+   "cand": "NotoSerifKR[wght]@300",
+   "shape": 0.8414,
+   "density_ratio": 0.883
+  },
+  {
+   "cand": "NanumMyeongjo-Bold",
+   "shape": 0.8476,
+   "density_ratio": 1.217
+  },
+  {
+   "cand": "GowunBatang-Regular",
+   "shape": 0.7815,
+   "density_ratio": 0.909
+  }
+ ],
+ "GulimChe": [
+  {
+   "cand": "GothicA1-Regular",
+   "shape": 0.6828,
+   "density_ratio": 1.011
+  },
+  {
+   "cand": "NanumSquareRoundR",
+   "shape": 0.6712,
+   "density_ratio": 0.993
+  },
+  {
+   "cand": "IBMPlexSansKR-Regular",
+   "shape": 0.6635,
+   "density_ratio": 1.003
+  },
+  {
+   "cand": "NotoSansKR[wght]@400",
+   "shape": 0.6746,
+   "density_ratio": 1.086
+  },
+  {
+   "cand": "NanumGothic-Regular",
+   "shape": 0.6886,
+   "density_ratio": 0.886
+  },
+  {
+   "cand": "Orbit-Regular",
+   "shape": 0.6237,
+   "density_ratio": 1.018
+  }
+ ],
+ "DotumChe": [
+  {
+   "cand": "IBMPlexSansKR-Regular",
+   "shape": 0.7801,
+   "density_ratio": 1.038
+  },
+  {
+   "cand": "NotoSansKR[wght]@400",
+   "shape": 0.8196,
+   "density_ratio": 1.124
+  },
+  {
+   "cand": "Orbit-Regular",
+   "shape": 0.7804,
+   "density_ratio": 1.053
+  },
+  {
+   "cand": "GothicA1-Regular",
+   "shape": 0.771,
+   "density_ratio": 1.047
+  },
+  {
+   "cand": "NanumGothic-Regular",
+   "shape": 0.7937,
+   "density_ratio": 0.917
+  },
+  {
+   "cand": "NanumSquareRoundR",
+   "shape": 0.7573,
+   "density_ratio": 1.028
+  }
+ ],
+ "휴먼고딕": [
+  {
+   "cand": "IBMPlexSansKR-Regular",
+   "shape": 0.7523,
+   "density_ratio": 1.021
+  },
+  {
+   "cand": "GothicA1-Regular",
+   "shape": 0.7502,
+   "density_ratio": 1.03
+  },
+  {
+   "cand": "NotoSansKR[wght]@400",
+   "shape": 0.785,
+   "density_ratio": 1.106
+  },
+  {
+   "cand": "NanumGothic-Regular",
+   "shape": 0.7646,
+   "density_ratio": 0.902
+  },
+  {
+   "cand": "Orbit-Regular",
+   "shape": 0.7208,
+   "density_ratio": 1.037
+  },
+  {
+   "cand": "NanumSquareRoundR",
+   "shape": 0.7046,
+   "density_ratio": 1.011
+  }
+ ],
+ "Gulim": [
+  {
+   "cand": "NotoSansKR[wght]@400",
+   "shape": 0.6818,
+   "density_ratio": 0.91
+  },
+  {
+   "cand": "NanumBarunGothic",
+   "shape": 0.6416,
+   "density_ratio": 0.932
+  },
+  {
+   "cand": "GothicA1-Regular",
+   "shape": 0.6866,
+   "density_ratio": 0.847
+  },
+  {
+   "cand": "NanumSquareRoundB",
+   "shape": 0.6341,
+   "density_ratio": 1.085
+  },
+  {
+   "cand": "NotoSansKR[wght]@500",
+   "shape": 0.6423,
+   "density_ratio": 1.1
+  },
+  {
+   "cand": "NanumSquareRoundR",
+   "shape": 0.6699,
+   "density_ratio": 0.832
+  }
+ ],
+ "H2mjrE": [
+  {
+   "cand": "NotoSerifKR[wght]@700",
+   "shape": 0.86,
+   "density_ratio": 1.044
+  },
+  {
+   "cand": "NanumMyeongjo-ExtraBold",
+   "shape": 0.8329,
+   "density_ratio": 0.988
+  },
+  {
+   "cand": "NotoSerifKR[wght]@600",
+   "shape": 0.8168,
+   "density_ratio": 0.893
+  },
+  {
+   "cand": "NotoSerifKR[wght]@900",
+   "shape": 0.8627,
+   "density_ratio": 1.21
+  },
+  {
+   "cand": "SongMyung-Regular",
+   "shape": 0.7585,
+   "density_ratio": 0.961
+  },
+  {
+   "cand": "NanumMyeongjo-Bold",
+   "shape": 0.8005,
+   "density_ratio": 0.854
+  }
+ ],
+ "Haansoft Batang": [
+  {
+   "cand": "NanumMyeongjo-Regular",
+   "shape": 0.8484,
+   "density_ratio": 0.973
+  },
+  {
+   "cand": "NotoSerifKR[wght]@400",
+   "shape": 0.8411,
+   "density_ratio": 1.067
+  },
+  {
+   "cand": "NotoSerifKR[wght]@300",
+   "shape": 0.8257,
+   "density_ratio": 0.952
+  },
+  {
+   "cand": "GowunBatang-Regular",
+   "shape": 0.7573,
+   "density_ratio": 0.98
+  },
+  {
+   "cand": "NotoSerifKR[wght]@500",
+   "shape": 0.8434,
+   "density_ratio": 1.22
+  },
+  {
+   "cand": "NanumMyeongjo-Bold",
+   "shape": 0.838,
+   "density_ratio": 1.312
+  }
+ ],
+ "HCRDotum-Bold": [
+  {
+   "cand": "NanumGothic-Bold",
+   "shape": 0.7399,
+   "density_ratio": 0.975
+  },
+  {
+   "cand": "NanumSquareRoundB",
+   "shape": 0.7241,
+   "density_ratio": 0.934
+  },
+  {
+   "cand": "Hahmlet[wght]@600",
+   "shape": 0.6841,
+   "density_ratio": 1.03
+  },
+  {
+   "cand": "NanumGothic-ExtraBold",
+   "shape": 0.735,
+   "density_ratio": 1.127
+  },
+  {
+   "cand": "IBMPlexSansKR-Medium",
+   "shape": 0.6883,
+   "density_ratio": 0.952
+  },
+  {
+   "cand": "NanumBarunGothicBold",
+   "shape": 0.7026,
+   "density_ratio": 1.079
+  }
+ ],
+ "HCRDotum": [
+  {
+   "cand": "NanumSquareRoundR",
+   "shape": 0.7859,
+   "density_ratio": 0.998
+  },
+  {
+   "cand": "IBMPlexSansKR-Regular",
+   "shape": 0.7598,
+   "density_ratio": 1.008
+  },
+  {
+   "cand": "NanumBarunGothic",
+   "shape": 0.8042,
+   "density_ratio": 1.118
+  },
+  {
+   "cand": "NanumGothic-Regular",
+   "shape": 0.7545,
+   "density_ratio": 0.89
+  },
+  {
+   "cand": "Orbit-Regular",
+   "shape": 0.6913,
+   "density_ratio": 1.023
+  },
+  {
+   "cand": "NotoSansKR[wght]@400",
+   "shape": 0.7122,
+   "density_ratio": 1.091
+  }
+ ],
+ "BatangChe": [
+  {
+   "cand": "NanumMyeongjo-Regular",
+   "shape": 0.8644,
+   "density_ratio": 0.987
+  },
+  {
+   "cand": "NotoSerifKR[wght]@300",
+   "shape": 0.8326,
+   "density_ratio": 0.966
+  },
+  {
+   "cand": "NotoSerifKR[wght]@400",
+   "shape": 0.8504,
+   "density_ratio": 1.083
+  },
+  {
+   "cand": "GowunBatang-Regular",
+   "shape": 0.769,
+   "density_ratio": 0.994
+  },
+  {
+   "cand": "NotoSerifKR[wght]@500",
+   "shape": 0.8515,
+   "density_ratio": 1.238
+  },
+  {
+   "cand": "NanumMyeongjo-Bold",
+   "shape": 0.8538,
+   "density_ratio": 1.331
+  }
+ ],
+ "Batang": [
+  {
+   "cand": "NanumMyeongjo-Regular",
+   "shape": 0.8649,
+   "density_ratio": 1.04
+  },
+  {
+   "cand": "NotoSerifKR[wght]@300",
+   "shape": 0.8325,
+   "density_ratio": 1.018
+  },
+  {
+   "cand": "NotoSerifKR[wght]@400",
+   "shape": 0.8468,
+   "density_ratio": 1.14
+  },
+  {
+   "cand": "GowunBatang-Regular",
+   "shape": 0.7695,
+   "density_ratio": 1.048
+  },
+  {
+   "cand": "NotoSerifKR[wght]@500",
+   "shape": 0.8432,
+   "density_ratio": 1.305
+  },
+  {
+   "cand": "NanumMyeongjo-Bold",
+   "shape": 0.8422,
+   "density_ratio": 1.402
+  }
+ ],
+ "HYwulM": [
+  {
+   "cand": "NotoSansKR[wght]@900",
+   "shape": 0.6686,
+   "density_ratio": 0.974
+  },
+  {
+   "cand": "DoHyeon-Regular",
+   "shape": 0.6647,
+   "density_ratio": 1.063
+  },
+  {
+   "cand": "NotoSansKR[wght]@700",
+   "shape": 0.7009,
+   "density_ratio": 0.835
+  },
+  {
+   "cand": "GothicA1-Black",
+   "shape": 0.6206,
+   "density_ratio": 0.948
+  },
+  {
+   "cand": "Jua-Regular",
+   "shape": 0.5884,
+   "density_ratio": 1.009
+  },
+  {
+   "cand": "NotoSansKR[wght]@600",
+   "shape": 0.7073,
+   "density_ratio": 0.761
+  }
+ ],
+ "H2hdrM": [
+  {
+   "cand": "DoHyeon-Regular",
+   "shape": 0.7085,
+   "density_ratio": 1.023
+  },
+  {
+   "cand": "Jua-Regular",
+   "shape": 0.6838,
+   "density_ratio": 0.971
+  },
+  {
+   "cand": "GothicA1-Black",
+   "shape": 0.6617,
+   "density_ratio": 0.912
+  },
+  {
+   "cand": "NotoSansKR[wght]@900",
+   "shape": 0.6409,
+   "density_ratio": 0.937
+  },
+  {
+   "cand": "NotoSansKR[wght]@700",
+   "shape": 0.6528,
+   "density_ratio": 0.803
+  },
+  {
+   "cand": "GothicA1-Bold",
+   "shape": 0.6575,
+   "density_ratio": 0.768
+  }
+ ],
+ "H2mjsM": [
+  {
+   "cand": "NanumMyeongjo-Regular",
+   "shape": 0.8401,
+   "density_ratio": 0.98
+  },
+  {
+   "cand": "NotoSerifKR[wght]@400",
+   "shape": 0.8382,
+   "density_ratio": 1.074
+  },
+  {
+   "cand": "NotoSerifKR[wght]@300",
+   "shape": 0.8194,
+   "density_ratio": 0.959
+  },
+  {
+   "cand": "GowunBatang-Regular",
+   "shape": 0.784,
+   "density_ratio": 0.987
+  },
+  {
+   "cand": "NotoSerifKR[wght]@500",
+   "shape": 0.8455,
+   "density_ratio": 1.229
+  },
+  {
+   "cand": "NanumMyeongjo-Bold",
+   "shape": 0.8609,
+   "density_ratio": 1.32
+  }
+ ],
+ "HYgsrB": [
+  {
+   "cand": "YeonSung-Regular",
+   "shape": 0.5794,
+   "density_ratio": 1.24
+  },
+  {
+   "cand": "NotoSerifKR[wght]@600",
+   "shape": 0.4883,
+   "density_ratio": 1.073
+  },
+  {
+   "cand": "NotoSerifKR[wght]@500",
+   "shape": 0.4607,
+   "density_ratio": 0.955
+  },
+  {
+   "cand": "NanumMyeongjo-Bold",
+   "shape": 0.4462,
+   "density_ratio": 1.026
+  },
+  {
+   "cand": "NotoSerifKR[wght]@700",
+   "shape": 0.5164,
+   "density_ratio": 1.255
+  },
+  {
+   "cand": "NanumMyeongjo-ExtraBold",
+   "shape": 0.4539,
+   "density_ratio": 1.187
+  }
+ ],
+ "ExpoM-HM": [
+  {
+   "cand": "DoHyeon-Regular",
+   "shape": 0.5525,
+   "density_ratio": 1.099
+  },
+  {
+   "cand": "Sunflower-Medium",
+   "shape": 0.5519,
+   "density_ratio": 0.755
+  },
+  {
+   "cand": "NotoSansKR[wght]@900",
+   "shape": 0.3814,
+   "density_ratio": 1.006
+  },
+  {
+   "cand": "Jua-Regular",
+   "shape": 0.3712,
+   "density_ratio": 1.043
+  },
+  {
+   "cand": "Gugi-Regular",
+   "shape": 0.4343,
+   "density_ratio": 0.854
+  },
+  {
+   "cand": "GothicA1-Black",
+   "shape": 0.3397,
+   "density_ratio": 0.98
+  }
+ ],
+ "MDEasop": [
+  {
+   "cand": "NanumGothic-Regular",
+   "shape": 0.5548,
+   "density_ratio": 1.041
+  },
+  {
+   "cand": "NanumSquareRoundR",
+   "shape": 0.5768,
+   "density_ratio": 1.166
+  },
+  {
+   "cand": "NotoSansKR[wght]@300",
+   "shape": 0.5104,
+   "density_ratio": 0.895
+  },
+  {
+   "cand": "IBMPlexSansKR-Regular",
+   "shape": 0.531,
+   "density_ratio": 1.178
+  },
+  {
+   "cand": "Hahmlet[wght]@300",
+   "shape": 0.4572,
+   "density_ratio": 1.046
+  },
+  {
+   "cand": "GowunDodum-Regular",
+   "shape": 0.4459,
+   "density_ratio": 0.945
+  }
+ ],
+ "H2porM": [
+  {
+   "cand": "Hahmlet[wght]@500",
+   "shape": 0.3947,
+   "density_ratio": 1.038
+  },
+  {
+   "cand": "NanumBarunGothic",
+   "shape": 0.4043,
+   "density_ratio": 0.946
+  },
+  {
+   "cand": "NanumSquareRoundB",
+   "shape": 0.4131,
+   "density_ratio": 1.101
+  },
+  {
+   "cand": "IBMPlexSansKR-Medium",
+   "shape": 0.4197,
+   "density_ratio": 1.122
+  },
+  {
+   "cand": "NanumGothic-Bold",
+   "shape": 0.4287,
+   "density_ratio": 1.149
+  },
+  {
+   "cand": "PoorStory-Regular",
+   "shape": 0.3901,
+   "density_ratio": 0.928
+  }
+ ],
+ "H2porL": [
+  {
+   "cand": "NanumBarunGothic",
+   "shape": 0.4862,
+   "density_ratio": 1.008
+  },
+  {
+   "cand": "NotoSansKR[wght]@400",
+   "shape": 0.4894,
+   "density_ratio": 0.984
+  },
+  {
+   "cand": "PoorStory-Regular",
+   "shape": 0.4664,
+   "density_ratio": 0.989
+  },
+  {
+   "cand": "Hahmlet[wght]@400",
+   "shape": 0.4837,
+   "density_ratio": 0.954
+  },
+  {
+   "cand": "IBMPlexSansKR-Regular",
+   "shape": 0.4868,
+   "density_ratio": 0.909
+  },
+  {
+   "cand": "Hahmlet[wght]@500",
+   "shape": 0.4751,
+   "density_ratio": 1.106
+  }
+ ],
+ "MDArt": [
+  {
+   "cand": "NotoSansKR[wght]@700",
+   "shape": 0.7888,
+   "density_ratio": 0.991
+  },
+  {
+   "cand": "NotoSansKR[wght]@600",
+   "shape": 0.785,
+   "density_ratio": 0.903
+  },
+  {
+   "cand": "GothicA1-Bold",
+   "shape": 0.7488,
+   "density_ratio": 0.947
+  },
+  {
+   "cand": "NanumGothic-ExtraBold",
+   "shape": 0.727,
+   "density_ratio": 0.958
+  },
+  {
+   "cand": "NanumBarunGothicBold",
+   "shape": 0.7462,
+   "density_ratio": 0.918
+  },
+  {
+   "cand": "NotoSansKR[wght]@900",
+   "shape": 0.7588,
+   "density_ratio": 1.156
+  }
+ ],
+ "HYkanM": [
+  {
+   "cand": "NanumSquareRoundB",
+   "shape": 0.826,
+   "density_ratio": 1.082
+  },
+  {
+   "cand": "IBMPlexSansKR-Medium",
+   "shape": 0.833,
+   "density_ratio": 1.103
+  },
+  {
+   "cand": "NanumBarunGothic",
+   "shape": 0.8114,
+   "density_ratio": 0.93
+  },
+  {
+   "cand": "IBMPlexSansKR-Regular",
+   "shape": 0.834,
+   "density_ratio": 0.838
+  },
+  {
+   "cand": "NanumGothic-Bold",
+   "shape": 0.7951,
+   "density_ratio": 1.129
+  },
+  {
+   "cand": "NotoSansKR[wght]@400",
+   "shape": 0.7792,
+   "density_ratio": 0.908
+  }
+ ],
+ "PyunjiR-HM": [
+  {
+   "cand": "Hahmlet[wght]@300",
+   "shape": 0.3586,
+   "density_ratio": 0.988
+  },
+  {
+   "cand": "NotoSerifKR[wght]@600",
+   "shape": 0.3368,
+   "density_ratio": 1.075
+  },
+  {
+   "cand": "Hahmlet[wght]@400",
+   "shape": 0.3835,
+   "density_ratio": 1.168
+  },
+  {
+   "cand": "NanumMyeongjo-Bold",
+   "shape": 0.3006,
+   "density_ratio": 1.028
+  },
+  {
+   "cand": "NotoSerifKR[wght]@500",
+   "shape": 0.3068,
+   "density_ratio": 0.956
+  },
+  {
+   "cand": "NanumBrushScript-Regular",
+   "shape": 0.2767,
+   "density_ratio": 0.985
+  }
+ ],
+ "HYmprL": [
+  {
+   "cand": "NanumMyeongjo-ExtraBold",
+   "shape": 0.6667,
+   "density_ratio": 1.007
+  },
+  {
+   "cand": "NotoSerifKR[wght]@700",
+   "shape": 0.688,
+   "density_ratio": 1.064
+  },
+  {
+   "cand": "SongMyung-Regular",
+   "shape": 0.6278,
+   "density_ratio": 0.98
+  },
+  {
+   "cand": "NotoSerifKR[wght]@600",
+   "shape": 0.6716,
+   "density_ratio": 0.91
+  },
+  {
+   "cand": "Hahmlet[wght]@400",
+   "shape": 0.5872,
+   "density_ratio": 0.989
+  },
+  {
+   "cand": "NotoSerifKR[wght]@900",
+   "shape": 0.6875,
+   "density_ratio": 1.233
+  }
+ ],
+ "Dotum": [
+  {
+   "cand": "IBMPlexSansKR-Regular",
+   "shape": 0.7805,
+   "density_ratio": 1.016
+  },
+  {
+   "cand": "NotoSansKR[wght]@400",
+   "shape": 0.8095,
+   "density_ratio": 1.101
+  },
+  {
+   "cand": "NanumSquareRoundR",
+   "shape": 0.7474,
+   "density_ratio": 1.006
+  },
+  {
+   "cand": "GothicA1-Regular",
+   "shape": 0.7559,
+   "density_ratio": 1.025
+  },
+  {
+   "cand": "Orbit-Regular",
+   "shape": 0.7587,
+   "density_ratio": 1.032
+  },
+  {
+   "cand": "NanumGothic-Regular",
+   "shape": 0.7768,
+   "density_ratio": 0.898
+  }
+ ],
+ "한양중고딕": [
+  {
+   "cand": "NotoSansKR[wght]@400",
+   "shape": 0.8161,
+   "density_ratio": 0.984
+  },
+  {
+   "cand": "NanumBarunGothic",
+   "shape": 0.7938,
+   "density_ratio": 1.007
+  },
+  {
+   "cand": "GothicA1-Regular",
+   "shape": 0.7825,
+   "density_ratio": 0.916
+  },
+  {
+   "cand": "IBMPlexSansKR-Regular",
+   "shape": 0.7863,
+   "density_ratio": 0.908
+  },
+  {
+   "cand": "Orbit-Regular",
+   "shape": 0.7766,
+   "density_ratio": 0.922
+  },
+  {
+   "cand": "NotoSansKR[wght]@500",
+   "shape": 0.787,
+   "density_ratio": 1.189
+  }
+ ],
+ "한양신명조": [
+  {
+   "cand": "NanumMyeongjo-Regular",
+   "shape": 0.84,
+   "density_ratio": 1.031
+  },
+  {
+   "cand": "NotoSerifKR[wght]@300",
+   "shape": 0.8083,
+   "density_ratio": 1.009
+  },
+  {
+   "cand": "NotoSerifKR[wght]@400",
+   "shape": 0.8232,
+   "density_ratio": 1.13
+  },
+  {
+   "cand": "GowunBatang-Regular",
+   "shape": 0.7445,
+   "density_ratio": 1.038
+  },
+  {
+   "cand": "NotoSerifKR[wght]@500",
+   "shape": 0.8246,
+   "density_ratio": 1.293
+  },
+  {
+   "cand": "NanumMyeongjo-Bold",
+   "shape": 0.8188,
+   "density_ratio": 1.389
+  }
+ ]
+}

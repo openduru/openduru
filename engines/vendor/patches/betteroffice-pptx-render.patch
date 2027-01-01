@@ -1,0 +1,711 @@
+diff -ruN a/betteroffice-pptx-render/src/chart.rs b/betteroffice-pptx-render/src/chart.rs
+--- a/betteroffice-pptx-render/src/chart.rs	2027-01-01 08:35:28.061684700 +0900
++++ b/betteroffice-pptx-render/src/chart.rs	2026-12-30 03:36:29.482752700 +0900
+@@ -236,6 +236,14 @@
+     let mut chart = plot_model(space);
+     if !default_font.is_empty() {
+         chart.text.chart.font.get_or_insert(default_font);
++        // OpenDuru: the layout needs the name of the theme's font to know how tall its lines are.
++        let text = &mut chart.text;
++        let scopes = [&mut text.chart, &mut text.title, &mut text.legend];
++        for style in scopes.into_iter().chain(chart.axes.iter_mut().map(|axis| &mut axis.text)) {
++            if style.font == Some("+mn-lt") {
++                style.font = Some(default_font);
++            }
++        }
+     }
+     chart
+ }
+diff -ruN a/betteroffice-pptx-render/src/layout/pattern.rs b/betteroffice-pptx-render/src/layout/pattern.rs
+--- a/betteroffice-pptx-render/src/layout/pattern.rs	2027-01-01 08:35:28.060666500 +0900
++++ b/betteroffice-pptx-render/src/layout/pattern.rs	2027-01-01 07:44:45.592608000 +0900
+@@ -39,12 +39,74 @@
+             band_width: 3.0 * std::f64::consts::FRAC_1_SQRT_2,
+         }],
+     ),
++    // OPENDURU PATCH 0014: the remaining plain diagonals.
++    (
++        "wdDnDiag",
++        &[LineFamily {
++            angle_deg: 45.0,
++            axis_period: 8.0,
++            band_width: 3.0 * std::f64::consts::FRAC_1_SQRT_2,
++        }],
++    ),
++    (
++        "dkUpDiag",
++        &[LineFamily {
++            angle_deg: 135.0,
++            axis_period: 4.0,
++            band_width: 2.0 * std::f64::consts::FRAC_1_SQRT_2,
++        }],
++    ),
++    (
++        "dkDnDiag",
++        &[LineFamily {
++            angle_deg: 45.0,
++            axis_period: 4.0,
++            band_width: 2.0 * std::f64::consts::FRAC_1_SQRT_2,
++        }],
++    ),
+ ];
+ 
++/// OPENDURU PATCH 0014: how much of a pattern's 8 by 8 cell its foreground covers. A pattern we have no lines
++/// for is painted as the even mix it is seen as from a distance, rather than left out.
++fn coverage(preset: &str) -> f64 {
++    let cells = match preset {
++        "pct5" => 2,
++        "pct10" | "dotGrid" | "dotDmnd" | "divot" => 4,
++        "pct20" | "upDiag" | "dnDiag" | "horz" | "vert" | "dashDnDiag" | "dashUpDiag" => 8,
++        "pct25" | "ltHorz" | "ltVert" | "dashHorz" | "dashVert" | "lgGrid" | "cross" | "diagCross"
++        | "ltUpDiag" | "ltDnDiag" | "openDmnd" | "shingle" | "smConfetti" | "zigZag" | "horzBrick" | "diagBrick" => 16,
++        "pct30" | "wave" => 20,
++        "wdUpDiag" | "wdDnDiag" => 24,
++        "pct40" | "lgConfetti" => 26,
++        "smGrid" | "weave" => 28,
++        "pct60" => 38,
++        "pct70" | "trellis" => 45,
++        "pct75" | "sphere" => 48,
++        "pct80" => 52,
++        "pct90" => 58,
++        _ => 32,
++    };
++    f64::from(cells) / 64.0
++}
++
++fn mix(bg: &str, fg: &str, share: f64) -> Option<String> {
++    let channel = |color: &str, at: usize| {
++        u8::from_str_radix(color.trim_start_matches('#').get(at..at + 2)?, 16).ok()
++    };
++    let mut out = String::from("#");
++    for at in [0, 2, 4] {
++        let (bg, fg) = (f64::from(channel(bg, at)?), f64::from(channel(fg, at)?));
++        out.push_str(&format!("{:02X}", (bg + (fg - bg) * share).round() as u8));
++    }
++    Some(out)
++}
++
+ pub(super) const MAX_HATCH_COMMANDS: usize = 1 << 20;
+ 
+ pub(super) struct PatternPaint {
+     pub(super) background: Paint,
++    /// The even mix of both colours, for a shape drawn in several parts.
++    pub(super) flat: Paint,
+     pub(super) hatch: Option<Hatch>,
+ }
+ 
+@@ -53,12 +115,21 @@
+         let pattern = fill?.pattern.as_ref()?;
+         let fg = opaque_color(&pattern.fg, theme)?;
+         let bg = opaque_color(&pattern.bg, theme)?;
++        let flat = Paint::Solid {
++            color: mix(&bg, &fg, coverage(&pattern.preset))?,
++        };
+         let hatch = if fg == bg {
+             None
+         } else {
+-            let families = PATTERNS.iter().find_map(|&(preset, families)| {
++            let Some(families) = PATTERNS.iter().find_map(|&(preset, families)| {
+                 (preset == pattern.preset.as_str()).then_some(families)
+-            })?;
++            }) else {
++                return Some(Self {
++                    background: flat.clone(),
++                    flat,
++                    hatch: None,
++                });
++            };
+             Some(Hatch {
+                 families,
+                 paint: Paint::Solid { color: fg },
+@@ -66,6 +137,7 @@
+         };
+         Some(Self {
+             background: Paint::Solid { color: bg },
++            flat,
+             hatch,
+         })
+     }
+diff -ruN a/betteroffice-pptx-render/src/layout.rs b/betteroffice-pptx-render/src/layout.rs
+--- a/betteroffice-pptx-render/src/layout.rs	2027-01-01 08:35:28.045746600 +0900
++++ b/betteroffice-pptx-render/src/layout.rs	2027-01-01 07:44:45.603690800 +0900
+@@ -74,7 +74,7 @@
+ /// Measured on PowerPoint 16.113 exports: 1.2 em for every face.
+ const SINGLE_LINE_PITCH_EM: f32 = 1.2;
+ const MAX_FONT_BYTES: usize = 64 * 1024 * 1024;
+-const MAX_FONTS: usize = 256;
++const MAX_FONTS: usize = 2_048;
+ const MAX_FONT_REGISTRATIONS: usize = 4_096;
+ const BROWSER_FONT_ID: u32 = u32::MAX;
+ pub(crate) const MAX_RENDER_SHAPES: usize = 20_000;
+@@ -2308,32 +2308,28 @@
+             })
+     }
+ 
++    // OPENDURU PATCH 0002: a placeholder's own quick style outranks what its layout and master
++    // fill or outline it with; only a shape without one falls through to them.
+     fn resolved_fill(&self, nodes: &[Option<&ShapeNode>]) -> Option<ShapeFill> {
+-        nodes
+-            .iter()
+-            .flatten()
+-            .find_map(|node| {
+-                if node_style(node).is_some_and(|style| style.fill_disabled) {
+-                    Some(ShapeFill::named("none"))
+-                } else {
+-                    node_fill(node).cloned()
+-                }
+-            })
+-            .or_else(|| {
+-                let reference = nodes
+-                    .iter()
+-                    .flatten()
+-                    .find_map(|node| node_style(node)?.fill.as_ref())?;
++        nodes.iter().flatten().find_map(|node| {
++            let style = node_style(node);
++            if style.is_some_and(|style| style.fill_disabled) {
++                return Some(ShapeFill::named("none"));
++            }
++            node_fill(node).cloned().or_else(|| {
++                let reference = style?.fill.as_ref()?;
+                 Some(style_fill(self.format_scheme, reference, self.theme))
+             })
++        })
+     }
+ 
+     fn resolved_outline(&self, nodes: &[Option<&ShapeNode>]) -> Option<ShapeOutline> {
+-        let mut outline = nodes.iter().flatten().find_map(|node| {
+-            let reference = node_style(node)?.line.as_ref()?;
+-            Some(style_outline(self.format_scheme, reference, self.theme).unwrap_or_default())
+-        });
++        let mut outline = None;
+         for node in nodes.iter().rev().flatten() {
++            if let Some(reference) = node_style(node).and_then(|style| style.line.as_ref()) {
++                outline =
++                    Some(style_outline(self.format_scheme, reference, self.theme).unwrap_or_default());
++            }
+             if node_style(node).is_some_and(|style| style.line_disabled) {
+                 outline = Some(ShapeOutline::default());
+             }
+@@ -2636,9 +2632,9 @@
+             shape.placeholder.as_ref(),
+             false,
+         );
++        // OpenDuru: an edit moves the text of a source shape too
++        body_cascade.anchor_override = shape.text_anchor.map(pptx_edit::TextVerticalAnchor::as_str);
+         if shape.source_id == 0 {
+-            body_cascade.anchor_override =
+-                shape.text_anchor.map(pptx_edit::TextVerticalAnchor::as_str);
+             body_cascade.autofit_override = shape.autofit.map(|mode| match mode {
+                 pptx_edit::TextAutofitMode::Normal => TextAutofit::Normal {
+                     font_scale: None,
+@@ -2680,7 +2676,7 @@
+                 transform,
+                 space,
+                 if shape.kind == ShapeKind::Shape {
+-                    preset_text_inset(geometry, adjust_values.get("adj").copied(), rect.w, rect.h)
++                    preset_text_inset(geometry, adjust_values, rect.w, rect.h)
+                 } else {
+                     geometry_text_inset(original, rect)
+                 },
+@@ -3267,11 +3263,15 @@
+ 
+     fn push_pattern_shape(
+         &mut self,
+-        base: Primitive,
++        mut base: Primitive,
+         paths: &[CustomGeometryPath],
+         pattern: PatternPaint,
+         pattern_shadow: Option<Shadow>,
+     ) -> Result<(), RenderError> {
++        // OPENDURU PATCH 0014: a shape of several parts (a folded corner, a cube) keeps the even mix.
++        if let Primitive::Shape { fill, .. } = &mut base {
++            *fill = Some(pattern.flat.clone());
++        }
+         if !self.push_shape(base, paths, None)? {
+             return Ok(());
+         }
+@@ -3293,6 +3293,7 @@
+                 .any(|prefix| geometry.starts_with(prefix))
+             || !pattern::is_closed(path)
+         {
++            *fill = None;
+             return Ok(());
+         }
+         *fill = Some(pattern.background);
+@@ -4651,6 +4652,9 @@
+     alignment: Option<String>,
+     level: u32,
+     bullet: Option<Bullet>,
++    /// OpenDuru: the place a list edit gave the paragraph.
++    hang: Option<pptx_parse::ParagraphHang>,
++    line_spacing: Option<f64>,
+     runs: Vec<ContentRun>,
+     /// `a:endParaRPr/@lang` of the source paragraph.
+     end_language: Option<String>,
+@@ -5180,11 +5184,8 @@
+                     source.and_then(|body| source_paragraph(body, &story.id, &paragraph.id))
+                 })
+                 .collect();
+-            let neighbours = if with_languages {
+-                sourced_neighbours(&resolved)
+-            } else {
+-                Vec::new()
+-            };
++            // OPENDURU PATCH 0011: 줄을 나눌 때도 글의 언어가 필요해, 그릴 때도 언어를 함께 넘긴다
++            let neighbours = sourced_neighbours(&resolved);
+             story
+                 .paragraphs
+                 .iter()
+@@ -5224,7 +5225,7 @@
+                     } else {
+                         mirror_languages(&sources, &live, slide_number)
+                     };
+-                    let mut live_languages = if with_languages {
++                    let mut live_languages =
+                         if paragraph.source_paragraphs.len() > 1 || source_para.is_some() {
+                             live_run_languages(&sources, &live)
+                         } else {
+@@ -5237,10 +5238,7 @@
+                                 &live,
+                             )
+                         }
+-                    } else {
+-                        Vec::new()
+-                    }
+-                    .into_iter();
++                        .into_iter();
+                     let mut runs = Vec::with_capacity(paragraph.runs.len() + insertions.len());
+                     let mut insertion_index = 0;
+                     let mut offset = 0;
+@@ -5335,6 +5333,8 @@
+                             .bullet_json
+                             .as_deref()
+                             .and_then(|json| serde_json::from_str(json).ok()),
++                        hang: paragraph.hang.clone(),
++                        line_spacing: paragraph.line_spacing,
+                         runs,
+                         end_language: source_para
+                             .and_then(|source| source.end_properties.as_ref())
+@@ -5505,6 +5505,8 @@
+                 alignment: paragraph.properties.alignment.clone(),
+                 level: paragraph.properties.level,
+                 bullet: paragraph.properties.bullet.clone(),
++                hang: None,
++                line_spacing: None,
+                 runs: paragraph
+                     .runs
+                     .iter()
+@@ -5554,6 +5556,8 @@
+     bullet_style: Option<ResolvedStyle>,
+     /// `a:pPr/@rtl`: margins, indent, bullet and run order mirror.
+     rtl: bool,
++    /// OpenDuru: story ranges whose words stay whole: Korean text without `a:pPr/@latinLnBrk`.
++    whole_words: Vec<(u32, u32)>,
+     runs: Vec<ResolvedRun>,
+     languages: Vec<TextLanguage>,
+     links: Vec<TextLink>,
+@@ -5627,8 +5631,19 @@
+         .iter()
+         .enumerate()
+         .map(move |(index, paragraph)| {
+-            let properties =
++            let mut properties =
+                 cascade.paragraph_properties(index, paragraph.level, paragraph.bullet.as_ref());
++            if let Some(hang) = &paragraph.hang {
++                properties.margin_left = Some(hang.margin_left);
++                properties.indent = Some(hang.indent);
++                if let Some(font) = &hang.font {
++                    properties.bullet_font =
++                        Some(pptx_parse::BulletFont::Typeface(font.clone()));
++                }
++            }
++            if let Some(value) = paragraph.line_spacing {
++                properties.line_spacing = Some(pptx_parse::LineSpacing::Percent { value });
++            }
+             let end_properties = if paragraph.runs.is_empty() {
+                 cascade.end_run_properties(index)
+             } else {
+@@ -5797,6 +5812,11 @@
+             bullet_style,
+             marker,
+             rtl: properties.rtl.unwrap_or(false),
++            whole_words: if properties.latin_line_break == Some(true) {
++                Vec::new()
++            } else {
++                korean_ranges(&paragraph.runs, paragraph_start, language)
++            },
+             runs,
+         });
+         story_offset = story_offset.saturating_add(1);
+@@ -6441,6 +6461,7 @@
+             marker,
+             bullet_style,
+             rtl,
++            whole_words,
+             runs,
+             languages: _,
+             links: _,
+@@ -6466,6 +6487,11 @@
+         }
+         key_f32(&mut key, *default_tab_px);
+         key.push(u8::from(*rtl));
++        key_u32(&mut key, whole_words.len() as u32);
++        for (start, end) in whole_words {
++            key_u32(&mut key, *start);
++            key_u32(&mut key, *end);
++        }
+         key_opt_str(&mut key, marker);
+         match bullet_style {
+             Some(style) => {
+@@ -6780,6 +6806,12 @@
+             paragraph,
+             points_to_px(autofit_size_pt(style.font_size_pt, scale)),
+         );
++        // OpenDuru: the caret of an empty paragraph stands where its first letter will
++        let x = match paragraph.align {
++            TextAlign::Center => x + (width / 2.0).max(0.0),
++            TextAlign::Right => x + width.max(0.0),
++            TextAlign::Left | TextAlign::Justify => x,
++        };
+         return Ok(vec![PositionedTextLine {
+             column_offset: 0.0,
+             x,
+@@ -7060,6 +7092,7 @@
+         marker: None,
+         bullet_style: None,
+         rtl: false,
++        whole_words: Vec::new(),
+         runs: vec![ResolvedRun {
+             text: value.clone(),
+             start: paragraph.runs[0].start,
+@@ -7122,6 +7155,48 @@
+     y_offset: f32,
+ }
+ 
++/// OpenDuru: the ranges of Korean text, in story offsets.
++fn korean_ranges(runs: &[ContentRun], start: u32, default_language: Option<&str>) -> Vec<(u32, u32)> {
++    let mut ranges: Vec<(u32, u32)> = Vec::new();
++    let mut offset = start;
++    for run in runs {
++        for (range, language) in &run.languages {
++            let tag = language.as_deref().or(default_language).unwrap_or_default();
++            if !tag.get(..2).is_some_and(|tag| tag.eq_ignore_ascii_case("ko")) {
++                continue;
++            }
++            let at = |byte: usize| offset + run.text.get(..byte).map_or(0, utf16_len);
++            ranges.push((at(range.start), at(range.end)));
++        }
++        offset = offset.saturating_add(utf16_len(&run.text));
++    }
++    ranges
++}
++
++/// OpenDuru: the byte offsets between two characters of one Korean word. PowerPoint wraps Korean text only at
++/// spaces unless the paragraph turns `latinLnBrk` on; Han and kana in it follow too.
++fn korean_word_insides(paragraph: &ResolvedParagraph) -> HashSet<usize> {
++    let mut insides = HashSet::new();
++    if paragraph.whole_words.is_empty() {
++        return insides;
++    }
++    let korean = |at: u32| paragraph.whole_words.iter().any(|(start, end)| (*start..*end).contains(&at));
++    let (mut byte, mut before) = (0, None::<(bool, bool, bool)>);
++    for run in &paragraph.runs {
++        let mut at = run.start;
++        for character in run.text.chars() {
++            let here = (korean(at), character.is_whitespace(), browser_default_advance(character) == 1.0);
++            if before.is_some_and(|last| last.0 && here.0 && !last.1 && (last.2 || here.2)) {
++                insides.insert(byte);
++            }
++            before = Some(here);
++            at += character.len_utf16() as u32;
++            byte += character.len_utf8();
++        }
++    }
++    insides
++}
++
+ fn shape_paragraph(
+     fonts: &FontStore,
+     paragraph: &ResolvedParagraph,
+@@ -7132,8 +7207,10 @@
+         .iter()
+         .map(|run| run.text.as_str())
+         .collect::<String>();
++    let insides = korean_word_insides(paragraph);
+     let breaks = presentation_break_opportunities(&full_text)
+         .into_iter()
++        .filter(|value| value.mandatory || !insides.contains(&value.byte_index))
+         .map(|value| (value.byte_index, value.mandatory))
+         .collect::<HashMap<_, _>>();
+     let mut clusters = Vec::new();
+@@ -9162,29 +9239,213 @@
+     };
+     preset_text_inset(
+         &shape.geometry,
+-        shape.adjust_values.get("adj").copied(),
++        &shape.adjust_values,
+         rect.w,
+         rect.h,
+     )
+ }
+ 
+-fn preset_text_inset(geometry: &str, adjust: Option<f64>, width: f32, height: f32) -> [f32; 4] {
+-    const DIAGONAL: f32 = std::f32::consts::FRAC_1_SQRT_2;
++/// OPENDURU PATCH 0001: the `a:rect` of the presets that decks write text into (ECMA-376
++/// presetShapeDefinitions). `adjust` holds guide values as fractions of 100000.
++fn preset_text_inset(
++    geometry: &str,
++    adjust: &BTreeMap<String, f64>,
++    width: f32,
++    height: f32,
++) -> [f32; 4] {
++    const CURVE: f32 = 1.0 - std::f32::consts::FRAC_1_SQRT_2;
++    let (w, h) = (width, height);
++    let ss = w.min(h).max(f32::EPSILON);
++    let adj = |name: &str, default: f32, max: f32| {
++        adjust
++            .get(name)
++            .or_else(|| (name == "adj1").then(|| adjust.get("adj")).flatten())
++            .map_or(default, |value| *value as f32)
++            .clamp(0.0, max)
++    };
++    let all = |inset: f32| [inset; 4];
++    let sides = |x: f32, y: f32| [x, y, x, y];
++    let within = |left: f32, top: f32, right: f32, bottom: f32| {
++        [w * left, h * top, w * (1.0 - right), h * (1.0 - bottom)]
++    };
++    // An arrow's text keeps to its shaft and runs into the head until the head narrows to it:
++    // (gap beside the shaft, how far the text stays from the tip).
++    let arrow = |long: f32, across: f32| {
++        let gap = across * (1.0 - adj("adj1", 0.5, 1.0)) / 2.0;
++        let head = ss * adj("adj2", 0.5, long / ss);
++        (gap, head * (1.0 - gap / (across / 2.0).max(f32::EPSILON)))
++    };
+     match geometry {
+-        "roundRect" | "round1Rect" | "round2SameRect" | "round2DiagRect" => {
+-            let adjust = adjust.unwrap_or(0.16667).clamp(0.0, 0.5) as f32;
+-            let inset = width.min(height) * adjust * (1.0 - DIAGONAL);
+-            if geometry == "round1Rect" {
+-                [0.0, 0.0, inset, 0.0]
++        "roundRect" | "round2SameRect" | "round2DiagRect" => {
++            all(ss * adj("adj1", 0.16667, 0.5) * CURVE)
++        }
++        "round1Rect" => [0.0, 0.0, ss * adj("adj1", 0.16667, 0.5) * CURVE, 0.0],
++        "flowChartAlternateProcess" => all(ss / 6.0 * CURVE),
++        "wedgeRoundRectCallout" => all(ss * adj("adj3", 0.16667, 0.5) * CURVE),
++        "snip1Rect" => {
++            let cut = ss * adj("adj1", 0.16667, 0.5) / 2.0;
++            [0.0, cut, cut, 0.0]
++        }
++        "snip2SameRect" => {
++            let top = ss * adj("adj1", 0.16667, 0.5) / 2.0;
++            let bottom = ss * adj("adj2", 0.0, 0.5) / 2.0;
++            [top.max(bottom), top, top.max(bottom), bottom]
++        }
++        "snip2DiagRect" => all(ss * adj("adj1", 0.0, 0.5).max(adj("adj2", 0.16667, 0.5)) / 2.0),
++        "ellipse" | "wedgeEllipseCallout" | "flowChartConnector" | "flowChartOr"
++        | "flowChartSummingJunction" | "donut" | "noSmoking" | "smileyFace" => {
++            sides(w * CURVE / 2.0, h * CURVE / 2.0)
++        }
++        "rightArrow" => {
++            let (gap, tip) = arrow(w, h);
++            [0.0, gap, tip, gap]
++        }
++        "leftArrow" => {
++            let (gap, tip) = arrow(w, h);
++            [tip, gap, 0.0, gap]
++        }
++        "notchedRightArrow" => {
++            let (gap, tip) = arrow(w, h);
++            [tip, gap, tip, gap]
++        }
++        "stripedRightArrow" => {
++            let (gap, tip) = arrow(w, h);
++            [ss * 5.0 / 32.0, gap, tip, gap]
++        }
++        "leftRightArrow" => {
++            let (gap, tip) = arrow(w / 2.0, h);
++            [tip, gap, tip, gap]
++        }
++        "upArrow" => {
++            let (gap, tip) = arrow(h, w);
++            [gap, tip, gap, 0.0]
++        }
++        "downArrow" => {
++            let (gap, tip) = arrow(h, w);
++            [gap, 0.0, gap, tip]
++        }
++        "upDownArrow" => {
++            let (gap, tip) = arrow(h / 2.0, w);
++            [gap, tip, gap, tip]
++        }
++        "rightArrowCallout" => [0.0, 0.0, w * (1.0 - adj("adj4", 0.64977, 1.0)), 0.0],
++        "leftArrowCallout" => [w * (1.0 - adj("adj4", 0.64977, 1.0)), 0.0, 0.0, 0.0],
++        "downArrowCallout" => [0.0, 0.0, 0.0, h * (1.0 - adj("adj4", 0.64977, 1.0))],
++        "upArrowCallout" => [0.0, h * (1.0 - adj("adj4", 0.64977, 1.0)), 0.0, 0.0],
++        "homePlate" => [0.0, 0.0, ss * adj("adj1", 0.5, w / ss) / 2.0, 0.0],
++        "chevron" => {
++            let point = ss * adj("adj1", 0.5, w / ss);
++            if w > point * 2.0 { sides(point, 0.0) } else { [0.0; 4] }
++        }
++        "triangle" => {
++            let left = w * adj("adj1", 0.5, 1.0) / 2.0;
++            [left, h / 2.0, w / 2.0 - left, 0.0]
++        }
++        "rtTriangle" => within(1.0 / 12.0, 7.0 / 12.0, 7.0 / 12.0, 11.0 / 12.0),
++        "diamond" | "flowChartDecision" => within(0.25, 0.25, 0.75, 0.75),
++        "parallelogram" => {
++            let max = w / ss;
++            let inset = (1.0 + 5.0 * adj("adj1", 0.25, max) / max) / 12.0;
++            sides(w * inset, h * inset)
++        }
++        "trapezoid" => {
++            let max = w / ss / 2.0;
++            let lean = adj("adj1", 0.25, max) / max / 3.0;
++            [w * lean, h * lean, w * lean, 0.0]
++        }
++        "hexagon" => {
++            let half = w / ss / 4.0;
++            let slope = adj("adj1", 0.25, half * 2.0) - half;
++            let steps = if slope > 0.0 {
++                4.0 + (slope / half) * 3.0
+             } else {
+-                [inset; 4]
++                2.0 + ((slope + half) / half) * 2.0
++            };
++            sides(w * steps / 24.0, h * steps / 24.0)
++        }
++        "octagon" => all(ss * adj("adj1", 0.29289, 0.5) / 2.0),
++        "plus" => {
++            let arm = ss * adj("adj1", 0.25, 0.5);
++            if w > h { sides(0.0, arm) } else { sides(arm, 0.0) }
++        }
++        "plaque" => all(ss * adj("adj1", 0.16667, 0.5) * std::f32::consts::FRAC_1_SQRT_2),
++        "bracketPair" => all(ss * adj("adj1", 0.16667, 0.5) * CURVE),
++        "bracePair" => {
++            let arm = ss * adj("adj1", 0.08333, 0.25);
++            sides(arm * (1.0 + CURVE), arm * CURVE)
++        }
++        "bevel" | "frame" => all(ss * adj("adj1", 0.125, 0.5)),
++        "can" => {
++            let lid = ss * adj("adj1", 0.25, 0.5 * h / ss) / 2.0;
++            [0.0, lid * 2.0, 0.0, lid]
++        }
++        "cube" => {
++            let depth = ss * adj("adj1", 0.25, 1.0);
++            [0.0, depth, depth, 0.0]
++        }
++        "foldedCorner" => [0.0, 0.0, 0.0, ss * adj("adj1", 0.16667, 0.5)],
++        "horizontalScroll" => {
++            let roll = ss * adj("adj1", 0.125, 0.25);
++            [roll, roll, roll / 2.0, roll]
++        }
++        "verticalScroll" => {
++            let roll = ss * adj("adj1", 0.125, 0.25);
++            [roll, roll, roll, roll / 2.0]
++        }
++        "ribbon" | "ribbon2" => {
++            let side = w * (1.0 - adj("adj2", 0.5, 0.75).max(0.25)) / 2.0;
++            let fold = h * adj("adj1", 0.16667, 0.33333);
++            if geometry == "ribbon" {
++                [side, fold, side, 0.0]
++            } else {
++                [side, 0.0, side, fold]
+             }
+         }
+-        "ellipse" => {
+-            let x = width * (1.0 - DIAGONAL) / 2.0;
+-            let y = height * (1.0 - DIAGONAL) / 2.0;
+-            [x, y, x, y]
++        "cloud" | "cloudCallout" => within(
++            2977.0 / 21600.0,
++            3262.0 / 21600.0,
++            17087.0 / 21600.0,
++            17337.0 / 21600.0,
++        ),
++        "heart" => within(1.0 / 6.0, 0.25, 5.0 / 6.0, 2.0 / 3.0),
++        "star5" => {
++            // Inner points of the star; the defaults make the regular one.
++            let (hf, vf) = (1.05146, 1.10557);
++            let ratio = adj("adj1", 0.19098, 0.5) * 2.0;
++            let (rx, ry) = (w / 2.0 * hf * ratio, h / 2.0 * vf * ratio);
++            let middle = h / 2.0 * vf;
++            let (x, top) = (rx * 0.95106, middle - ry * 0.30902);
++            [w / 2.0 - x, top.max(0.0), w / 2.0 - x, (h - middle - ry).max(0.0)]
++        }
++        "flowChartTerminator" => within(
++            1018.0 / 21600.0,
++            3163.0 / 21600.0,
++            20582.0 / 21600.0,
++            18437.0 / 21600.0,
++        ),
++        "flowChartInputOutput" | "flowChartPreparation" | "flowChartManualOperation" => {
++            within(0.2, 0.0, 0.8, 1.0)
+         }
++        "flowChartPredefinedProcess" => within(0.125, 0.0, 0.875, 1.0),
++        "flowChartInternalStorage" => within(0.125, 0.125, 1.0, 1.0),
++        "flowChartDocument" => within(0.0, 0.0, 1.0, 17322.0 / 21600.0),
++        "flowChartMultidocument" => within(
++            0.0,
++            3675.0 / 21600.0,
++            18595.0 / 21600.0,
++            18022.0 / 21600.0,
++        ),
++        "flowChartManualInput" | "flowChartPunchedCard" => within(0.0, 0.2, 1.0, 1.0),
++        "flowChartPunchedTape" => within(0.0, 0.2, 1.0, 0.8),
++        "flowChartOffpageConnector" => within(0.0, 0.0, 1.0, 0.8),
++        "flowChartMagneticDisk" => within(0.0, 1.0 / 3.0, 1.0, 5.0 / 6.0),
++        "flowChartMagneticDrum" | "flowChartOnlineStorage" | "flowChartDisplay" => {
++            within(1.0 / 6.0, 0.0, if geometry == "flowChartMagneticDrum" { 2.0 / 3.0 } else { 5.0 / 6.0 }, 1.0)
++        }
++        "flowChartExtract" => within(0.25, 0.5, 0.75, 1.0),
++        "flowChartMerge" => within(0.25, 0.0, 0.75, 0.5),
++        "flowChartCollate" | "flowChartSort" => within(0.25, 0.25, 0.75, 0.75),
++        "flowChartDelay" => [0.0, h * CURVE / 2.0, w * CURVE / 2.0, h * CURVE / 2.0],
+         _ => [0.0; 4],
+     }
+ }
+@@ -11144,7 +11405,10 @@
+             w: 400.0,
+             h: 200.0,
+         };
+-        let insets = |preset, adjust| preset_text_inset(preset, adjust, frame.w, frame.h);
++        let insets = |preset, adjust: Option<f64>| {
++            let adjust = adjust.map(|value| ("adj".to_string(), value)).into_iter().collect();
++            preset_text_inset(preset, &adjust, frame.w, frame.h)
++        };
+         assert_eq!(insets("rect", None), [0.0; 4]);
+         let default = insets("roundRect", None);
+         let curve = 1.0 - std::f32::consts::FRAC_1_SQRT_2;
+@@ -11387,6 +11651,7 @@
+             marker: None,
+             bullet_style: None,
+             rtl: false,
++            whole_words: Vec::new(),
+             runs: vec![ResolvedRun {
+                 text: text.to_owned(),
+                 start: 0,
+@@ -11682,6 +11947,7 @@
+                 marker: None,
+                 bullet_style: None,
+                 rtl: false,
++                whole_words: Vec::new(),
+                 runs: [style.clone(), changed.clone(), style.clone()]
+                     .into_iter()
+                     .enumerate()
+@@ -11769,6 +12035,7 @@
+                 marker: None,
+                 bullet_style: None,
+                 rtl: false,
++                whole_words: Vec::new(),
+                 runs: parts
+                     .iter()
+                     .map(|text| {
+@@ -11850,6 +12117,7 @@
+                 marker: None,
+                 bullet_style: None,
+                 rtl: false,
++                whole_words: Vec::new(),
+                 runs: vec![ResolvedRun {
+                     text: text.to_owned(),
+                     start: 0,

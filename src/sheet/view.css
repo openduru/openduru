@@ -1,0 +1,24 @@
+/* 엑셀 탭 */
+#sheet-page { position: absolute; inset: 0; z-index: 3; background: var(--surface); color: var(--text); }
+#sheet-page[hidden] { display: none; }
+.osh { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; height: 100%; }
+.osh > .osh-tools { grid-row: 1; } .osh > .osh-top { grid-row: 2; }
+.osh-top { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.osh-at { flex: none; width: 92px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; border: 1px solid var(--line); border-radius: 6px; padding: 5px 4px; font-size: 13px; }
+.osh-val { flex: 1; min-width: 0; box-sizing: border-box; height: 30px; line-height: 20px; margin: 0; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; white-space: pre; resize: none; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; } .osh-val:focus { overflow: auto; }
+.osh-more { flex: none; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; } .osh-more:empty { display: none; } .osh-more a { color: var(--accent); margin-left: 8px; }
+.osh-add { flex: none; width: 28px; height: 28px; padding: 0; border: 0; background: none; font-size: 16px; } .osh-add[hidden] { display: none; }
+.osh-find { display: flex; align-items: center; gap: 4px; } .osh-find[hidden] { display: none; } .osh-look, .osh-unfind { flex: none; width: 30px; height: 30px; padding: 0; border-color: transparent; background: none; } .osh-find input { width: 170px; height: 30px; padding: 0 10px; border: 1px solid var(--btn-border); border-radius: 6px; background: var(--surface); color: var(--text); } .osh-find button { width: 30px; height: 30px; padding: 0; } .osh-find span { min-width: 48px; font-size: 12px; color: var(--muted); }
+.osh-main { grid-row: 3; position: relative; min-height: 0; overflow: hidden; background: #fff; }
+.osh-scroll { position: absolute; inset: 0; overflow: auto; outline: none; } .osh-scroll > canvas { position: sticky; left: 0; top: 0; display: block; } .osh-scroll > i { position: absolute; left: 0; top: 0; width: 1px; height: 1px; }
+.osh-note { position: absolute; z-index: 2; max-width: 280px; padding: 8px 10px; border: 1px solid #d6b656; background: #fff9db; color: #422006; font-size: 12px; line-height: 1.5; border-radius: 6px; white-space: pre-wrap; pointer-events: none; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); } .osh-note[hidden] { display: none; } .osh-note b { display: block; }
+.osh-bottom { grid-row: 4; display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding: 0 10px; height: 38px; }
+.osh-tabs { flex: 1; min-width: 0; display: flex; gap: 2px; overflow-x: auto; height: 100%; align-items: flex-start; scrollbar-width: thin; }
+.osh-tabs button { flex: none; height: 30px; padding: 0 14px; border: 0; border-top: 3px solid transparent; border-radius: 0 0 6px 6px; background: none; font-weight: 400; font-size: 13px; }
+.osh-tabs button[aria-selected=true] { background: var(--surface-2); font-weight: 600; color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+.osh-part { position: absolute; z-index: 1; left: 0; right: 14px; bottom: 14px; padding: 6px 12px; background: var(--warn-bg); color: var(--warn-fg); font-size: 13px; }
+.osh-part.all { inset: 0; display: grid; place-content: center; background: var(--surface); color: var(--text); font-size: 14px; }
+.osh-part[hidden] { display: none; }
+.osh-sum { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.osh-zoom { flex: none; display: flex; align-items: center; gap: 2px; font-size: 12px; } .osh-zoom button { width: 28px; height: 28px; padding: 0; border: 0; background: none; font-size: 16px; } .osh-zoom output { width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .osh-find span, .osh-sum { display: none; } .osh-find input { width: 110px; } }

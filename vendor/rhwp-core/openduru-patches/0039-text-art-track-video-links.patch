@@ -1,0 +1,3468 @@
+diff --git a/crates/rhwp-ooxml-chart/src/lib.rs b/crates/rhwp-ooxml-chart/src/lib.rs
+index eb7b8e4..0c8b9fa 100644
+--- a/crates/rhwp-ooxml-chart/src/lib.rs
++++ b/crates/rhwp-ooxml-chart/src/lib.rs
+@@ -493,6 +493,29 @@ pub struct OoxmlSeries {
+     /// (`c:marker`) 의 spPr 은 제외. 없으면 렌더러가 Office 기본 2.25pt 를 쓴다
+     /// (한컴 꺽은선형 실측 3px = 2.25pt).
+     pub line_width_emu: Option<u32>,
++    /// OPENDURU PATCH 0039: `c:trendline`
++    pub trendlines: Vec<Trendline>,
++}
++
++/// OPENDURU PATCH 0039: 추세선의 종류
++#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
++pub enum TrendKind {
++    #[default]
++    Linear,
++    Log,
++    Exp,
++    Power,
++    Poly(usize),
++    MovingAverage(usize),
++}
++
++/// OPENDURU PATCH 0039: 추세선 하나
++#[derive(Debug, Clone, Default, PartialEq)]
++pub struct Trendline {
++    pub kind: TrendKind,
++    pub name: Option<String>,
++    pub color: Option<u32>,
++    pub width_emu: Option<u32>,
+ }
+ 
+ impl OoxmlChart {
+diff --git a/crates/rhwp-ooxml-chart/src/parser.rs b/crates/rhwp-ooxml-chart/src/parser.rs
+index ddee531..89de137 100644
+--- a/crates/rhwp-ooxml-chart/src/parser.rs
++++ b/crates/rhwp-ooxml-chart/src/parser.rs
+@@ -132,6 +132,9 @@ struct ParseState {
+     // 열린 점별 `c:dLbl` — 닫힐 때 계열의 `data_label_points` 로 옮긴다.
+     cur_d_lbl: Option<DataLabelPoint>,
+     in_separator: bool,
++    /// OPENDURU PATCH 0039: 지금 읽는 `c:trendline`과 `c:name` 안인지
++    trend: Option<super::Trendline>,
++    in_trend_name: bool,
+     // `c:legend` 요소를 만났는지 — 없으면 한컴처럼 범례를 그리지 않는다.
+     saw_legend: bool,
+     // [#6624] 글꼴 크기·선 굵기 문맥. c:chart 밖의 c:txPr 만 차트 전체 기본 글꼴이고,
+@@ -404,6 +407,10 @@ pub fn parse_chart_xml(xml: &[u8]) -> Option<OoxmlChart> {
+ fn handle_start(e: &quick_xml::events::BytesStart, chart: &mut OoxmlChart, st: &mut ParseState) {
+     let name = e.local_name();
+     let name_bytes = name.as_ref().as_bytes();
++    if st.trend.is_some() || (name_bytes == b"trendline" && st.cur_series.is_some()) {
++        trend_start(e, name_bytes, st);
++        return;
++    }
+     match name_bytes {
+         b"hncChartStyle" => {
+             chart.color_index = attr_val(e, "colorIndex").and_then(|v| v.parse().ok());
+@@ -1055,7 +1062,81 @@ fn handle_start(e: &quick_xml::events::BytesStart, chart: &mut OoxmlChart, st: &
+     }
+ }
+ 
++/// OPENDURU PATCH 0039: `c:trendline` 안. 선의 색과 굵기가 계열의 것으로 읽히지 않게 따로 받는다
++fn trend_start(e: &quick_xml::events::BytesStart, name: &[u8], st: &mut ParseState) {
++    use super::TrendKind;
++    let trend = st.trend.get_or_insert_with(Default::default);
++    let number = |min: usize| {
++        attr_val(e, "val")
++            .and_then(|v| v.parse::<usize>().ok())
++            .map(|v| v.max(min))
++    };
++    match name {
++        b"name" => {
++            st.in_trend_name = true;
++            st.in_v = true;
++            st.cur_text_buf.clear();
++        }
++        b"ln" => trend.width_emu = attr_val(e, "w").and_then(|v| v.parse().ok()),
++        b"srgbClr" => {
++            if trend.color.is_none() {
++                trend.color = attr_val(e, "val").and_then(|v| parse_rgb_hex(&v));
++            }
++        }
++        b"schemeClr" => {
++            if trend.color.is_none() {
++                trend.color = attr_val(e, "val")
++                    .and_then(|v| scheme_color(&v, st.hancom_default_palette));
++            }
++        }
++        b"trendlineType" => {
++            trend.kind = match attr_val(e, "val").as_deref() {
++                Some("log") => TrendKind::Log,
++                Some("exp") => TrendKind::Exp,
++                Some("power") => TrendKind::Power,
++                Some("poly") => TrendKind::Poly(2),
++                Some("movingAvg") => TrendKind::MovingAverage(2),
++                _ => TrendKind::Linear,
++            };
++        }
++        b"order" => {
++            if let (TrendKind::Poly(n), Some(v)) = (&mut trend.kind, number(2)) {
++                *n = v.min(6);
++            }
++        }
++        b"period" => {
++            if let (TrendKind::MovingAverage(n), Some(v)) = (&mut trend.kind, number(2)) {
++                *n = v;
++            }
++        }
++        _ => {}
++    }
++}
++
++fn trend_end(name: &[u8], st: &mut ParseState) {
++    match name {
++        b"name" if st.in_trend_name => {
++            st.in_trend_name = false;
++            st.in_v = false;
++            let text = std::mem::take(&mut st.cur_text_buf);
++            if let Some(trend) = st.trend.as_mut() {
++                trend.name = Some(text);
++            }
++        }
++        b"trendline" => {
++            if let (Some(trend), Some(ser)) = (st.trend.take(), st.cur_series.as_mut()) {
++                ser.trendlines.push(trend);
++            }
++        }
++        _ => {}
++    }
++}
++
+ fn handle_end(name: &[u8], chart: &mut OoxmlChart, st: &mut ParseState) {
++    if st.trend.is_some() {
++        trend_end(name, st);
++        return;
++    }
+     match name {
+         b"v" => {
+             st.in_v = false;
+diff --git a/crates/rhwp-ooxml-chart/src/renderer.rs b/crates/rhwp-ooxml-chart/src/renderer.rs
+index 34a90e3..6d299dd 100644
+--- a/crates/rhwp-ooxml-chart/src/renderer.rs
++++ b/crates/rhwp-ooxml-chart/src/renderer.rs
+@@ -16,6 +16,7 @@ mod chart_3d;
+ mod legend_style;
+ mod plots;
+ mod text_style;
++mod trend;
+ use cartesian_layout::{CartesianLayout, CategoryLabelLayout, FRAME_PAD, TICK_GAP};
+ use chart_3d::render_bars_3d;
+ use legend_style::LegendFlow;
+@@ -793,6 +794,7 @@ pub fn render_chart_svg_with_text_measure(
+             _ => {}
+         }
+     }
++    trend::render(&mut svg, chart, [plot_x, plot_y, plot_w, plot_h], &layout);
+     plots::render_axis_titles(
+         &mut svg,
+         chart,
+@@ -2917,6 +2919,7 @@ fn legend_items(chart: &OoxmlChart) -> Vec<(String, u32, SwatchKind)> {
+             if legend_order_reversed(chart) {
+                 items.reverse();
+             }
++            items.extend(trend::legend_items(chart));
+             items
+         }
+     }
+diff --git a/crates/rhwp-ooxml-chart/src/renderer/cartesian_layout.rs b/crates/rhwp-ooxml-chart/src/renderer/cartesian_layout.rs
+index 04efef4..2fec3cb 100644
+--- a/crates/rhwp-ooxml-chart/src/renderer/cartesian_layout.rs
++++ b/crates/rhwp-ooxml-chart/src/renderer/cartesian_layout.rs
+@@ -234,8 +234,8 @@ pub(super) fn automatic_scale(
+     let line_height = axis_line_height(font);
+     if vertical {
+         // openduru 0036: 윈도우 정품은 그림 높이 202px(음수와 양수가 섞여 항목 이름이 안으로 든 차트)에서 여덟 칸을
+-        // 허락한다(-19,47→-30~50, -38,95→-60~100). 187px 7칸·137px 5칸과 함께 맞는 값은 1.35~1.45배다.
+-        let limit = (length.abs() / (line_height * 1.44))
++        // 허락한다(-19,47→-30~50, -38,95→-60~100). 187px 7칸·137px 5칸과 함께 맞는 값은 1.35~1.45배다(14pt에서 높이 242px 일곱 칸까지 맞추면 1.42 아래).
++        let limit = (length.abs() / (line_height * 1.4))
+             .floor()
+             .clamp(3.0, 10.0);
+         return nice_steps(span)
+@@ -281,6 +281,63 @@ fn fits_horizontal_ticks(
+     count <= 10.0 + 1e-9 && length.abs() / count >= label_width(scale) * HORIZONTAL_LABEL_PITCH
+ }
+ 
++/// openduru 0039: 범위나 눈금 간격이 적힌 세로 값축. 정품(윈도우 한글 2024)에서 높이 두 가지와 범위·간격 24가지를
++/// 넣어 견주었다. 적힌 간격은 그대로 쓰고(글은 겹치면 건너뛴다), 없으면 그 범위에서 저절로 정하는 축과 같은
++/// 규칙으로 고른다. 적히지 않은 끝은 적힌 끝에서 간격만큼씩 나아가 정한다(0·최소 -5 → -5~15, 최소 2 → 2~17).
++fn stored_vertical_scale(
++    axis: &OoxmlAxis,
++    percent_stacked: bool,
++    floor: Option<f64>,
++    low: f64,
++    high: f64,
++    height: f64,
++    font: f64,
++) -> ValueScale {
++    let unit = if percent_stacked { 100.0 } else { 1.0 };
++    let fixed_min = axis
++        .minimum
++        .map(|v| v * unit)
++        .or(percent_stacked.then_some(0.0));
++    let start = fixed_min.unwrap_or(low.min(0.0));
++    let fixed_max = axis
++        .maximum
++        .map(|v| v * unit)
++        .or(percent_stacked.then_some(100.0))
++        .filter(|max| *max > start);
++    let build = |step: f64| {
++        let mut scale = scale_with_step(floor, low.min(0.0), high.max(0.0), step);
++        if let Some(min) = fixed_min {
++            scale.min = min;
++            let end = min + ((high - min) / step - 1e-9).ceil().max(1.0) * step;
++            scale.max = if end - high <= step * (0.2 + 1e-9) {
++                end + step
++            } else {
++                end
++            };
++        }
++        if let Some(max) = fixed_max {
++            scale.max = max;
++        }
++        scale
++    };
++    let count = |scale: &ValueScale| (scale.max - scale.min) / scale.step;
++    if let Some(scale) = axis
++        .major_unit
++        .map(|step| build(step * unit))
++        .filter(|scale| count(scale) <= MAX_TICK_INTERVALS)
++    {
++        return scale;
++    }
++    let span = (fixed_max.unwrap_or(high.max(start)) - start).max(f64::EPSILON);
++    let limit = (height.abs() / (axis_line_height(font) * 1.4))
++        .floor()
++        .clamp(3.0, 10.0);
++    nice_steps(span)
++        .map(build)
++        .find(|scale| count(scale) <= limit + 1e-9)
++        .unwrap_or_else(|| ValueScale::from_tuple((start, start + span, span)))
++}
++
+ /// 3D 세로 축은 최대 다섯 칸을 두고 큰 글줄에는 더 성긴 단위를 고른다.
+ /// 묶은 막대의 원래 최댓값이 눈금에 닿으면 그 범위를 유지하되 두 칸은 확보한다.
+ fn automatic_3d_vertical(min: f64, max: f64, height: f64, font: f64) -> ValueScale {
+@@ -458,8 +515,49 @@ impl ChartScales {
+             } else if horizontal {
+                 primary = automatic_scale(data_min, min, max, length, font, false, &label_width);
+             }
+-            // 저장 범위는 측정 뒤 paint에서 덮어쓰지 않고 이 결과에서 확정한다.
+-            if bars {
++            let left_axis = axis_at(chart, AxisPos::Left);
++            let percent_stacked = grouping == BarGrouping::PercentStacked;
++            // openduru 0039: 범위나 눈금 간격이 적힌 세로 값축
++            let stored_vertical = !horizontal
++                && matches!(
++                    chart.chart_type,
++                    OoxmlChartType::Column | OoxmlChartType::Line
++                )
++                && (left_axis.major_unit.is_some()
++                    || left_axis.minimum.is_some()
++                    || left_axis.maximum.is_some())
++                && (percent_stacked
++                    || left_axis.major_unit.is_some()
++                    || !left_axis
++                        .format_code
++                        .as_deref()
++                        .is_some_and(|s| s.contains('%')));
++            if stored_vertical {
++                let (low, high) = if grouping == BarGrouping::Stacked {
++                    let count = chart.series.iter().map(|s| s.values.len()).max();
++                    (0..count.unwrap_or(0)).fold((0.0_f64, 0.0_f64), |(low, high), ci| {
++                        let at = |s: &OoxmlSeries| s.values.get(ci).copied().unwrap_or(0.0);
++                        (
++                            low.min(chart.series.iter().map(|s| at(s).min(0.0)).sum()),
++                            high.max(chart.series.iter().map(|s| at(s).max(0.0)).sum()),
++                        )
++                    })
++                } else if chart.is_combo() || chart.has_secondary_axis {
++                    raw_value_bounds(chart.series.iter().filter(|s| s.axis_group == 0))
++                } else {
++                    (min, max)
++                };
++                primary = stored_vertical_scale(
++                    &left_axis,
++                    percent_stacked,
++                    positive_axis_floor(data_min, high)
++                        .filter(|_| grouping != BarGrouping::Stacked && !chart.is_3d),
++                    low,
++                    high,
++                    height,
++                    font,
++                );
++            } else if bars {
+                 let axis = axis_at(
+                     chart,
+                     if horizontal {
+diff --git a/crates/rhwp-ooxml-chart/src/renderer/trend.rs b/crates/rhwp-ooxml-chart/src/renderer/trend.rs
+new file mode 100644
+index 0000000..c2c770b
+--- /dev/null
++++ b/crates/rhwp-ooxml-chart/src/renderer/trend.rs
+@@ -0,0 +1,237 @@
++//! OPENDURU PATCH 0039: 추세선(`c:trendline`). 식은 최소제곱으로 구하고 항목 번호 1, 2, 3…을 x로 본다.
++use super::super::{OoxmlChart, OoxmlChartType, OoxmlSeries, TrendKind, Trendline};
++use super::*;
++
++const STEPS: usize = 48;
++
++/// 정품의 범례 이름
++pub(super) fn label(trend: &Trendline, series: &str) -> String {
++    if let Some(name) = trend.name.as_deref().filter(|n| !n.is_empty()) {
++        return name.to_string();
++    }
++    match trend.kind {
++        TrendKind::Linear => format!("선형 ({series})"),
++        TrendKind::Log => format!("로그 ({series})"),
++        TrendKind::Exp => format!("지수 ({series})"),
++        TrendKind::Power => format!("거듭제곱 ({series})"),
++        TrendKind::Poly(_) => format!("다항식 ({series})"),
++        TrendKind::MovingAverage(n) => format!("{n}구간의 이동 평균 ({series})"),
++    }
++}
++
++/// 정규 방정식을 풀어 `c0 + c1·x + c2·x² …`의 계수를 얻는다
++fn fit(points: &[(f64, f64)], degree: usize) -> Option<Vec<f64>> {
++    let n = degree + 1;
++    if points.len() < n {
++        return None;
++    }
++    let mut m = vec![vec![0.0; n + 1]; n];
++    for &(x, y) in points {
++        for (r, row) in m.iter_mut().enumerate() {
++            for (c, cell) in row.iter_mut().take(n).enumerate() {
++                *cell += x.powi((r + c) as i32);
++            }
++            row[n] += y * x.powi(r as i32);
++        }
++    }
++    for i in 0..n {
++        let pivot = (i..n).max_by(|&a, &b| m[a][i].abs().total_cmp(&m[b][i].abs()))?;
++        m.swap(i, pivot);
++        if m[i][i].abs() < 1e-9 {
++            return None;
++        }
++        let row = m[i].clone();
++        for (r, other) in m.iter_mut().enumerate() {
++            if r != i {
++                let k = other[i] / row[i];
++                for (cell, base) in other.iter_mut().zip(&row).skip(i) {
++                    *cell -= k * base;
++                }
++            }
++        }
++    }
++    let out: Vec<f64> = (0..n).map(|i| m[i][n] / m[i][i]).collect();
++    out.iter().all(|v| v.is_finite()).then_some(out)
++}
++
++/// 추세선이 지나는 점(값 좌표). 그릴 수 없으면 빈 목록
++pub(super) fn curve(trend: &Trendline, points: &[(f64, f64)]) -> Vec<(f64, f64)> {
++    if points.len() < 2 {
++        return Vec::new();
++    }
++    if let TrendKind::MovingAverage(n) = trend.kind {
++        return points
++            .windows(n.max(2))
++            .map(|w| {
++                let sum: f64 = w.iter().map(|p| p.1).sum();
++                (w[w.len() - 1].0, sum / w.len() as f64)
++            })
++            .collect();
++    }
++    let log_x = matches!(trend.kind, TrendKind::Log | TrendKind::Power);
++    let log_y = matches!(trend.kind, TrendKind::Exp | TrendKind::Power);
++    if points
++        .iter()
++        .any(|p| (log_x && p.0 <= 0.0) || (log_y && p.1 <= 0.0))
++    {
++        return Vec::new();
++    }
++    let moved: Vec<(f64, f64)> = points
++        .iter()
++        .map(|&(x, y)| {
++            (
++                if log_x { x.ln() } else { x },
++                if log_y { y.ln() } else { y },
++            )
++        })
++        .collect();
++    let degree = match trend.kind {
++        TrendKind::Poly(n) => n.clamp(2, 6),
++        _ => 1,
++    };
++    let Some(coef) = fit(&moved, degree) else {
++        return Vec::new();
++    };
++    let (from, to) = points
++        .iter()
++        .fold((f64::MAX, f64::MIN), |(a, b), p| (a.min(p.0), b.max(p.0)));
++    let steps = if trend.kind == TrendKind::Linear { 1 } else { STEPS };
++    (0..=steps)
++        .map(|i| {
++            let x = from + (to - from) * i as f64 / steps as f64;
++            let at = if log_x { x.ln() } else { x };
++            let y = coef.iter().rev().fold(0.0, |sum, c| sum * at + c);
++            (x, if log_y { y.exp() } else { y })
++        })
++        .collect()
++}
++
++/// 이 차트에 추세선을 그리는가. 정품처럼 쌓은 것과 입체, 원형·방사형에는 없다
++fn allowed(chart: &OoxmlChart) -> bool {
++    !chart.is_3d
++        && !chart.is_radar
++        && !chart.is_area
++        && match chart.chart_type {
++            OoxmlChartType::Column | OoxmlChartType::Bar => {
++                chart.grouping == BarGrouping::Clustered
++            }
++            OoxmlChartType::Line => chart.line_grouping == BarGrouping::Clustered,
++            OoxmlChartType::Scatter => true,
++            _ => false,
++        }
++        && !chart.is_combo()
++        && !chart.has_secondary_axis
++}
++
++pub(super) fn legend_items(chart: &OoxmlChart) -> Vec<(String, u32, SwatchKind)> {
++    if !allowed(chart) {
++        return Vec::new();
++    }
++    chart
++        .series
++        .iter()
++        .flat_map(|s| s.trendlines.iter().map(move |t| (s, t)))
++        .map(|(s, t)| (label(t, &s.name), t.color.unwrap_or(0), SwatchKind::LineOnly))
++        .collect()
++}
++
++fn data(series: &OoxmlSeries, scatter: bool) -> Vec<(f64, f64)> {
++    series
++        .values
++        .iter()
++        .enumerate()
++        .filter(|(i, _)| {
++            !series.missing_values.contains(i) && !(scatter && series.missing_x_values.contains(i))
++        })
++        .filter_map(|(i, &y)| {
++            if scatter {
++                series.x_values.get(i).map(|&x| (x, y))
++            } else {
++                Some((i as f64 + 1.0, y))
++            }
++        })
++        .collect()
++}
++
++pub(super) fn render(svg: &mut String, chart: &OoxmlChart, area: [f64; 4], layout: &CartesianLayout) {
++    if !allowed(chart) || chart.series.iter().all(|s| s.trendlines.is_empty()) {
++        return;
++    }
++    let [px, py, pw, ph] = area;
++    let scatter = chart.chart_type == OoxmlChartType::Scatter;
++    let horizontal = chart.chart_type == OoxmlChartType::Bar;
++    let (vmin, vmax, _) = layout.scales.primary.tuple();
++    let span = (vmax - vmin).max(1e-9);
++    let slots = chart
++        .series
++        .iter()
++        .map(|s| s.values.len())
++        .chain([chart.categories.len()])
++        .max()
++        .unwrap_or(1)
++        .max(1) as f64;
++    for series in &chart.series {
++        for trend in &series.trendlines {
++            let points: Vec<(f64, f64)> = curve(trend, &data(series, scatter))
++                .into_iter()
++                .map(|(x, y)| {
++                    let value = (y - vmin) / span;
++                    if scatter {
++                        let (xmin, xmax, _) = layout.scales.secondary.tuple();
++                        let across = (x - xmin) / (xmax - xmin).max(1e-9);
++                        (px + pw * across, py + ph - ph * value)
++                    } else if horizontal {
++                        (px + pw * value, py + ph - ph * (x - 0.5) / slots)
++                    } else {
++                        (px + pw * (x - 0.5) / slots, py + ph - ph * value)
++                    }
++                })
++                // 축 밖으로 나간 곳은 그리지 않는다
++                .map(|(x, y)| {
++                    let inside = x >= px - 0.5 && x <= px + pw + 0.5 && y >= py - 0.5 && y <= py + ph + 0.5;
++                    if inside { (x, y) } else { (f64::NAN, f64::NAN) }
++                })
++                .collect();
++            if points.len() > 1 {
++                svg.push_str(&format!(
++                    "<path class=\"hwp-chart-trend\" d=\"{}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{:.2}\"/>\n",
++                    polyline_path(&points),
++                    color_hex(trend.color.unwrap_or(0)),
++                    trend.width_emu.unwrap_or(9525) as f64 / 9525.0,
++                ));
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn at(kind: TrendKind, points: &[(f64, f64)]) -> Vec<(f64, f64)> {
++        curve(&Trendline { kind, ..Default::default() }, points)
++    }
++
++    #[test]
++    fn curves_pass_through_exact_data() {
++        let near = |a: f64, b: f64| assert!((a - b).abs() < 1e-6, "{a} {b}");
++        let xs = [1.0, 2.0, 3.0, 4.0, 5.0];
++        let make = |f: fn(f64) -> f64| xs.map(|x| (x, f(x))).to_vec();
++        for (kind, f) in [
++            (TrendKind::Linear, (|x| 2.0 * x + 1.0) as fn(f64) -> f64),
++            (TrendKind::Log, |x| 3.0 * x.ln() + 2.0),
++            (TrendKind::Exp, |x| 2.0 * (0.3 * x).exp()),
++            (TrendKind::Power, |x| 2.0 * x.powf(1.5)),
++            (TrendKind::Poly(2), |x| x * x - 3.0 * x + 4.0),
++        ] {
++            for (x, y) in at(kind, &make(f)) {
++                near(y, f(x));
++            }
++        }
++        assert_eq!(
++            at(TrendKind::MovingAverage(2), &[(1.0, 2.0), (2.0, 4.0), (3.0, 8.0)]),
++            [(2.0, 3.0), (3.0, 6.0)]
++        );
++        assert!(at(TrendKind::Exp, &[(1.0, 0.0), (2.0, 1.0)]).is_empty());
++    }
++}
+diff --git a/src/document_core/commands/bin_data_prune.rs b/src/document_core/commands/bin_data_prune.rs
+index 9414389..d49304b 100644
+--- a/src/document_core/commands/bin_data_prune.rs
++++ b/src/document_core/commands/bin_data_prune.rs
+@@ -104,6 +104,9 @@ fn visit_bin_data_refs(doc: &mut Document, f: &mut dyn FnMut(&mut u16, bool)) {
+             // `drawing_mut()` 이 `None` 을 주는 두 변형은 각자 캡션을 갖는다.
+             ShapeObject::Picture(pic) => {
+                 f(&mut pic.image_attr.bin_data_id);
++                    if let Some(video) = pic.video.as_mut() {
++                        f(&mut video.bin_data_id);
++                    }
+                 if let Some(caption) = pic.caption.as_mut() {
+                     visit_paragraphs(&mut caption.paragraphs, f);
+                 }
+@@ -153,6 +156,9 @@ fn visit_bin_data_refs(doc: &mut Document, f: &mut dyn FnMut(&mut u16, bool)) {
+             match control {
+                 Control::Picture(pic) => {
+                     f(&mut pic.image_attr.bin_data_id);
++                    if let Some(video) = pic.video.as_mut() {
++                        f(&mut video.bin_data_id);
++                    }
+                     if let Some(caption) = pic.caption.as_mut() {
+                         visit_paragraphs(&mut caption.paragraphs, f);
+                     }
+diff --git a/src/document_core/commands/foreign_paste.rs b/src/document_core/commands/foreign_paste.rs
+index e031bf2..0b90938 100644
+--- a/src/document_core/commands/foreign_paste.rs
++++ b/src/document_core/commands/foreign_paste.rs
+@@ -827,6 +827,9 @@ impl RemapCtx<'_> {
+         picture.image_attr.bin_data_id = self
+             .pool
+             .map_id(self.foreign, picture.image_attr.bin_data_id);
++        if let Some(video) = &mut picture.video {
++            video.bin_data_id = self.pool.map_id(self.foreign, video.bin_data_id);
++        }
+         if let Some(caption) = &mut picture.caption {
+             self.paragraphs(&mut caption.paragraphs);
+         }
+diff --git a/src/document_core/commands/master_page_ops.rs b/src/document_core/commands/master_page_ops.rs
+index 271ae9e..c9e509e 100644
+--- a/src/document_core/commands/master_page_ops.rs
++++ b/src/document_core/commands/master_page_ops.rs
+@@ -7,8 +7,10 @@ use crate::document_core::{
+     header_footer_apply_from_u8, header_footer_apply_to_u8, DocumentCore, MASTER_PAGE_APPLY_BASE,
+ };
+ use crate::error::HwpError;
++use crate::model::control::Control;
+ use crate::model::header_footer::{HeaderFooterApply, MasterPage};
+ use crate::model::paragraph::Paragraph;
++use crate::model::shape::{HorzRelTo, VertRelTo};
+ use crate::parser::tags::HWPTAG_LIST_HEADER;
+ 
+ /// 바탕쪽 하나의 조회 JSON 조각.
+@@ -29,7 +31,123 @@ fn master_page_json(index: usize, master: &MasterPage) -> String {
+     )
+ }
+ 
++/// OPENDURU PATCH 0039: 바탕쪽과 본문 사이로 옮길 수 있는 것은 종이나 쪽에 놓인 그림·도형·표·수식이다.
++/// 글자처럼 놓인 것과 문단에 매인 것은 옮기면 자리가 달라진다.
++fn movable_object(control: &Control) -> bool {
++    let common = match control {
++        Control::Picture(picture) => &picture.common,
++        Control::Shape(shape) => shape.common(),
++        Control::Table(table) => &table.common,
++        Control::Equation(equation) => &equation.common,
++        _ => return false,
++    };
++    !common.treat_as_char
++        && !matches!(common.vert_rel_to, VertRelTo::Para)
++        && !matches!(common.horz_rel_to, HorzRelTo::Para)
++}
++
++/// 문단 끝에 개체를 놓는다. 개체의 자리는 스스로 가지고 있어 글의 배치에는 닿지 않는다.
++fn append_object(para: &mut Paragraph, control: Control, data: Option<Vec<u8>>) {
++    let index = para.controls.len();
++    para.align_ctrl_data_records();
++    para.shift_for_inline_control_insert(index, para.text.chars().count());
++    para.controls.push(control);
++    para.ctrl_data_records.push(data);
++    para.char_count += 8;
++    para.control_mask |= 0x0000_0800;
++}
++
+ impl DocumentCore {
++    /// OPENDURU PATCH 0039: 본문의 개체를 바탕쪽(`apply_to` = 16 + 바탕쪽 번호)의 첫 문단으로 옮긴다.
++    pub fn move_object_to_master_native(
++        &mut self,
++        section_idx: usize,
++        para_idx: usize,
++        control_idx: usize,
++        apply_to: u8,
++    ) -> Result<String, HwpError> {
++        let slot = usize::from(apply_to)
++            .checked_sub(usize::from(MASTER_PAGE_APPLY_BASE))
++            .ok_or_else(|| HwpError::RenderError("바탕쪽 번호가 아닙니다".to_string()))?;
++        let para = self
++            .document
++            .sections
++            .get(section_idx)
++            .and_then(|section| section.paragraphs.get(para_idx))
++            .ok_or_else(|| HwpError::RenderError("문단 범위 초과".to_string()))?;
++        let control = para
++            .controls
++            .get(control_idx)
++            .filter(|control| movable_object(control))
++            .cloned()
++            .ok_or_else(|| {
++                HwpError::RenderError("쪽이나 종이에 놓인 개체만 옮길 수 있습니다".to_string())
++            })?;
++        let data = para.ctrl_data_records.get(control_idx).cloned().flatten();
++        if self.master_page_mut(section_idx, slot)?.paragraphs.is_empty() {
++            return Err(HwpError::RenderError(
++                "바탕쪽에 문단이 없습니다".to_string(),
++            ));
++        }
++        self.delete_control_native(section_idx, para_idx, control_idx)?;
++        append_object(
++            &mut self.master_page_mut(section_idx, slot)?.paragraphs[0],
++            control,
++            data,
++        );
++        self.refresh_after_master_object(section_idx);
++        Ok("{\"ok\":true}".to_string())
++    }
++
++    /// OPENDURU PATCH 0039: 바탕쪽의 마지막 개체를 본문 `para_idx` 문단으로 꺼낸다. 없으면 `moved`가 거짓이다.
++    pub fn take_object_from_master_native(
++        &mut self,
++        section_idx: usize,
++        apply_to: u8,
++        para_idx: usize,
++    ) -> Result<String, HwpError> {
++        let slot = usize::from(apply_to)
++            .checked_sub(usize::from(MASTER_PAGE_APPLY_BASE))
++            .ok_or_else(|| HwpError::RenderError("바탕쪽 번호가 아닙니다".to_string()))?;
++        if self
++            .document
++            .sections
++            .get(section_idx)
++            .is_none_or(|section| para_idx >= section.paragraphs.len())
++        {
++            return Err(HwpError::RenderError("문단 범위 초과".to_string()));
++        }
++        let found = self
++            .master_page_ref(section_idx, slot)?
++            .paragraphs
++            .iter()
++            .enumerate()
++            .rev()
++            .find_map(|(pi, para)| para.controls.iter().rposition(movable_object).map(|ci| (pi, ci)));
++        let Some((pi, ci)) = found else {
++            return Ok("{\"ok\":true,\"moved\":false}".to_string());
++        };
++        let para = &mut self.master_page_mut(section_idx, slot)?.paragraphs[pi];
++        let data = para.ctrl_data_records.get(ci).cloned().flatten();
++        let control = para.remove_control(ci);
++        let body = &mut self.document.sections[section_idx].paragraphs[para_idx];
++        append_object(body, control, data);
++        let index = body.controls.len() - 1;
++        self.refresh_after_master_object(section_idx);
++        Ok(format!(
++            "{{\"ok\":true,\"moved\":true,\"controlIndex\":{index}}}"
++        ))
++    }
++
++    fn refresh_after_master_object(&mut self, section_idx: usize) {
++        self.sync_section_def_controls_from_section(section_idx);
++        self.document.sections[section_idx].raw_stream = None;
++        self.mark_section_dirty(section_idx);
++        self.recompose_section(section_idx);
++        self.paginate_if_needed();
++        self.invalidate_page_tree_cache();
++    }
++
+     pub(crate) fn master_page_ref(
+         &self,
+         section_idx: usize,
+diff --git a/src/document_core/commands/object_ops/chart.rs b/src/document_core/commands/object_ops/chart.rs
+index 0a31d56..a0aebf1 100644
+--- a/src/document_core/commands/object_ops/chart.rs
++++ b/src/document_core/commands/object_ops/chart.rs
+@@ -1482,6 +1482,63 @@ impl DocumentCore {
+         .to_string()
+     }
+ 
++    /// OPENDURU PATCH 0039: 차트의 OOXML 원문. 모양을 고칠 때 앱이 읽어 바꿀 곳만 바꾼다.
++    pub fn chart_xml_native(
++        &self,
++        section_idx: usize,
++        parent_para_idx: usize,
++        control_idx: usize,
++    ) -> Result<String, HwpError> {
++        let chart = self.resolve_chart_ref(section_idx, parent_para_idx, control_idx)?;
++        let xml = zip_chart_xml(&self.document, &chart)
++            .or_else(|| nested_chart_xml(&self.document, &chart))
++            .ok_or_else(|| HwpError::RenderError("차트 XML을 읽을 수 없습니다".to_string()))?;
++        String::from_utf8(xml)
++            .map_err(|_| HwpError::RenderError("차트 XML이 UTF-8이 아닙니다".to_string()))
++    }
++
++    /// OPENDURU PATCH 0039: 차트의 모양(제목·축·색·글자 등)을 바꾼 OOXML로 갈아 끼운다.
++    /// 값·이름이 지금과 다르면 쓰지 않는다. 값은 `setChartData`로만 바꾼다.
++    pub fn set_chart_xml_native(
++        &mut self,
++        section_idx: usize,
++        parent_para_idx: usize,
++        control_idx: usize,
++        xml: &str,
++    ) -> Result<String, HwpError> {
++        let chart = self.resolve_chart_ref(section_idx, parent_para_idx, control_idx)?;
++        let bad = |m: &str| Err(HwpError::RenderError(m.to_string()));
++        let Ok(now) = scan_chart_representations(&self.document, &chart) else {
++            return bad("차트 XML을 읽을 수 없습니다");
++        };
++        let Ok((_, data)) = now.nested_for_write() else {
++            return bad("차트의 사본을 찾지 못했습니다");
++        };
++        let Ok(new_data) = scan_chart_values(xml.as_bytes()) else {
++            return bad("새 차트 내용을 읽을 수 없습니다");
++        };
++        if !same_chart_data(data, &new_data)
++            || crate::ooxml_chart::OoxmlChart::parse(xml.as_bytes()).is_none()
++        {
++            return bad("새 차트의 값이 지금 차트와 다릅니다");
++        }
++        let nested_idx = chart.nested_copy.expect("nested_for_write에서 확인함");
++        let original = self.document.bin_data_content[nested_idx].data.load();
++        let nested_new = replace_ole_stream(&original, OOXML_STREAM, xml.as_bytes())
++            .map_err(|e| HwpError::RenderError(e.to_string()))?;
++        if let Some(zip_idx) = chart.zip_part {
++            self.document.bin_data_content[zip_idx].data = xml.as_bytes().to_vec().into();
++        }
++        if self.hwp5_chart_shares_slot(&chart, nested_idx) {
++            self.move_hwp5_chart_to_own_slot(&chart, nested_idx, nested_new);
++        } else {
++            self.document.bin_data_content[nested_idx].data = nested_new.into();
++        }
++        self.bump_bin_data_epoch();
++        self.invalidate_page_tree_cache();
++        Ok(super::super::super::helpers::json_ok())
++    }
++
+     /// HWP5 차트(`Chart/` 파트와 대체 OLE 가 없는 OLE)의 칸을 다른 개체도 가리키는지 본다.
+     /// HWPX 차트는 지금처럼 제자리에 쓴다.
+     fn hwp5_chart_shares_slot(&mut self, chart: &ChartRef, nested_idx: usize) -> bool {
+diff --git a/src/document_core/commands/object_ops/openduru_more.rs b/src/document_core/commands/object_ops/openduru_more.rs
+index 41470cc..070b37b 100644
+--- a/src/document_core/commands/object_ops/openduru_more.rs
++++ b/src/document_core/commands/object_ops/openduru_more.rs
+@@ -15,6 +15,111 @@ fn bad(message: impl Into<String>) -> HwpError {
+ }
+ 
+ impl DocumentCore {
++    /// 그림 하나를 동영상·소리 개체로 바꾼다. 그림은 대표 화면으로 남는다.
++    pub fn set_picture_video_native(
++        &mut self,
++        sec: usize,
++        para: usize,
++        cell_path: &[(usize, usize, usize)],
++        ctrl: usize,
++        data: &[u8],
++        extension: &str,
++    ) -> Result<String, HwpError> {
++        if data.is_empty() {
++            return Err(HwpError::RenderError("담을 파일이 비어 있다".into()));
++        }
++        self.video_picture(sec, para, cell_path, ctrl)?;
++        let bin_data_id = self.register_embedded_bin_data(data, extension);
++        let pic = if cell_path.is_empty() {
++            self.resolve_picture_control_mut(sec, para, ctrl)?
++        } else {
++            let paragraph = Self::resolve_cell_paragraph_mut(&mut self.document.sections[sec], para, cell_path)?;
++            match paragraph.controls.get_mut(ctrl) {
++                Some(Control::Picture(p)) => p.as_mut(),
++                _ => return Err(HwpError::RenderError("그림이 아니다".into())),
++            }
++        };
++        pic.video = Some(crate::model::image::Video { bin_data_id, ..Default::default() });
++        self.document.sections[sec].raw_stream = None;
++        Ok("{\"ok\":true}".into())
++    }
++
++    /// 동영상·소리 개체: `{web, tag, extension}`과 담은 파일
++    pub fn picture_video_native(
++        &self,
++        sec: usize,
++        para: usize,
++        cell_path: &[(usize, usize, usize)],
++        ctrl: usize,
++    ) -> Result<(String, Vec<u8>), HwpError> {
++        let video = self
++            .video_picture(sec, para, cell_path, ctrl)?
++            .video
++            .as_ref()
++            .ok_or_else(|| HwpError::RenderError("동영상이나 소리가 아니다".into()))?;
++        let content = crate::model::bin_data::content_index(&self.document.bin_data_content, video.bin_data_id)
++            .filter(|_| !video.web)
++            .map(|index| &self.document.bin_data_content[index]);
++        let info = serde_json::json!({
++            "web": video.web,
++            "tag": video.tag,
++            "extension": content.map_or("", |c| c.extension.as_str()),
++        });
++        let bytes = match content {
++            Some(_) => self.get_bin_data_image_data_native(video.bin_data_id)?,
++            None => Vec::new(),
++        };
++        Ok((info.to_string(), bytes))
++    }
++
++    fn video_picture(
++        &self,
++        sec: usize,
++        para: usize,
++        cell_path: &[(usize, usize, usize)],
++        ctrl: usize,
++    ) -> Result<&crate::model::image::Picture, HwpError> {
++        if cell_path.is_empty() {
++            return self.resolve_picture_control_ref(sec, para, ctrl);
++        }
++        match self.resolve_paragraph_by_path(sec, para, cell_path)?.controls.get(ctrl) {
++            Some(Control::Picture(p)) => Ok(p),
++            _ => Err(HwpError::RenderError("그림이 아니다".into())),
++        }
++    }
++
++    /// 변경 추적 기록과 '기록하는 중' 표시를 없앤다. 글은 이미 고른 대로 정리되어 있어야 한다.
++    pub(crate) fn forget_tracked_changes(&mut self) {
++        use crate::parser::tags;
++        const RECORDING: u32 = 1;
++        let info = &mut self.document.doc_info;
++        info.extra_records.retain(|r| {
++            r.tag_id != tags::HWPTAG_TRACK_CHANGE && r.tag_id != tags::HWPTAG_TRACK_CHANGE_AUTHOR
++        });
++        let flags = info.track_change_flags();
++        for record in &mut info.extra_records {
++            if record.tag_id == tags::HWPTAG_TRACKCHANGE && record.data.len() >= 4 {
++                record.data[..4].copy_from_slice(&(flags & !RECORDING).to_le_bytes());
++            }
++        }
++        if let Some(tail) = &mut info.hwpx_head_tail {
++            *tail = tail.replace(
++                &format!("trackchageConfig flags=\"{flags}\""),
++                &format!("trackchageConfig flags=\"{}\"", flags & !RECORDING),
++            );
++        }
++        info.raw_stream = None;
++        info.raw_stream_dirty = true;
++        self.document.header.flags &= !0x4000;
++        if let Some(raw) = self.document.header.raw_data.as_mut().filter(|raw| raw.len() >= 40) {
++            let flags = u32::from_le_bytes([raw[36], raw[37], raw[38], raw[39]]) & !0x4000;
++            raw[36..40].copy_from_slice(&flags.to_le_bytes());
++        }
++        for section in &mut self.document.sections {
++            section.raw_stream = None;
++        }
++    }
++
+     fn more_control(&mut self, sec: usize, para: usize, ctrl: usize) -> Result<&mut Control, HwpError> {
+         self.document
+             .sections
+@@ -31,6 +136,89 @@ impl DocumentCore {
+         self.invalidate_page_tree_cache();
+     }
+ 
++    /// OPENDURU PATCH 0039: 글맵시의 내용. 글맵시가 아니면 `null`
++    pub fn text_art_native(&self, sec: usize, para: usize, ctrl: usize) -> Result<String, HwpError> {
++        let control = self
++            .document
++            .sections
++            .get(sec)
++            .and_then(|s| s.paragraphs.get(para))
++            .and_then(|p| p.controls.get(ctrl))
++            .ok_or_else(|| bad("개체를 찾지 못했다"))?;
++        Ok(match control {
++            Control::Shape(shape) => match shape.as_ref() {
++                ShapeObject::Rectangle(rect) => rect
++                    .drawing
++                    .text_art
++                    .as_ref()
++                    .map_or_else(|| "null".into(), |art| art.to_json()),
++                _ => "null".into(),
++            },
++            _ => "null".into(),
++        })
++    }
++
++    /// OPENDURU PATCH 0039: 사각형을 글맵시로 만들거나 글맵시의 내용을 고친다
++    pub fn set_text_art_native(
++        &mut self,
++        sec: usize,
++        para: usize,
++        ctrl: usize,
++        json: &str,
++    ) -> Result<String, HwpError> {
++        use crate::model::text_art::TEXT_ART_FRAME;
++        let json: serde_json::Value =
++            serde_json::from_str(json).map_err(|e| bad(format!("글맵시 값이 바르지 않다: {e}")))?;
++        let Control::Shape(shape) = self.more_control(sec, para, ctrl)? else {
++            return Err(bad("그리기 개체가 아니다"));
++        };
++        let ShapeObject::Rectangle(rect) = shape.as_mut() else {
++            return Err(bad("글맵시로 바꿀 수 없는 개체다"));
++        };
++        if rect.drawing.text_box.is_some() {
++            return Err(bad("글상자는 글맵시로 바꿀 수 없다"));
++        }
++        let fresh = rect.drawing.text_art.is_none();
++        let mut art = rect.drawing.text_art.as_deref().cloned().unwrap_or_default();
++        art.apply_json(&json);
++        if art.text.trim().is_empty() {
++            return Err(bad("글맵시에 넣을 글이 없다"));
++        }
++        rect.drawing.text_art = Some(Box::new(art));
++        if fresh {
++            // 글맵시는 정해진 정사각형에 만들어 개체 크기로 늘인다. 적힌 원래 크기가 다르면 정품에서 늘어난다.
++            let frame = TEXT_ART_FRAME as i32;
++            rect.x_coords = [0, frame, frame, 0];
++            rect.y_coords = [0, 0, frame, frame];
++            rect.round_rate = 0;
++            let (width, height) = (rect.common.width, rect.common.height);
++            let attr = &mut rect.drawing.shape_attr;
++            attr.ctrl_id = crate::parser::tags::SHAPE_TEXT_ART_ID;
++            attr.original_width = TEXT_ART_FRAME;
++            attr.original_height = TEXT_ART_FRAME;
++            attr.current_width = width;
++            attr.current_height = height;
++            attr.raw_rendering.clear();
++            rect.common.description = "글맵시입니다.".into();
++        }
++        self.settle_more(sec);
++        Ok("{\"ok\":true}".into())
++    }
++
++    /// OPENDURU PATCH 0039: 그리다가 윤곽이 없던 글맵시들. 앱이 글꼴로 윤곽을 만들어 맡긴다.
++    pub fn missing_text_arts_native(&self) -> String {
++        serde_json::json!(crate::model::text_art::missing_outlines()).to_string()
++    }
++
++    /// OPENDURU PATCH 0039: 앱이 만든 윤곽을 맡는다
++    pub fn set_text_art_outline_native(&self, key: &str, path: &str) -> bool {
++        let done = crate::model::text_art::set_outline(key, path);
++        if done {
++            self.invalidate_page_tree_cache();
++        }
++        done
++    }
++
+     /// 다각형·곡선의 점. 개체 왼쪽 위에서 잰 HWPUNIT(지금 크기 기준)이다. 다른 개체는 빈 목록.
+     pub fn shape_points_native(&self, sec: usize, para: usize, ctrl: usize) -> Result<String, HwpError> {
+         let control = self
+diff --git a/src/document_core/commands/object_ops/picture.rs b/src/document_core/commands/object_ops/picture.rs
+index aad41c2..3cb8430 100644
+--- a/src/document_core/commands/object_ops/picture.rs
++++ b/src/document_core/commands/object_ops/picture.rs
+@@ -55,7 +55,7 @@ pub(super) fn picture_band_geometry(
+ }
+ 
+ impl DocumentCore {
+-    fn resolve_picture_control_ref(
++    pub(crate) fn resolve_picture_control_ref(
+         &self,
+         section_idx: usize,
+         parent_para_idx: usize,
+@@ -432,13 +432,18 @@ impl DocumentCore {
+         // description 내 JSON 제어 문자 이스케이프
+         let desc_escaped = crate::document_core::helpers::json_escape(&c.description);
+         // [Task #741 후속] 외부 file path (HWP3 외부 그림) 영역 영역 dialog 표시 영역
+-        let external_path_field = match &pic.image_attr.external_path {
++        let mut external_path_field = match &pic.image_attr.external_path {
+             Some(p) => format!(
+                 ",\"externalPath\":\"{}\"",
+                 crate::document_core::helpers::json_escape(p)
+             ),
+             None => String::new(),
+         };
++        // OPENDURU PATCH 0039: 개체 링크
++        external_path_field.push_str(&format!(
++            ",\"href\":\"{}\"",
++            crate::document_core::helpers::json_escape(pic.href.as_deref().unwrap_or(""))
++        ));
+ 
+         let sa = &pic.shape_attr;
+         let (crop_left, crop_top, crop_right, crop_bottom) = Self::picture_crop_ui_amounts(pic);
+@@ -508,7 +513,11 @@ impl DocumentCore {
+             pic.caption.as_ref().map_or(0i16, |cap| cap.spacing),
+             pic.caption.as_ref().map_or(0u32, |cap| cap.max_width),
+             pic.caption.as_ref().map_or(false, |cap| cap.include_margin),
+-            external_path_field,
++            // OPENDURU PATCH 0039: 동영상·소리 개체
++            match &pic.video {
++                Some(video) => format!("{external_path_field},\"video\":\"{}\"", if video.web { "web" } else { "file" }),
++                None => external_path_field,
++            },
+         ))
+     }
+     /// 그림 컨트롤의 속성을 변경한다 (네이티브).
+@@ -1007,6 +1016,9 @@ impl DocumentCore {
+ 
+         let transform_before = Self::picture_transform_fingerprint(pic);
+         let mut rotation_changed = false;
++        if let Some(href) = json_str(props_json, "href") {
++            pic.href = Some(href).filter(|h| !h.is_empty());
++        }
+ 
+         // 크기 변경 — [#6806] 키가 있어도 값이 같으면 건드리지 않는다. 종전에는 게터가 낸
+         // 봉지를 그대로 되먹여도 `current_*` 가 `common.*` 로 덮여(파싱값이 1 어긋난 문서가
+diff --git a/src/document_core/commands/object_ops/props_check.rs b/src/document_core/commands/object_ops/props_check.rs
+index 4e2ff99..740f210 100644
+--- a/src/document_core/commands/object_ops/props_check.rs
++++ b/src/document_core/commands/object_ops/props_check.rs
+@@ -99,6 +99,7 @@ pub(crate) const PICTURE_PROPS: &[PropSpec] = &[
+     prop("borderColor", U32),
+     prop("borderWidth", I32),
+     prop("description", PropKind::Str),
++    prop("href", PropKind::Str),
+     prop("hasCaption", PropKind::Bool),
+     caption_prop("captionDirection", PropKind::Enum(CAPTION_DIRECTION)),
+     caption_prop("captionVertAlign", PropKind::Enum(CAPTION_VERT_ALIGN)),
+@@ -137,6 +138,7 @@ pub(crate) const SHAPE_PROPS: &[PropSpec] = &[
+     prop("outerMarginRight", I16),
+     prop("outerMarginBottom", I16),
+     prop("description", PropKind::Str),
++    prop("href", PropKind::Str),
+     prop("rotationAngle", I16),
+     prop("horzFlip", PropKind::Bool),
+     prop("vertFlip", PropKind::Bool),
+diff --git a/src/document_core/commands/object_ops/shape.rs b/src/document_core/commands/object_ops/shape.rs
+index d72aff9..64e8fdd 100644
+--- a/src/document_core/commands/object_ops/shape.rs
++++ b/src/document_core/commands/object_ops/shape.rs
+@@ -319,8 +319,9 @@ impl DocumentCore {
+         let c = shape.common();
+         // OPENDURU PATCH 0017: 개체 보호 여부
+         let common_json = format!(
+-            "\"locked\":{},{}",
++            "\"locked\":{},\"href\":\"{}\",{}",
+             c.locked,
++            crate::document_core::helpers::json_escape(c.href.as_deref().unwrap_or("")),
+             Self::common_obj_attr_to_json(c)
+         );
+ 
+@@ -486,6 +487,9 @@ impl DocumentCore {
+         // 리사이즈 핸들을 반대편으로 끌어당길 때 studio가 width/height=0 을 보내
+         // 도형이 렌더러상 사라지는 버그 방어: 최소 크기 clamp.
+         let c = shape.common_mut();
++        if let Some(href) = crate::document_core::helpers::json_str(props_json, "href") {
++            c.href = Some(href).filter(|h| !h.is_empty());
++        }
+         // [#6806] 클램프는 퇴화값 0(리사이즈 핸들을 반대편으로 넘긴 경우)에만 건다.
+         // 한컴 문서의 가로선은 높이 3·4 로 저장되어 있어(corpus 도형 894 중 95건이 200 미만)
+         // `max(200)` 은 되먹임·undo 봉지의 정당한 값을 200 으로 부풀렸다.
+@@ -793,8 +797,9 @@ impl DocumentCore {
+         let c = shape.common();
+         // OPENDURU PATCH 0017: 개체 보호 여부
+         let common_json = format!(
+-            "\"locked\":{},{}",
++            "\"locked\":{},\"href\":\"{}\",{}",
+             c.locked,
++            crate::document_core::helpers::json_escape(c.href.as_deref().unwrap_or("")),
+             Self::common_obj_attr_to_json(c)
+         );
+ 
+@@ -919,6 +924,9 @@ impl DocumentCore {
+             super::common::shape_transform_fingerprint(shape.common(), shape.shape_attr());
+ 
+         let c = shape.common_mut();
++        if let Some(href) = crate::document_core::helpers::json_str(props_json, "href") {
++            c.href = Some(href).filter(|h| !h.is_empty());
++        }
+         // [#6806] 클램프는 퇴화값 0(리사이즈 핸들을 반대편으로 넘긴 경우)에만 건다.
+         // 한컴 문서의 가로선은 높이 3·4 로 저장되어 있어(corpus 도형 894 중 95건이 200 미만)
+         // `max(200)` 은 되먹임·undo 봉지의 정당한 값을 200 으로 부풀렸다.
+diff --git a/src/document_core/commands/paragraph_block/import/remap.rs b/src/document_core/commands/paragraph_block/import/remap.rs
+index c8c0633..8c3c2fd 100644
+--- a/src/document_core/commands/paragraph_block/import/remap.rs
++++ b/src/document_core/commands/paragraph_block/import/remap.rs
+@@ -42,6 +42,9 @@ pub(super) fn paragraphs(paras: &mut [Paragraph], resources: &Resources) -> Resu
+             Node::Control(Control::Picture(p)) | Node::Shape(ShapeObject::Picture(p)) => {
+                 p.image_attr.bin_data_id =
+                     resources.id16(Resource::Image(p.image_attr.bin_data_id))?;
++                if let Some(video) = p.video.as_mut().filter(|v| !v.web) {
++                    video.bin_data_id = resources.id16(Resource::Image(video.bin_data_id))?;
++                }
+             }
+             Node::Control(Control::Field(f)) => {
+                 if let Some(residue) = &mut f.guide_residue {
+diff --git a/src/document_core/commands/paragraph_block/validation/resources.rs b/src/document_core/commands/paragraph_block/validation/resources.rs
+index f8cff7a..3e9da7b 100644
+--- a/src/document_core/commands/paragraph_block/validation/resources.rs
++++ b/src/document_core/commands/paragraph_block/validation/resources.rs
+@@ -78,6 +78,9 @@ pub(super) fn collect(
+             SourceNode::Control(Control::Picture(p))
+             | SourceNode::Shape(ShapeObject::Picture(p)) => {
+                 scan.add(Resource::Image(p.image_attr.bin_data_id), path)?;
++                if let Some(video) = p.video.as_ref().filter(|v| !v.web) {
++                    scan.add(Resource::Image(video.bin_data_id), path)?;
++                }
+             }
+             SourceNode::Shape(s) => {
+                 if let Some(d) = s.drawing() {
+diff --git a/src/document_core/converters/common_obj_attr_writer.rs b/src/document_core/converters/common_obj_attr_writer.rs
+index 6b7151b..16174cc 100644
+--- a/src/document_core/converters/common_obj_attr_writer.rs
++++ b/src/document_core/converters/common_obj_attr_writer.rs
+@@ -128,6 +128,7 @@ mod tests {
+             description: String::new(),
+             raw_extra: Vec::new(),
+             locked: false,
++            href: None,
+             numbering_type: crate::model::shape::ObjectNumberingType::None,
+             drop_cap_style: crate::model::shape::DropCapStyle::None,
+             hwp5_header_ctrl_data: None,
+diff --git a/src/document_core/converters/hwpx_to_hwp.rs b/src/document_core/converters/hwpx_to_hwp.rs
+index 06653ea..134b05d 100644
+--- a/src/document_core/converters/hwpx_to_hwp.rs
++++ b/src/document_core/converters/hwpx_to_hwp.rs
+@@ -729,6 +729,9 @@ fn collect_bin_order_from_control<S: crate::storage::Storage>(
+     match ctrl {
+         Control::Picture(pic) => {
+             push_bin_order(pic.image_attr.bin_data_id, bin_count, order, seen, storage)?;
++            if let Some(video) = &pic.video {
++                push_bin_order(video.bin_data_id, bin_count, order, seen, storage)?;
++            }
+             // [#2736] 그림 캡션 문단도 순회한다. 표 캡션(아래 arm)·도형 캡션
+             // (collect_bin_order_from_shape)은 이미 방문하는데 그림 캡션만 빠져 있어,
+             // 같은 캡션 컨테이너인데 소유 개체 종류에 따라 순회 여부가 갈렸다.
+@@ -825,6 +828,9 @@ fn collect_bin_order_from_shape<S: crate::storage::Storage>(
+     match shape {
+         ShapeObject::Picture(pic) => {
+             push_bin_order(pic.image_attr.bin_data_id, bin_count, order, seen, storage)?;
++            if let Some(video) = &pic.video {
++                push_bin_order(video.bin_data_id, bin_count, order, seen, storage)?;
++            }
+         }
+         ShapeObject::Ole(ole) => {
+             if let Ok(id) = u16::try_from(ole.bin_data_id) {
+@@ -891,6 +897,9 @@ fn remap_bin_refs_in_control(ctrl: &mut Control, remap: &[u16]) {
+     match ctrl {
+         Control::Picture(pic) => {
+             pic.image_attr.bin_data_id = remap_bin_ref(pic.image_attr.bin_data_id, remap);
++            if let Some(video) = &mut pic.video {
++                video.bin_data_id = remap_bin_ref(video.bin_data_id, remap);
++            }
+             // [#2736] 그림 캡션 문단 안의 그림도 리맵해야 한다. 미방문 시 캡션 안 그림의
+             // bin_data_id 가 재정렬 이전 번호로 남아 엉뚱한 이미지로 해석된다 —
+             // 표 캡션에 대한 동형 결함이 이미 table_caption_picture_bin_ref_is_remapped
+@@ -933,6 +942,9 @@ fn remap_bin_refs_in_shape(shape: &mut ShapeObject, remap: &[u16]) {
+     match shape {
+         ShapeObject::Picture(pic) => {
+             pic.image_attr.bin_data_id = remap_bin_ref(pic.image_attr.bin_data_id, remap);
++            if let Some(video) = &mut pic.video {
++                video.bin_data_id = remap_bin_ref(video.bin_data_id, remap);
++            }
+             // [#2767] 그룹 내부 그림(ShapeObject::Picture)은 drawing_mut()이 항상
+             // None 이라(모델상 DrawingObjAttr 를 갖지 않음) 아래 공통 캡션 remap
+             // 경로를 타지 않는다. Picture 자신의 caption 필드를 직접 재귀해야 한다.
+@@ -3175,17 +3187,8 @@ impl crate::serializer::byte_writer::BinaryProducer for AdapterPayload<'_> {
+     ) -> std::io::Result<()> {
+         match self {
+             Self::Href(href) => {
+-                let escape = !href.contains("\\://");
+-                let chars = href.split("://").enumerate().flat_map(|(index, part)| {
+-                    let prefix = if index == 0 {
+-                        ""
+-                    } else if escape {
+-                        "\\://"
+-                    } else {
+-                        "://"
+-                    };
+-                    prefix.chars().chain(part.chars())
+-                });
++                let text = crate::model::shape::object_link::escape(href);
++                let chars = text.chars();
+                 let count = chars
+                     .clone()
+                     .map(char::len_utf16)
+diff --git a/src/model/image.rs b/src/model/image.rs
+index eb46172..71464e8 100644
+--- a/src/model/image.rs
++++ b/src/model/image.rs
+@@ -66,9 +66,40 @@ pub struct Picture {
+     /// HWPX `<hp:pic lock="...">` 값 — 개체 잠금(보호) 여부. 파서가 읽지 않고
+     /// 직렬화기가 항상 "0"을 방출해 lock="1"로 저장된 그림이 왕복 시 잠금 해제됐다.
+     pub lock: bool,
++    /// OPENDURU PATCH 0039: 동영상·소리 개체(HWPX `<hp:video>`, HWP `$vid`). 그림은 대표 화면이다.
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub video: Option<Video>,
++}
++
++/// 그림 자리에 놓이는 동영상·소리
++#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
++pub struct Video {
++    /// 문서에 담은 파일이 아니라 웹에서 가져온 것
++    pub web: bool,
++    /// 담은 파일의 BinData 번호(그림과 같은 축)
++    pub bin_data_id: u16,
++    /// 웹 동영상의 삽입 글
++    pub tag: String,
+ }
+ 
+ impl Picture {
++    /// 동영상 개체에는 그림의 네 꼭짓점이 없다. 개체 크기를 그대로 쓴다.
++    pub(crate) fn fit_video_frame(&mut self) {
++        let (w, h) = (self.common.width as i32, self.common.height as i32);
++        self.border_x = [0, 0, w, 0];
++        self.border_y = [w, h, 0, h];
++        for (value, size) in [
++            (&mut self.shape_attr.current_width, w),
++            (&mut self.shape_attr.current_height, h),
++            (&mut self.shape_attr.original_width, w),
++            (&mut self.shape_attr.original_height, h),
++        ] {
++            if *value == 0 {
++                *value = size as u32;
++            }
++        }
++    }
++
+     pub(crate) fn is_locked(&self) -> bool {
+         self.lock || self.common.locked
+     }
+diff --git a/src/model/mod.rs b/src/model/mod.rs
+index 661fec0..bcd7a76 100644
+--- a/src/model/mod.rs
++++ b/src/model/mod.rs
+@@ -33,6 +33,7 @@ pub mod section_tail;
+ pub mod shape;
+ pub mod style;
+ pub mod table;
++pub mod text_art;
+ pub(crate) mod table_row_grid;
+ pub mod text_clip;
+ pub mod text_paint;
+diff --git a/src/model/shape.rs b/src/model/shape.rs
+index 9d84314..9c5672b 100644
+--- a/src/model/shape.rs
++++ b/src/model/shape.rs
+@@ -132,6 +132,112 @@ pub struct CommonObjAttr {
+     /// 파서가 이 속성을 읽지 않아 직렬화 시 항상 `lock="0"`으로 하드코딩되던 문제
+     /// 해소 — 수식·공용 도형·표·차트/OLE 경로에 배선한다.
+     pub locked: bool,
++    /// OPENDURU PATCH 0039: 개체에 건 링크(HWPX `href`, 정품 꼴 `주소;1;0;0;`). 그림은 `Picture::href`를 쓴다
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub href: Option<String>,
++}
++
++/// OPENDURU PATCH 0039: 개체 링크를 담는 HWP5 ParameterSet(`0x021b` → `0x026f` → `0x0265` 문자열)
++pub(crate) mod object_link {
++    const SET: u16 = 0x021b;
++    const HEAD: [u16; 6] = [0x026f, 0x8000, 0x026f, 1, 0, 0x0265];
++
++    fn units(data: &[u8]) -> Vec<u16> {
++        data.chunks_exact(2)
++            .map(|b| u16::from_le_bytes([b[0], b[1]]))
++            .collect()
++    }
++
++    /// 링크 항목의 자리와 길이(u16 단위), 주소
++    fn find(data: &[u16]) -> Option<(usize, usize, String)> {
++        if data.first() != Some(&SET) {
++            return None;
++        }
++        let at = data.windows(HEAD.len()).position(|w| w == HEAD)?;
++        let len = *data.get(at + 7)? as usize;
++        let text = data.get(at + 8..at + 8 + len)?;
++        Some((at, 8 + len, String::from_utf16_lossy(text)))
++    }
++
++    pub(crate) fn read(data: &[u8]) -> Option<String> {
++        let (_, _, text) = find(&units(data))?;
++        let mut out = String::with_capacity(text.len());
++        let mut chars = text.chars();
++        while let Some(c) = chars.next() {
++            out.push(if c == '\\' { chars.next()? } else { c });
++        }
++        (!out.is_empty()).then_some(out)
++    }
++
++    /// 정품은 HWPX에 적힌 주소에서 `\\ : ; #` 앞에 `\\`를 붙여 HWP에 적는다. 끝의 `;종류;0;0;`은 그대로다
++    pub(crate) fn escape(href: &str) -> String {
++        if href.contains("\\://") {
++            return href.to_string(); // 이미 HWP 꼴로 적힌 주소
++        }
++        let tail = href
++            .rmatch_indices(';')
++            .nth(3)
++            .filter(|(i, _)| href[*i..].chars().all(|c| c == ';' || c.is_ascii_digit()))
++            .map_or(href.len(), |(i, _)| i);
++        let mut out = String::with_capacity(href.len() + 8);
++        for c in href[..tail].chars() {
++            if matches!(c, '\\' | ':' | ';' | '#') {
++                out.push('\\');
++            }
++            out.push(c);
++        }
++        out + &href[tail..]
++    }
++
++    /// 기록에 링크를 맞춘다. 같은 기록 안의 다른 항목은 그대로 둔다
++    pub(crate) fn write(record: Option<&[u8]>, href: Option<&str>) -> Option<Vec<u8>> {
++        let href = href.filter(|h| !h.is_empty());
++        if record.and_then(read).as_deref() == href {
++            return record.map(<[u8]>::to_vec);
++        }
++        let mut data = record.map(units).unwrap_or_default();
++        if data.first() != Some(&SET) || data.len() < 3 {
++            data = vec![SET, 0, 0];
++        }
++        if let Some((at, len, _)) = find(&data) {
++            data.drain(at..at + len);
++            data[1] = data[1].saturating_sub(1);
++        }
++        if let Some(href) = href {
++            let text: Vec<u16> = escape(href).encode_utf16().take(u16::MAX as usize).collect();
++            data.extend(HEAD);
++            data.extend([1, text.len() as u16]);
++            data.extend(text);
++            data[1] += 1;
++        }
++        (data[1] > 0).then(|| data.iter().flat_map(|v| v.to_le_bytes()).collect())
++    }
++
++    #[cfg(test)]
++    mod tests {
++        #[test]
++        fn round_trip_keeps_other_items() {
++            let link = super::write(None, Some("http://a.b;1;0;0;")).unwrap();
++            assert_eq!(super::read(&link).as_deref(), Some("http://a.b;1;0;0;"));
++            assert_eq!(super::write(Some(&link), None), None);
++            for (href, stored) in [
++                ("C:\\t\\a.hwpx;1;0;0;", "C\\:\\\\t\\\\a.hwpx;1;0;0;"),
++                ("https://a.b/x#y;1;0;0;", "https\\://a.b/x\\#y;1;0;0;"),
++                ("?bm;0;0;0;", "?bm;0;0;0;"),
++            ] {
++                assert_eq!(super::escape(href), stored);
++                let data = super::write(None, Some(href)).unwrap();
++                assert_eq!(super::read(&data).as_deref(), Some(href));
++            }
++            let other: Vec<u8> = [0x021bu16, 1, 0, 0x4000, 4, 7, 0]
++                .iter()
++                .flat_map(|v| v.to_le_bytes())
++                .collect();
++            let both = super::write(Some(&other), Some("x")).unwrap();
++            assert_eq!(super::read(&both).as_deref(), Some("x"));
++            assert_eq!(super::write(Some(&both), None), Some(other));
++        }
++    }
+ }
+ 
+ impl CommonObjAttr {
+@@ -520,6 +626,9 @@ pub struct DrawingObjAttr {
+     pub text_box: Option<TextBox>,
+     /// 캡션
+     pub caption: Option<Caption>,
++    /// OPENDURU PATCH 0039: 글맵시. 있으면 사각형이 아니라 글맵시로 그리고 저장한다.
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub text_art: Option<Box<super::text_art::TextArt>>,
+ }
+ 
+ impl DrawingObjAttr {
+diff --git a/src/model/text_art.rs b/src/model/text_art.rs
+new file mode 100644
+index 0000000..810f3d1
+--- /dev/null
++++ b/src/model/text_art.rs
+@@ -0,0 +1,268 @@
++//! OPENDURU PATCH 0039: 글맵시.
++//!
++//! 글맵시는 네 꼭짓점을 가진 그리기 개체라 사각형 도형에 [`TextArt`]를 얹어 다룬다. 자리·크기·
++//! 채우기·선·그림자는 도형의 것을 그대로 쓴다. 글자의 윤곽은 글꼴 파일이 있어야 나오므로 엔진이
++//! 만들지 않는다. 그릴 때 윤곽이 없으면 목록에 적어 두고, 앱이 만들어 넣으면 다시 그린다.
++
++use std::collections::BTreeMap;
++use std::sync::Mutex;
++
++/// 글맵시는 이 크기(HWPUNIT)의 정사각형에 만들어 개체 크기로 늘인다.
++pub const TEXT_ART_FRAME: u32 = 14173;
++
++/// 글맵시 모양 이름. 차례가 HWP에 적는 번호다.
++pub const TEXT_ART_SHAPES: [&str; 55] = [
++    "PARALLELOGRAM",
++    "INVERTED_PARALLELOGRAM",
++    "INVERTED_UPWARD_CASCADE",
++    "INVERTED_DOWNWARD_CASCADE",
++    "UPWARD_CASCADE",
++    "DOWNWARD_CASCADE",
++    "REDUCE_RIGHT",
++    "REDUCE_LEFT",
++    "ISOSCELES_TRAPEZOID",
++    "INVERTED_ISOSCELES_TRAPEZOID",
++    "TOP_RIBBON_RECTANGLE",
++    "BOTTOM_RIBBON_RECTANGLE",
++    "CHEVRON_DOWN",
++    "CHEVRON",
++    "BOW_TIE",
++    "HEXAGON",
++    "WAVE1",
++    "WAVE2",
++    "WAVE3",
++    "WAVE4",
++    "LEFT_TILT_CYLINDER",
++    "RIGHT_TILT_CYLINDER",
++    "BOTTOM_WIDE_CYLINDER",
++    "TOP_WIDE_CYLINDER",
++    "THIN_CURVE_UP1",
++    "THIN_CURVE_UP2",
++    "THIN_CURVE_DOWN1",
++    "THIN_CURVE_DOWN2",
++    "INVERSED_FINGERNAIL",
++    "FINGERNAIL",
++    "GINKO_LEAF1",
++    "GINKO_LEAF2",
++    "INFLATE_RIGHT",
++    "INFLATE_LEFT",
++    "INFLATE_UP_CONVEX",
++    "INFLATE_BOTTOM_CONVEX",
++    "DEFLATE_TOP",
++    "DEFLATE_BOTTOM",
++    "DEFLATE",
++    "INFLATE",
++    "INFLATE_TOP",
++    "INFLATE_BOTTOM",
++    "RECTANGLE",
++    "LEFT_CYLINDER",
++    "CYLINDER",
++    "RIGHT_CYLINDER",
++    "CIRCLE",
++    "CURVE_DOWN",
++    "ARCH_UP",
++    "ARCH_DOWN",
++    "SINGLE_LINE_CIRCLE1",
++    "SINGLE_LINE_CIRCLE2",
++    "TRIPLE_LINE_CIRCLE1",
++    "TRIPLE_LINE_CIRCLE2",
++    "DOUBLE_LINE_CIRCLE",
++];
++
++pub const TEXT_ART_ALIGNS: [&str; 5] = ["LEFT", "RIGHT", "CENTER", "FULL", "TABLE"];
++
++#[derive(Debug, Clone, PartialEq, serde::Serialize)]
++pub struct TextArt {
++    pub text: String,
++    pub font_name: String,
++    pub font_style: String,
++    /// 0 = RTF, 1 = TTF, 2 = HTF
++    pub font_type: u32,
++    pub shape: u32,
++    pub line_spacing: u32,
++    pub char_spacing: u32,
++    pub align: u32,
++    pub shadow_type: u32,
++    pub shadow_offset_x: i32,
++    pub shadow_offset_y: i32,
++    pub shadow_color: u32,
++}
++
++impl Default for TextArt {
++    fn default() -> Self {
++        Self {
++            text: String::new(),
++            font_name: "함초롬돋움".to_string(),
++            font_style: "REGULAR".to_string(),
++            font_type: 1,
++            shape: 42,
++            line_spacing: 120,
++            char_spacing: 100,
++            align: 0,
++            shadow_type: 0,
++            shadow_offset_x: 10,
++            shadow_offset_y: 10,
++            shadow_color: 0x00C0_C0C0,
++        }
++    }
++}
++
++fn json_text(value: &str) -> String {
++    serde_json::Value::String(value.to_string()).to_string()
++}
++
++impl TextArt {
++    /// 윤곽을 정하는 것만 담은 글. 윤곽을 맡길 때의 이름으로도 쓴다.
++    pub fn outline_key(&self) -> String {
++        format!(
++            "{{\"text\":{},\"font\":{},\"fontStyle\":{},\"shape\":\"{}\",\"lineSpacing\":{},\"charSpacing\":{},\"align\":\"{}\"}}",
++            json_text(&self.text),
++            json_text(&self.font_name),
++            json_text(&self.font_style),
++            self.shape_name(),
++            self.line_spacing,
++            self.char_spacing,
++            self.align_name(),
++        )
++    }
++
++    pub fn to_json(&self) -> String {
++        let mut json = self.outline_key();
++        json.pop();
++        json.push_str(&format!(
++            ",\"shadowType\":{},\"shadowOffsetX\":{},\"shadowOffsetY\":{},\"shadowColor\":{}}}",
++            self.shadow_type, self.shadow_offset_x, self.shadow_offset_y, self.shadow_color
++        ));
++        json
++    }
++
++    /// 적힌 값만 바꾼다. 모르는 모양 이름은 그대로 둔다.
++    pub fn apply_json(&mut self, json: &serde_json::Value) {
++        let text = |key: &str| json.get(key).and_then(|v| v.as_str()).map(str::to_string);
++        let number = |key: &str| json.get(key).and_then(serde_json::Value::as_i64);
++        if let Some(v) = text("text") {
++            self.text = v;
++        }
++        if let Some(v) = text("font") {
++            self.font_name = v;
++        }
++        if let Some(v) = text("fontStyle") {
++            self.font_style = v;
++        }
++        if let Some(v) = text("shape").and_then(|name| shape_index(&name)) {
++            self.shape = v;
++        }
++        if let Some(v) = text("align").and_then(|name| align_index(&name)) {
++            self.align = v;
++        }
++        if let Some(v) = number("lineSpacing") {
++            self.line_spacing = v.clamp(50, 500) as u32;
++        }
++        if let Some(v) = number("charSpacing") {
++            self.char_spacing = v.clamp(50, 500) as u32;
++        }
++        if let Some(v) = number("shadowType") {
++            self.shadow_type = v.clamp(0, 2) as u32;
++        }
++        if let Some(v) = number("shadowOffsetX") {
++            self.shadow_offset_x = v.clamp(-48, 48) as i32;
++        }
++        if let Some(v) = number("shadowOffsetY") {
++            self.shadow_offset_y = v.clamp(-48, 48) as i32;
++        }
++        if let Some(v) = number("shadowColor") {
++            self.shadow_color = (v as u32) & 0x00FF_FFFF;
++        }
++    }
++
++    pub fn shape_name(&self) -> &'static str {
++        TEXT_ART_SHAPES
++            .get(self.shape as usize)
++            .copied()
++            .unwrap_or("RECTANGLE")
++    }
++
++    pub fn align_name(&self) -> &'static str {
++        TEXT_ART_ALIGNS
++            .get(self.align as usize)
++            .copied()
++            .unwrap_or("LEFT")
++    }
++}
++
++pub fn shape_index(name: &str) -> Option<u32> {
++    TEXT_ART_SHAPES
++        .iter()
++        .position(|shape| *shape == name)
++        .map(|index| index as u32)
++}
++
++pub fn align_index(name: &str) -> Option<u32> {
++    TEXT_ART_ALIGNS
++        .iter()
++        .position(|align| *align == name)
++        .map(|index| index as u32)
++}
++
++/// 윤곽의 한 걸음. 자리는 개체 상자를 1로 본 값이다.
++#[derive(Debug, Clone, Copy, PartialEq)]
++pub enum OutlineStep {
++    Move(f64, f64),
++    Line(f64, f64),
++    Curve(f64, f64, f64, f64, f64, f64),
++    Close,
++}
++
++static OUTLINES: Mutex<BTreeMap<String, Option<Vec<OutlineStep>>>> = Mutex::new(BTreeMap::new());
++
++/// 만들어 둔 윤곽. 없으면 만들어 달라는 목록에 올리고 `None`을 돌려준다.
++pub fn outline(art: &TextArt) -> Option<Vec<OutlineStep>> {
++    let mut outlines = OUTLINES.lock().ok()?;
++    outlines.entry(art.outline_key()).or_insert(None).clone()
++}
++
++/// 아직 만들지 않은 윤곽의 이름들
++pub fn missing_outlines() -> Vec<String> {
++    OUTLINES
++        .lock()
++        .map(|outlines| {
++            outlines
++                .iter()
++                .filter(|(_, steps)| steps.is_none())
++                .map(|(key, _)| key.clone())
++                .collect()
++        })
++        .unwrap_or_default()
++}
++
++/// 앱이 만든 윤곽(`M x y L x y C x1 y1 x2 y2 x y Z`)을 맡긴다. 알아볼 수 없으면 거짓이다.
++pub fn set_outline(key: &str, path: &str) -> bool {
++    let Some(steps) = parse_outline(path) else {
++        return false;
++    };
++    OUTLINES
++        .lock()
++        .map(|mut outlines| outlines.insert(key.to_string(), Some(steps)))
++        .is_ok()
++}
++
++fn parse_outline(path: &str) -> Option<Vec<OutlineStep>> {
++    let mut tokens = path.split_ascii_whitespace();
++    let mut steps = Vec::new();
++    while let Some(command) = tokens.next() {
++        let mut n = || {
++            tokens
++                .next()
++                .and_then(|token| token.parse::<f64>().ok())
++                .filter(|value| value.is_finite())
++        };
++        steps.push(match command {
++            "M" => OutlineStep::Move(n()?, n()?),
++            "L" => OutlineStep::Line(n()?, n()?),
++            "C" => OutlineStep::Curve(n()?, n()?, n()?, n()?, n()?, n()?),
++            "Z" => OutlineStep::Close,
++            _ => return None,
++        });
++    }
++    Some(steps)
++}
+diff --git a/src/parser/body_text.rs b/src/parser/body_text.rs
+index f618b33..8a1e418 100644
+--- a/src/parser/body_text.rs
++++ b/src/parser/body_text.rs
+@@ -518,7 +518,11 @@ pub fn parse_paragraph(records: &[Record]) -> Result<Paragraph, BodyTextError> {
+ 
+                 let ctrl_data = match &mut control {
+                     Control::Shape(shape) => drawing_ctrl_data(ctrl_records, shape.common_mut()),
+-                    Control::Picture(pic) => drawing_ctrl_data(ctrl_records, &mut pic.common),
++                    Control::Picture(pic) => {
++                        let data = drawing_ctrl_data(ctrl_records, &mut pic.common);
++                        pic.href = pic.common.href.take();
++                        data
++                    }
+                     Control::Equation(_) => ctrl_records[1..]
+                         .iter()
+                         .find(|r| r.level == record.level + 1 && r.tag_id == tags::HWPTAG_CTRL_DATA)
+@@ -599,6 +603,7 @@ fn drawing_ctrl_data(
+     {
+         common.drop_cap_style = style;
+     }
++    common.href = component.and_then(crate::model::shape::object_link::read);
+     component.map(<[u8]>::to_vec)
+ }
+ 
+diff --git a/src/parser/control/shape.rs b/src/parser/control/shape.rs
+index 4d29c10..883ff67 100644
+--- a/src/parser/control/shape.rs
++++ b/src/parser/control/shape.rs
+@@ -98,6 +98,11 @@ pub(crate) fn parse_gso_control(ctrl_data: &[u8], child_records: &[Record]) -> C
+                 drawing.inst_id = parsed.inst_id;
+                 drawing.shadow_alpha = parsed.shadow_alpha;
+             }
++            // OPENDURU PATCH 0039: 동영상·소리
++            tags::HWPTAG_VIDEO_DATA if record.level <= base_level + 2 => {
++                shape_tag_id = Some(record.tag_id);
++                shape_tag_data = &record.data;
++            }
+             tags::HWPTAG_SHAPE_COMPONENT_CONTAINER
+                 if !shape_component_parsed && Some(record.level) == own_sc_level =>
+             {
+@@ -108,6 +113,7 @@ pub(crate) fn parse_gso_control(ctrl_data: &[u8], child_records: &[Record]) -> C
+             }
+             tags::HWPTAG_SHAPE_COMPONENT_LINE
+             | tags::HWPTAG_SHAPE_COMPONENT_RECTANGLE
++            | tags::HWPTAG_SHAPE_COMPONENT_TEXTART
+             | tags::HWPTAG_SHAPE_COMPONENT_ELLIPSE
+             | tags::HWPTAG_SHAPE_COMPONENT_ARC
+             | tags::HWPTAG_SHAPE_COMPONENT_POLYGON
+@@ -248,6 +254,12 @@ pub(crate) fn parse_gso_control(ctrl_data: &[u8], child_records: &[Record]) -> C
+         return Control::Picture(Box::new(picture));
+     }
+ 
++    if shape_tag_id == Some(tags::HWPTAG_VIDEO_DATA) {
++        let mut picture = parse_video(common, drawing.shape_attr.clone(), shape_tag_data);
++        picture.caption = drawing.caption;
++        return Control::Picture(Box::new(picture));
++    }
++
+     // 묶음 개체 (Group/Container)
+     if is_container {
+         let mut group = GroupShape::default();
+@@ -275,6 +287,13 @@ pub(crate) fn parse_gso_control(ctrl_data: &[u8], child_records: &[Record]) -> C
+             parse_rect_shape_data(shape_tag_data, &mut rect);
+             ShapeObject::Rectangle(rect)
+         }
++        Some(tags::HWPTAG_SHAPE_COMPONENT_TEXTART) => {
++            let mut rect = RectangleShape::default();
++            rect.common = common;
++            rect.drawing = drawing;
++            parse_text_art_data(shape_tag_data, &mut rect);
++            ShapeObject::Rectangle(rect)
++        }
+         Some(tags::HWPTAG_SHAPE_COMPONENT_ELLIPSE) => {
+             let mut ellipse = EllipseShape::default();
+             ellipse.common = common;
+@@ -770,6 +789,7 @@ fn parse_container_children(child_records: &[Record], depth: u32) -> Vec<ShapeOb
+             shadow_alpha: parsed.shadow_alpha,
+             text_box: None,
+             caption: None,
++            text_art: None,
+         };
+         // [#8225] 자식 SHAPE_COMPONENT 바로 아래의 CTRL_DATA (개체 설명 등). 저장 때 같은 자리에 되쓴다
+         child_drawing.shape_attr.ctrl_data = child_slice[1..]
+@@ -790,10 +810,12 @@ fn parse_container_children(child_records: &[Record], depth: u32) -> Vec<ShapeOb
+             match record.tag_id {
+                 tags::HWPTAG_SHAPE_COMPONENT_LINE
+                 | tags::HWPTAG_SHAPE_COMPONENT_RECTANGLE
++                | tags::HWPTAG_SHAPE_COMPONENT_TEXTART
+                 | tags::HWPTAG_SHAPE_COMPONENT_ELLIPSE
+                 | tags::HWPTAG_SHAPE_COMPONENT_ARC
+                 | tags::HWPTAG_SHAPE_COMPONENT_POLYGON
+                 | tags::HWPTAG_SHAPE_COMPONENT_CURVE
++                | tags::HWPTAG_VIDEO_DATA
+                 | tags::HWPTAG_SHAPE_COMPONENT_PICTURE => {
+                     shape_tag_id = Some(record.tag_id);
+                     shape_tag_data = &record.data;
+@@ -903,6 +925,12 @@ fn parse_container_children(child_records: &[Record], depth: u32) -> Vec<ShapeOb
+                 parse_rect_shape_data(shape_tag_data, &mut rect);
+                 ShapeObject::Rectangle(rect)
+             }
++            Some(tags::HWPTAG_SHAPE_COMPONENT_TEXTART) => {
++                let mut rect = RectangleShape::default();
++                rect.drawing = child_drawing;
++                parse_text_art_data(shape_tag_data, &mut rect);
++                ShapeObject::Rectangle(rect)
++            }
+             Some(tags::HWPTAG_SHAPE_COMPONENT_ELLIPSE) => {
+                 let mut ellipse = EllipseShape::default();
+                 ellipse.drawing = child_drawing;
+@@ -927,6 +955,15 @@ fn parse_container_children(child_records: &[Record], depth: u32) -> Vec<ShapeOb
+                 parse_curve_shape_data(shape_tag_data, &mut curve);
+                 ShapeObject::Curve(curve)
+             }
++            Some(tags::HWPTAG_VIDEO_DATA) => ShapeObject::Picture(Box::new(parse_video(
++                CommonObjAttr {
++                    width: child_drawing.shape_attr.current_width,
++                    height: child_drawing.shape_attr.current_height,
++                    ..Default::default()
++                },
++                child_drawing.shape_attr.clone(),
++                shape_tag_data,
++            ))),
+             Some(tags::HWPTAG_SHAPE_COMPONENT_PICTURE) => {
+                 let picture = parse_picture(
+                     CommonObjAttr::default(),
+@@ -1047,6 +1084,33 @@ fn parse_picture(common: CommonObjAttr, shape_attr: ShapeComponentAttr, data: &[
+     pic
+ }
+ 
++/// OPENDURU PATCH 0039: 동영상·소리. 종류(u32) 뒤에 담은 파일은 파일과 대표 화면의 번호가,
++/// 웹 동영상은 삽입 글과 대표 화면의 번호가 온다.
++fn parse_video(common: CommonObjAttr, shape_attr: ShapeComponentAttr, data: &[u8]) -> Picture {
++    let mut r = ByteReader::new(data);
++    let mut video = crate::model::image::Video {
++        web: r.read_u32().unwrap_or(0) == 1,
++        ..Default::default()
++    };
++    if video.web {
++        let units = usize::from(r.read_u16().unwrap_or(0));
++        let text: Vec<u16> = (0..units).map_while(|_| r.read_u16().ok()).collect();
++        video.tag = String::from_utf16_lossy(&text);
++    } else {
++        video.bin_data_id = r.read_u16().unwrap_or(0);
++    }
++    let mut pic = Picture {
++        instance_id: common.instance_id,
++        common,
++        shape_attr,
++        ..Default::default()
++    };
++    pic.image_attr.bin_data_id = r.read_u16().unwrap_or(0);
++    pic.video = Some(video);
++    pic.fit_video_frame();
++    pic
++}
++
+ /// 직선 도형 데이터 파싱
+ fn parse_line_shape_data(data: &[u8], line: &mut LineShape, is_connector: bool) {
+     use crate::model::shape::{ConnectorControlPoint, ConnectorData, LinkLineType};
+@@ -1115,6 +1179,29 @@ fn parse_rect_shape_data(data: &[u8], rect: &mut RectangleShape) {
+     }
+ }
+ 
++/// OPENDURU PATCH 0039: 글맵시. 꼭짓점 넷, 글·글꼴·글꼴 모양, 값 아홉, 윤곽 점의 수 차례다.
++fn parse_text_art_data(data: &[u8], rect: &mut RectangleShape) {
++    let mut r = ByteReader::new(data);
++    for i in 0..4 {
++        rect.x_coords[i] = r.read_i32().unwrap_or(0);
++        rect.y_coords[i] = r.read_i32().unwrap_or(0);
++    }
++    let mut art = crate::model::text_art::TextArt::default();
++    art.text = r.read_hwp_string().unwrap_or_default();
++    art.font_name = r.read_hwp_string().unwrap_or_default();
++    art.font_style = r.read_hwp_string().unwrap_or_default();
++    art.font_type = r.read_u32().unwrap_or(1);
++    art.shape = r.read_u32().unwrap_or(42);
++    art.line_spacing = r.read_u32().unwrap_or(120);
++    art.char_spacing = r.read_u32().unwrap_or(100);
++    art.align = r.read_u32().unwrap_or(0);
++    art.shadow_type = r.read_u32().unwrap_or(0);
++    art.shadow_offset_x = r.read_i32().unwrap_or(0);
++    art.shadow_offset_y = r.read_i32().unwrap_or(0);
++    art.shadow_color = r.read_u32().unwrap_or(0);
++    rect.drawing.text_art = Some(Box::new(art));
++}
++
+ /// 타원 도형 데이터 파싱 (60바이트)
+ fn parse_ellipse_shape_data(data: &[u8], ellipse: &mut EllipseShape) {
+     let mut r = ByteReader::new(data);
+diff --git a/src/parser/hwpx/mod.rs b/src/parser/hwpx/mod.rs
+index ee9c922..01254c4 100644
+--- a/src/parser/hwpx/mod.rs
++++ b/src/parser/hwpx/mod.rs
+@@ -471,11 +471,18 @@ fn canonicalize_bin_item_refs_where(
+     if canonical.is_empty() {
+         return xml.to_string();
+     }
+-    const KEY: &str = "binaryItemIDRef=\"";
++    // OPENDURU PATCH 0039: 동영상 개체의 파일과 대표 화면도 같은 번호로 맞춘다
++    let has_video = xml.contains(":video ");
++    let next = |rest: &str| -> Option<usize> {
++        const VIDEO: [&str; 2] = [" fileIDRef=\"", " imageIDRef=\""];
++        std::iter::once("binaryItemIDRef=\"")
++            .chain(VIDEO.into_iter().filter(|_| has_video))
++            .filter_map(|key| rest.find(key).map(|at| at + key.len()))
++            .min()
++    };
+     let mut out = String::with_capacity(xml.len());
+     let mut rest = xml;
+-    while let Some(pos) = rest.find(KEY) {
+-        let value_start = pos + KEY.len();
++    while let Some(value_start) = next(rest) {
+         out.push_str(&rest[..value_start]);
+         rest = &rest[value_start..];
+         let Some(end) = rest.find('"') else {
+diff --git a/src/parser/hwpx/section.rs b/src/parser/hwpx/section.rs
+index 64decdf..b405ecc 100644
+--- a/src/parser/hwpx/section.rs
++++ b/src/parser/hwpx/section.rs
+@@ -689,65 +689,6 @@ impl Drop for SectionLinesegScope {
+     }
+ }
+ 
+-/// Keep an unsupported art object on its original paragraph slot, without
+-/// interpreting its style or applying untrusted markup as a drawing command.
+-fn parse_text_art(
+-    start: &quick_xml::events::BytesStart<'_>,
+-    reader: &mut Reader<&[u8]>,
+-    self_closing: bool,
+-) -> Result<Control, HwpxError> {
+-    let name = start.name().as_ref().to_owned();
+-    let mut tag = start.to_owned();
+-    let namespace_key = name
+-        .split_once(':')
+-        .map(|(prefix, _)| format!("xmlns:{prefix}"))
+-        .unwrap_or_else(|| "xmlns".to_owned());
+-    if namespace_key != "xmlns:hp"
+-        && !tag
+-            .attributes()
+-            .flatten()
+-            .any(|attr| attr.key.as_ref() == namespace_key.as_str())
+-    {
+-        tag.push_attribute((
+-            namespace_key.as_str(),
+-            "http://www.hancom.co.kr/hwpml/2011/paragraph",
+-        ));
+-    }
+-    let mut writer = quick_xml::Writer::new(Vec::new());
+-    if self_closing {
+-        writer
+-            .write_event(Event::Empty(tag))
+-            .map_err(|error| HwpxError::XmlError(error.to_string()))?;
+-    } else {
+-        writer
+-            .write_event(Event::Start(tag.clone()))
+-            .map_err(|error| HwpxError::XmlError(error.to_string()))?;
+-        let mut depth = 1usize;
+-        while depth > 0 {
+-            let event = reader
+-                .read_event()
+-                .map_err(|error| HwpxError::XmlError(error.to_string()))?;
+-            match &event {
+-                Event::Start(_) => depth += 1,
+-                Event::End(_) => depth -= 1,
+-                Event::Eof | Event::DocType(_) | Event::Decl(_) => {
+-                    return Err(HwpxError::XmlError("invalid textart subtree".to_owned()))
+-                }
+-                _ => {}
+-            }
+-            writer
+-                .write_event(event)
+-                .map_err(|error| HwpxError::XmlError(error.to_string()))?;
+-        }
+-    }
+-    let xml = String::from_utf8(writer.into_inner())
+-        .map_err(|error| HwpxError::XmlError(error.to_string()))?;
+-    Ok(Control::Unknown(crate::model::control::UnknownControl {
+-        ctrl_id: 0,
+-        text_art_xml: Some(xml),
+-    }))
+-}
+-
+ fn parse_paragraph(
+     e: &quick_xml::events::BytesStart,
+     reader: &mut Reader<&[u8]>,
+@@ -937,11 +878,11 @@ fn parse_paragraph_body(
+                         para.controls.push(Control::Table(Box::new(table)));
+                     }
+                     b"textart" => {
+-                        let control = parse_text_art(ce, reader, false)?;
++                        let control = parse_shape_object(b"textart", ce, reader)?;
+                         push_object_slot_placeholder(&mut text_parts);
+                         para.controls.push(control);
+                     }
+-                    b"pic" => {
++                    b"pic" | b"video" => {
+                         // 이미지 파싱
+                         let pic = parse_picture(ce, reader)?;
+                         push_object_slot_placeholder(&mut text_parts);
+@@ -1115,7 +1056,7 @@ fn parse_paragraph_body(
+                     }
+                     // 줄바꿈은 hp:t의 인라인 요소로만 처리한다.
+                     b"textart" => {
+-                        let control = parse_text_art(ce, reader, true)?;
++                        let control = parse_shape_object(b"textart", ce, reader)?;
+                         push_object_slot_placeholder(&mut text_parts);
+                         para.controls.push(control);
+                     }
+@@ -3325,6 +3266,12 @@ fn parse_picture(
+     let mut effects = PictureEffects::default();
+     let mut reverse = false;
+     let mut lock = false;
++    // OPENDURU PATCH 0039: 동영상·소리는 대표 화면을 그림으로 둔 개체다
++    let is_video = local_name(e.name().as_ref()) == b"video";
++    let mut video = crate::model::image::Video::default();
++    let bin_number = |attr: &quick_xml::events::attributes::Attribute<'_>| -> u16 {
++        attr_str(attr).chars().filter(char::is_ascii_digit).collect::<String>().parse().unwrap_or(0)
++    };
+ 
+     // <hp:pic> 요소 자체의 속성 파싱
+     for attr in e.attributes().flatten() {
+@@ -3351,6 +3298,10 @@ fn parse_picture(
+                 };
+             }
+             b"instid" => picture_instance_id = parse_u32(&attr),
++            b"videotype" if is_video => video.web = attr_str(&attr) == "Web",
++            b"fileIDRef" if is_video => video.bin_data_id = bin_number(&attr),
++            b"imageIDRef" if is_video => img_attr.bin_data_id = bin_number(&attr),
++            b"tag" if is_video => video.tag = attr_str(&attr),
+             b"href" => {
+                 let value = attr_str(&attr);
+                 if !value.is_empty() {
+@@ -3685,7 +3636,7 @@ fn parse_picture(
+             }
+             Ok(Event::End(ref ee)) => {
+                 let eename = ee.name();
+-                if local_name(eename.as_ref()) == b"pic" {
++                if local_name(eename.as_ref()) == b"pic" || is_video && local_name(eename.as_ref()) == b"video" {
+                     break;
+                 }
+             }
+@@ -3722,6 +3673,10 @@ fn parse_picture(
+     pic.img_dim = img_dim;
+     pic.reverse = reverse;
+     pic.set_locked(lock);
++    if is_video {
++        pic.video = Some(video);
++        pic.fit_video_frame();
++    }
+ 
+     Ok(Control::Picture(Box::new(pic)))
+ }
+@@ -4034,6 +3989,7 @@ fn parse_object_element_attrs(
+             // [#2840] 개체 잠금(lock) — 종전 미파싱으로 <hp:equation> 직렬화 시
+             // 항상 "0"으로 되돌아가 원본의 잠금 상태가 유실됐다.
+             b"lock" => common.locked = attr_str(&attr) == "1",
++            b"href" => common.href = Some(attr_str(&attr)).filter(|h| !h.is_empty()),
+             // 문단 첫 글자 장식 글상자의 장식 방식. 그림(위)과 같이 도형·표·수식도 읽는다.
+             b"dropcapstyle" => {
+                 common.drop_cap_style = match attr_str(&attr).as_str() {
+@@ -4919,6 +4875,49 @@ fn parse_draw_text_body(
+ // ─── 그리기 객체 파싱 (rect, ellipse, line, arc, polygon, curve) ───
+ 
+ /// `<hp:rect>`, `<hp:ellipse>` 등 그리기 객체를 파싱하여 `Control::Shape`를 반환한다.
++fn parse_text_art_pr(e: &quick_xml::events::BytesStart, art: &mut crate::model::text_art::TextArt) {
++    use crate::model::text_art::{align_index, shape_index};
++    for attr in e.attributes().flatten() {
++        match attr.key.as_ref().as_bytes() {
++            b"fontName" => art.font_name = attr_str(&attr),
++            b"fontStyle" => art.font_style = attr_str(&attr),
++            b"fontType" => {
++                art.font_type = match attr_str(&attr).as_str() {
++                    "RTF" => 0,
++                    "HTF" => 2,
++                    _ => 1,
++                }
++            }
++            b"textShape" => art.shape = shape_index(&attr_str(&attr)).unwrap_or(42),
++            b"lineSpacing" => art.line_spacing = parse_u32(&attr),
++            b"charSpacing" => art.char_spacing = parse_u32(&attr),
++            b"align" => art.align = align_index(&attr_str(&attr)).unwrap_or(0),
++            _ => {}
++        }
++    }
++}
++
++fn parse_text_art_shadow(
++    e: &quick_xml::events::BytesStart,
++    art: &mut crate::model::text_art::TextArt,
++) {
++    for attr in e.attributes().flatten() {
++        match attr.key.as_ref().as_bytes() {
++            b"type" => {
++                art.shadow_type = match attr_str(&attr).as_str() {
++                    "DROP" => 1,
++                    "CONTINUOUS" => 2,
++                    _ => 0,
++                }
++            }
++            b"color" => art.shadow_color = parse_color(&attr),
++            b"offsetX" => art.shadow_offset_x = parse_i32(&attr),
++            b"offsetY" => art.shadow_offset_y = parse_i32(&attr),
++            _ => {}
++        }
++    }
++}
++
+ fn parse_shape_object(
+     shape_type: &[u8],
+     e: &quick_xml::events::BytesStart,
+@@ -4930,6 +4929,17 @@ fn parse_shape_object(
+     let mut fill = Fill::default();
+     let mut text_box: Option<TextBox> = None;
+     let mut shadow_acc: Option<(u32, u32, i32, i32, u8)> = None;
++    // OPENDURU PATCH 0039: 글맵시는 사각형에 얹어 읽는다
++    let mut text_art = (shape_type == b"textart").then(|| {
++        let mut art = crate::model::text_art::TextArt::default();
++        for attr in e.attributes().flatten() {
++            if attr.key.as_ref().as_bytes() == b"text" {
++                art.text = attr_str(&attr);
++            }
++        }
++        Box::new(art)
++    });
++    let mut in_text_art_pr = false;
+     let mut has_pos = false;
+     let mut x_coords = [0i32; 4];
+     let mut y_coords = [0i32; 4];
+@@ -5136,6 +5146,17 @@ fn parse_shape_object(
+                             fill = parse_shape_fill_brush(reader)?;
+                         }
+                     }
++                    b"textartPr" => {
++                        if let Some(art) = text_art.as_deref_mut() {
++                            parse_text_art_pr(ce, art);
++                            in_text_art_pr = !self_closing;
++                        }
++                    }
++                    b"shadow" if in_text_art_pr => {
++                        if let Some(art) = text_art.as_deref_mut() {
++                            parse_text_art_shadow(ce, art);
++                        }
++                    }
+                     b"shadow" => {
+                         shadow_acc = Some(parse_shape_shadow_attr(ce));
+                     }
+@@ -5144,6 +5165,9 @@ fn parse_shape_object(
+             }
+             Ok(Event::End(ref ee)) => {
+                 let eename = ee.name();
++                if local_name(eename.as_ref()) == b"textartPr" {
++                    in_text_art_pr = false;
++                }
+                 if local_name(eename.as_ref()) == shape_type {
+                     break;
+                 }
+@@ -5177,10 +5201,11 @@ fn parse_shape_object(
+         inst_id: object_ids.instid,
+         text_box,
+         caption,
++        text_art,
+     };
+ 
+     let shape = match shape_type {
+-        b"rect" => ShapeObject::Rectangle(RectangleShape {
++        b"rect" | b"textart" => ShapeObject::Rectangle(RectangleShape {
+             common,
+             drawing,
+             round_rate: object_ids.round_rate,
+@@ -5352,7 +5377,7 @@ fn parse_container_body(
+                             &mut has_pos,
+                         );
+                     }
+-                    b"pic" if !self_closing => {
++                    b"pic" | b"video" if !self_closing => {
+                         // 자식 그림 객체
+                         let child = parse_picture(ce, reader)?;
+                         if let Control::Picture(pic) = child {
+@@ -7789,6 +7814,7 @@ fn parse_hp_chart_element(
+             // [#2931] 개체 잠금(lock) — 종전 미파싱으로 직렬화 시 항상 "0"으로
+             // 되돌아가 차트 개체의 잠금 상태가 유실됐다.
+             b"lock" => common.locked = attr_str(&attr) == "1",
++            b"href" => common.href = Some(attr_str(&attr)).filter(|h| !h.is_empty()),
+             b"dropcapstyle" => common.drop_cap_style = parse_ole_drop_cap_style(&attr),
+             _ => {}
+         }
+@@ -7920,6 +7946,7 @@ fn parse_hp_ole_element(
+             // [#2931] 개체 잠금(lock) — 종전 미파싱으로 직렬화 시 항상 "0"으로
+             // 되돌아가 OLE 개체의 잠금 상태가 유실됐다.
+             b"lock" => common.locked = attr_str(&attr) == "1",
++            b"href" => common.href = Some(attr_str(&attr)).filter(|h| !h.is_empty()),
+             b"dropcapstyle" => common.drop_cap_style = parse_ole_drop_cap_style(&attr),
+             // [#5716] groupLevel — 종전 미파싱으로 그룹 멤버 OLE 의 중첩 레벨이
+             // 왕복 시 0 으로 유실됐다(직렬화기 하드코딩도 같은 이슈에서 제거).
+diff --git a/src/parser/hwpx/tracked_changes.rs b/src/parser/hwpx/tracked_changes.rs
+index 16114c0..b2a0775 100644
+--- a/src/parser/hwpx/tracked_changes.rs
++++ b/src/parser/hwpx/tracked_changes.rs
+@@ -3,6 +3,7 @@
+ //! Hidden spans affect text and objects; paint and pagination consume one IR.
+ 
+ use super::{utils::local_name, HwpxError};
++use crate::parser::tracked_choice;
+ use quick_xml::{
+     events::{BytesStart, Event},
+     Reader, Writer,
+@@ -14,12 +15,31 @@ impl Visibility {
+     pub(super) fn from_header(xml: &str) -> Result<Self, HwpxError> {
+         let mut reader = Reader::from_str(xml);
+         let mut hidden = HashMap::default();
++        let mut authors = Vec::new(); // OPENDURU PATCH 0039
+         loop {
+             match reader.read_event().map_err(xml_error)? {
+                 Event::Start(e) | Event::Empty(e)
+                     if local_name(e.name().as_ref()) == b"trackChange" =>
+                 {
+-                    if matches!(attribute(&e, b"hide")?.as_deref(), Some("1" | "true")) {
++                    // OPENDURU PATCH 0039: 목록을 모으고, 고른 대로 숨길지를 바꾼다
++                    let stored = matches!(attribute(&e, b"hide")?.as_deref(), Some("1" | "true"));
++                    let number = attribute(&e, b"id")?.and_then(|id| id.parse().ok()).unwrap_or(0);
++                    let what = attribute(&e, b"type")?.unwrap_or_default();
++                    if tracked_choice::listing() {
++                        tracked_choice::declare(tracked_choice::Change {
++                            id: number,
++                            kind: match what.as_str() {
++                                "Insert" => "insert",
++                                "Delete" => "delete",
++                                "ParaShape" => "paraShape",
++                                _ => "charShape",
++                            },
++                            author: attribute(&e, b"authorID")?.unwrap_or_default(),
++                            date: attribute(&e, b"date")?.unwrap_or_default().chars().take(16).collect(),
++                            ..Default::default()
++                        });
++                    }
++                    if tracked_choice::hidden(number, what == "Insert", stored) {
+                         let kind = attribute(&e, b"type")?.unwrap_or_default();
+                         if matches!(kind.as_str(), "Insert" | "Delete") {
+                             let id = attribute(&e, b"id")?
+@@ -28,13 +48,26 @@ impl Visibility {
+                         }
+                     }
+                 }
++                Event::Start(e) | Event::Empty(e)
++                    if tracked_choice::listing()
++                        && local_name(e.name().as_ref()) == b"trackChangeAuthor" =>
++                {
++                    authors.push((
++                        attribute(&e, b"id")?.unwrap_or_default(),
++                        attribute(&e, b"name")?.unwrap_or_default(),
++                    ));
++                }
+                 Event::Eof => break,
+                 _ => {}
+             }
+         }
++        tracked_choice::name_authors(&authors);
+         Ok(Self(hidden))
+     }
+     pub(super) fn project(&self, xml: &str) -> Result<Option<String>, HwpxError> {
++        if tracked_choice::listing() {
++            collect(xml)?;
++        }
+         if self.0.is_empty() {
+             return Ok(None);
+         }
+@@ -118,6 +151,54 @@ impl Visibility {
+             .map_err(|e| structure(&e.to_string()))
+     }
+ }
++/// OPENDURU PATCH 0039: 기록마다 덮는 글을 모은다
++fn collect(xml: &str) -> Result<(), HwpxError> {
++    let mut reader = Reader::from_str(xml);
++    let mut open: Vec<u32> = Vec::new();
++    let mut in_text = false;
++    loop {
++        match reader.read_event().map_err(xml_error)? {
++            Event::Start(e) | Event::Empty(e) => {
++                let name = e.name();
++                let id = || -> Result<Option<u32>, HwpxError> {
++                    Ok(attribute(&e, b"TcId")?.and_then(|id| id.parse().ok()))
++                };
++                match local_name(name.as_ref()) {
++                    b"t" => in_text = true,
++                    b"insertBegin" | b"deleteBegin" => {
++                        if let Some(id) = id()? {
++                            tracked_choice::add_place(id);
++                            open.push(id);
++                        }
++                    }
++                    b"insertEnd" | b"deleteEnd" => {
++                        if let Some(id) = id()? {
++                            if attribute(&e, b"paraend")?.as_deref() == Some("1") {
++                                tracked_choice::add_text(id, "¶");
++                            }
++                            open.retain(|o| *o != id);
++                        }
++                    }
++                    _ => {}
++                }
++            }
++            Event::End(e) if local_name(e.name().as_ref()) == b"t" => in_text = false,
++            Event::Text(text) if in_text && !open.is_empty() => {
++                let text = text.xml_content(quick_xml::XmlVersion::Implicit1_0);
++                for id in &open {
++                    tracked_choice::add_text(*id, &text);
++                }
++            }
++            Event::GeneralRef(r) if in_text => {
++                for id in &open {
++                    tracked_choice::add_text(*id, &super::section::decode_xml_general_ref(&r));
++                }
++            }
++            Event::Eof => return Ok(()),
++            _ => {}
++        }
++    }
++}
+ fn xml_error(error: quick_xml::Error) -> HwpxError {
+     HwpxError::XmlError(format!("tracking: {error}"))
+ }
+diff --git a/src/parser/mod.rs b/src/parser/mod.rs
+index 945aaf7..ad7f0ae 100644
+--- a/src/parser/mod.rs
++++ b/src/parser/mod.rs
+@@ -37,6 +37,7 @@ pub mod pdf;
+ pub mod record;
+ mod shadow_margin_scope;
+ pub mod tags;
++pub(crate) mod tracked_choice;
+ pub(crate) mod tracked_viewtext;
+ 
+ use crate::model::bin_data::{BinDataContent, BinDataReadCache};
+diff --git a/src/parser/tags.rs b/src/parser/tags.rs
+index 0b49294..f1c158e 100644
+--- a/src/parser/tags.rs
++++ b/src/parser/tags.rs
+@@ -43,7 +43,9 @@ pub const HWPTAG_LAYOUT_COMPATIBILITY: u16 = HWPTAG_BEGIN + 15;
+ /// 변경 추적
+ pub const HWPTAG_TRACKCHANGE: u16 = HWPTAG_BEGIN + 16;
+ /// 변경 추적 내용 및 모양 (DocInfo의 순번이 RangeTag의 1-based ID)
++pub const HWPTAG_VIDEO_DATA: u16 = HWPTAG_BEGIN + 82;
+ pub const HWPTAG_TRACK_CHANGE: u16 = HWPTAG_BEGIN + 80;
++pub const HWPTAG_TRACK_CHANGE_AUTHOR: u16 = HWPTAG_BEGIN + 81;
+ 
+ // ============================================================
+ // BodyText 태그 (HWPTAG_BEGIN + 50 ~)
+@@ -152,10 +154,13 @@ pub const CTRL_EQUATION: u32 = ctrl_id(b"eqed");
+ pub const CTRL_GEN_SHAPE: u32 = ctrl_id(b"gso ");
+ /// 그림 도형 (SHAPE_COMPONENT 내부 ctrl_id)
+ pub const SHAPE_PICTURE_ID: u32 = ctrl_id(b"$pic");
++pub const SHAPE_VIDEO_ID: u32 = ctrl_id(b"$vid");
+ /// OLE 도형 (SHAPE_COMPONENT 내부 ctrl_id)
+ pub const SHAPE_OLE_ID: u32 = ctrl_id(b"$ole");
+ /// 사각형 (SHAPE_COMPONENT 내부 ctrl_id)
+ pub const SHAPE_RECT_ID: u32 = ctrl_id(b"$rec");
++/// OPENDURU PATCH 0039: 글맵시
++pub const SHAPE_TEXT_ART_ID: u32 = ctrl_id(b"$tat");
+ /// 직선 (SHAPE_COMPONENT 내부 ctrl_id)
+ pub const SHAPE_LINE_ID: u32 = ctrl_id(b"$lin");
+ /// 타원 (SHAPE_COMPONENT 내부 ctrl_id)
+diff --git a/src/parser/tracked_choice.rs b/src/parser/tracked_choice.rs
+new file mode 100644
+index 0000000..6ffb0de
+--- /dev/null
++++ b/src/parser/tracked_choice.rs
+@@ -0,0 +1,119 @@
++//! OPENDURU PATCH 0039: 변경 추적 기록을 목록으로 읽고, 고른 대로 정리한 문서를 연다.
++//!
++//! 넣거나 지운 글을 보일지는 두 형식 모두 기록의 `hide` 값이 정하고, 보이지 않는 글은 구역을 읽기 전에
++//! 걸러진다(`hwpx/tracked_changes.rs`, `tracked_viewtext.rs`). 받아들이기는 "넣은 글은 보이고 지운 글은
++//! 숨기기", 되돌리기는 그 반대라서, 문서를 여는 동안 `hide` 값만 바꿔 준다.
++
++use std::cell::RefCell;
++use std::collections::BTreeSet;
++
++use serde::Serialize;
++
++#[derive(Debug, Clone, Default, Serialize)]
++pub(crate) struct Change {
++    pub id: u32,
++    /// insert | delete | charShape | paraShape
++    pub kind: &'static str,
++    pub author: String,
++    /// `YYYY-MM-DDThh:mm`
++    pub date: String,
++    pub text: String,
++    /// 글이 놓인 자리의 수(문단 끝 포함)
++    pub places: u32,
++}
++
++#[derive(Default)]
++struct State {
++    /// 받아들일 기록의 번호. `None`이면 적힌 대로 보인다.
++    accept: Option<BTreeSet<u32>>,
++    changes: Vec<Change>,
++}
++
++thread_local! {
++    static STATE: RefCell<Option<State>> = const { RefCell::new(None) };
++}
++
++pub(crate) struct Scope;
++
++impl Scope {
++    pub(crate) fn enter(accept: Option<BTreeSet<u32>>) -> Self {
++        STATE.with(|s| {
++            *s.borrow_mut() = Some(State {
++                accept,
++                changes: Vec::new(),
++            })
++        });
++        Self
++    }
++
++    pub(crate) fn changes(&self) -> Vec<Change> {
++        STATE.with(|s| s.borrow().as_ref().map(|s| s.changes.clone()).unwrap_or_default())
++    }
++}
++
++impl Drop for Scope {
++    fn drop(&mut self) {
++        STATE.with(|s| *s.borrow_mut() = None);
++    }
++}
++
++/// 목록을 모으는 중인가
++pub(crate) fn listing() -> bool {
++    STATE.with(|s| s.borrow().as_ref().is_some_and(|s| s.accept.is_none()))
++}
++
++/// 기록 하나를 만났다. 되돌릴지 받아들일지에 따라 숨길지를 고쳐 돌려준다.
++pub(crate) fn hidden(id: u32, insert: bool, stored: bool) -> bool {
++    STATE.with(|s| match s.borrow().as_ref().and_then(|s| s.accept.as_ref()) {
++        Some(accept) => accept.contains(&id) != insert,
++        None => stored,
++    })
++}
++
++pub(crate) fn declare(change: Change) {
++    with_list(|list| {
++        if !list.iter().any(|c| c.id == change.id) {
++            list.push(change);
++        }
++    });
++}
++
++/// 기록 `id`가 덮는 글을 덧붙인다
++pub(crate) fn add_text(id: u32, text: &str) {
++    with_list(|list| {
++        if let Some(change) = list.iter_mut().find(|c| c.id == id) {
++            if change.text.chars().count() < 200 {
++                change.text.push_str(text);
++            }
++        }
++    });
++}
++
++pub(crate) fn add_place(id: u32) {
++    with_list(|list| {
++        if let Some(change) = list.iter_mut().find(|c| c.id == id) {
++            if change.places > 0 && !change.text.is_empty() && !change.text.ends_with('\n') {
++                change.text.push('\n');
++            }
++            change.places += 1;
++        }
++    });
++}
++
++pub(crate) fn name_authors(names: &[(String, String)]) {
++    with_list(|list| {
++        for change in list.iter_mut() {
++            if let Some((_, name)) = names.iter().find(|(id, _)| *id == change.author) {
++                change.author = name.clone();
++            }
++        }
++    });
++}
++
++fn with_list(f: impl FnOnce(&mut Vec<Change>)) {
++    STATE.with(|s| {
++        if let Some(state) = s.borrow_mut().as_mut().filter(|s| s.accept.is_none()) {
++            f(&mut state.changes);
++        }
++    });
++}
+diff --git a/src/parser/tracked_viewtext.rs b/src/parser/tracked_viewtext.rs
+index ab09ccd..5475616 100644
+--- a/src/parser/tracked_viewtext.rs
++++ b/src/parser/tracked_viewtext.rs
+@@ -5,7 +5,7 @@
+ //! an ordinary empty paragraph still owns its line. The original stream remains
+ //! the section's round-trip source; only the input to the visible IR is projected.
+ 
+-use super::{body_text::BodyTextError, record::Record, tags};
++use super::{body_text::BodyTextError, record::Record, tags, tracked_choice};
+ use crate::model::document::DocInfo;
+ use crate::model::paragraph::LineSeg;
+ 
+@@ -31,6 +31,7 @@ struct Visibility(Vec<Option<(u32, bool)>>);
+ impl Visibility {
+     fn from_doc_info(info: &DocInfo) -> Result<Self, BodyTextError> {
+         let mut changes = Vec::new();
++        declare(info); // OPENDURU PATCH 0039
+         for record in &info.extra_records {
+             if record.tag_id != tags::HWPTAG_TRACK_CHANGE {
+                 continue;
+@@ -42,6 +43,8 @@ impl Visibility {
+                     Some(1) => true,
+                     _ => return Err(invalid("invalid text change visibility")),
+                 };
++                let id = changes.len() as u32 + 1;
++                let hidden = tracked_choice::hidden(id, kind == Some(INSERT), hidden);
+                 changes.push(Some((kind.unwrap(), hidden)));
+             } else {
+                 changes.push(None);
+@@ -644,8 +647,83 @@ fn write_nodes(nodes: &[Node], bytes: &mut Vec<u8>) {
+     }
+ }
+ 
++/// OPENDURU PATCH 0039: 기록의 종류·만든 사람·때를 목록에 올린다
++fn declare(info: &DocInfo) {
++    if !tracked_choice::listing() {
++        return;
++    }
++    let short = |data: &[u8], at: usize| data.get(at..at + 2).map_or(0, |b| u16::from_le_bytes([b[0], b[1]]));
++    let mut id = 0;
++    let mut authors = Vec::new();
++    for record in &info.extra_records {
++        let data = &record.data;
++        if record.tag_id == tags::HWPTAG_TRACK_CHANGE_AUTHOR {
++            let length = word(data, 0).unwrap_or(0) as usize;
++            let units: Vec<u16> = data.get(4..).unwrap_or(&[]).chunks_exact(2).take(length).map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
++            authors.push(((authors.len() + 1).to_string(), String::from_utf16_lossy(&units)));
++        }
++        if record.tag_id != tags::HWPTAG_TRACK_CHANGE {
++            continue;
++        }
++        id += 1;
++        tracked_choice::declare(tracked_choice::Change {
++            id,
++            kind: match word(data, 0) {
++                Some(INSERT) => "insert",
++                Some(DELETE) => "delete",
++                Some(0x13) => "paraShape",
++                _ => "charShape",
++            },
++            author: short(data, 14).to_string(),
++            date: format!("{:04}-{:02}-{:02}T{:02}:{:02}", short(data, 4), short(data, 6), short(data, 8), short(data, 10), short(data, 12)),
++            ..Default::default()
++        });
++    }
++    tracked_choice::name_authors(&authors);
++}
++
++/// OPENDURU PATCH 0039: 기록마다 덮는 글을 모은다
++fn collect(data: &[u8]) -> Result<(), BodyTextError> {
++    let records = Record::read_all(data).map_err(|e| BodyTextError::RecordError(e.to_string()))?;
++    let mut text: Vec<u16> = Vec::new();
++    for record in &records {
++        match record.tag_id {
++            tags::HWPTAG_PARA_HEADER => text = vec![13],
++            tags::HWPTAG_PARA_TEXT => text = record.data.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect(),
++            tags::HWPTAG_PARA_RANGE_TAG => {
++                for range in record.data.chunks_exact(12) {
++                    let tag = word(range, 8).unwrap();
++                    if !matches!(tag >> 24, INSERT | DELETE) {
++                        continue;
++                    }
++                    let id = tag & 0x00ff_ffff;
++                    let (start, end) = (word(range, 0).unwrap() as usize, word(range, 4).unwrap() as usize);
++                    tracked_choice::add_place(id);
++                    let mut shown = Vec::new();
++                    let mut at = start;
++                    while at < end.min(text.len()) {
++                        match text[at] {
++                            13 => shown.push(0x00b6),
++                            9 | 10 => shown.push(32),
++                            unit if unit >= 32 => shown.push(unit),
++                            _ => {}
++                        }
++                        at += source_token_width(&text, at).max(1);
++                    }
++                    tracked_choice::add_text(id, &String::from_utf16_lossy(&shown));
++                }
++            }
++            _ => {}
++        }
++    }
++    Ok(())
++}
++
+ pub(crate) fn project(data: &[u8], info: &DocInfo) -> Result<Option<Vec<u8>>, BodyTextError> {
+     let visibility = Visibility::from_doc_info(info)?;
++    if tracked_choice::listing() {
++        collect(data)?;
++    }
+     if !visibility.0.iter().flatten().any(|&(_, hidden)| hidden) {
+         return Ok(None);
+     }
+diff --git a/src/renderer/cell_grid.rs b/src/renderer/cell_grid.rs
+index 96a9a35..478a733 100644
+--- a/src/renderer/cell_grid.rs
++++ b/src/renderer/cell_grid.rs
+@@ -557,6 +557,18 @@ pub(crate) fn project_line_grid(
+         changed.push(index);
+         previous = Some((index, snaps, y, after, stored));
+     }
++    // OPENDURU PATCH 0039: 정품은 표 칸 안에서도 칸 글의 맨 위를 0으로 삼아 같은 격자를 쓴다.
++    for (index, para) in paragraphs.iter_mut().enumerate() {
++        for control in &mut para.controls {
++            let crate::model::control::Control::Table(table) = control else {
++                continue;
++            };
++            for cell in &mut table.cells {
++                project_line_grid(&mut cell.paragraphs, para_shapes, grid);
++            }
++            changed.push(index);
++        }
++    }
+     changed.sort_unstable();
+     changed.dedup();
+     changed
+diff --git a/src/renderer/layout/shape_layout.rs b/src/renderer/layout/shape_layout.rs
+index ff3e589..22dfdb7 100644
+--- a/src/renderer/layout/shape_layout.rs
++++ b/src/renderer/layout/shape_layout.rs
+@@ -2119,6 +2119,71 @@ impl LayoutEngine {
+         };
+ 
+         match shape {
++            ShapeObject::Rectangle(rect) if rect.drawing.text_art.is_some() => {
++                let art = rect.drawing.text_art.as_deref();
++                let steps = art
++                    .and_then(crate::model::text_art::outline)
++                    .unwrap_or_default();
++                let place = |dx: f64, dy: f64| {
++                    let at = |x: f64, y: f64| {
++                        (render_x + (x + dx) * render_w, render_y + (y + dy) * render_h)
++                    };
++                    steps
++                        .iter()
++                        .map(|step| {
++                            use crate::model::text_art::OutlineStep::{Close, Curve, Line, Move};
++                            match *step {
++                                Move(x, y) => {
++                                    let (x, y) = at(x, y);
++                                    PathCommand::MoveTo(x, y)
++                                }
++                                Line(x, y) => {
++                                    let (x, y) = at(x, y);
++                                    PathCommand::LineTo(x, y)
++                                }
++                                Curve(a, b, c, d, x, y) => {
++                                    let ((a, b), (c, d), (x, y)) = (at(a, b), at(c, d), at(x, y));
++                                    PathCommand::CurveTo(a, b, c, d, x, y)
++                                }
++                                Close => PathCommand::ClosePath,
++                            }
++                        })
++                        .collect::<Vec<_>>()
++                };
++                let (style, gradient) = drawing_to_shape_style(&rect.drawing, self.dpi);
++                let bbox = BoundingBox::new(render_x, render_y, render_w, render_h);
++                if let Some(art) = art.filter(|art| art.shadow_type != 0 && !steps.is_empty()) {
++                    let commands = place(
++                        f64::from(art.shadow_offset_x) / 100.0,
++                        f64::from(art.shadow_offset_y) / 100.0,
++                    );
++                    let mut shade = PathNode::new(
++                        commands,
++                        ShapeStyle {
++                            fill_color: Some(art.shadow_color),
++                            ..ShapeStyle::default()
++                        },
++                        None,
++                    );
++                    shade.transform = transform;
++                    let node_id = tree.next_id();
++                    parent
++                        .children
++                        .push(RenderNode::new(node_id, RenderNodeType::Path(shade), bbox));
++                }
++                let mut path = PathNode::new(place(0.0, 0.0), style, gradient);
++                path.section_index = Some(section_index);
++                path.para_index = Some(para_index);
++                path.control_index = Some(control_index);
++                path.transform = transform;
++                path.cell_index = cell_index;
++                path.cell_para_index = cell_para_index;
++                path.outer_table_control_index = outer_table_control_index;
++                let node_id = tree.next_id();
++                parent
++                    .children
++                    .push(RenderNode::new(node_id, RenderNodeType::Path(path), bbox));
++            }
+             ShapeObject::Rectangle(rect) => {
+                 // 본문에서 바로 배치하는 도형도 같은 글줄 높이를 소비한다.
+                 let render_h = if !matrix_positioned && !transform.has_transform() {
+diff --git a/src/renderer/mod.rs b/src/renderer/mod.rs
+index c5a61f1..3e6dacd 100644
+--- a/src/renderer/mod.rs
++++ b/src/renderer/mod.rs
+@@ -1221,6 +1221,14 @@ pub fn linear_gradient_axis(angle: i16, x: f64, y: f64, w: f64, h: f64) -> (f64,
+     )
+ }
+ 
++/// 두 색(0x00BBGGRR) 사이의 색
++fn mix_color(from: ColorRef, to: ColorRef, t: f64) -> ColorRef {
++    [0u32, 8, 16].iter().fold(0, |color, &shift| {
++        let (a, b) = ((from >> shift) & 255, (to >> shift) & 255);
++        color | (((f64::from(a) + (f64::from(b) - f64::from(a)) * t).round() as u32) << shift)
++    })
++}
++
+ /// 선형 그러데이션의 첫 색은 원본 중심에, 마지막 색은 양쪽 끝에 놓인다.
+ /// 한컴 Print의 0/50/100% 중심 대조군에서 50%는 두 방향, 끝 중심은 한 방향 램프다.
+ /// step/stepCenter로 이미 편 stop의 순서·불연속도 함께 보존한다.
+@@ -1259,20 +1267,39 @@ pub(crate) fn linear_gradient_color_stops(
+     let cy = y + height * f64::from(gradient.center_y) / 100.0;
+     // 유효한 0..100% 중심은 상자 안이다. 정사영의 끝자리 부동소수 오차만 정규화한다.
+     let center = (((cx - x0) * dx + (cy - y0) * dy) / length_squared).clamp(0.0, 1.0);
++    // OPENDURU PATCH 0039: 색이 끝나는 거리는 중심의 양쪽이 같다. 중심에서 먼 쪽 변까지의 가로·세로 거리를
++    // 축에 정사영해 더한 길이다(각도 여섯과 중심 다섯을 섞은 도형 30개를 정품에서 잰 값). 상자가 먼저
++    // 끝나는 쪽은 그 자리의 중간 색에서 끊는다.
++    let far = |center: f64, size: f64| center.max(size - center);
++    let reach = (dx.abs() * far(cx - x, width) + dy.abs() * far(cy - y, height)) / length_squared;
+     let mut colors = Vec::with_capacity(gradient.colors.len() * 2);
+     let mut stops = Vec::with_capacity(gradient.colors.len() * 2);
+-    if center > 0.0 {
+-        for (&color, &position) in gradient.colors.iter().zip(&positions).rev() {
+-            colors.push(color);
+-            stops.push(center * (1.0 - position));
++    let mut side = |room: f64, back: bool| {
++        if room <= 1e-9 {
++            return;
+         }
+-    }
+-    if center < 1.0 {
++        let mut part: Vec<(ColorRef, f64)> = Vec::with_capacity(gradient.colors.len() + 1);
+         for (&color, &position) in gradient.colors.iter().zip(&positions) {
++            let at = position * reach;
++            if at > room + 1e-9 {
++                if let Some(&(before, from)) = part.last() {
++                    let t = ((room - from) / (at - from)).clamp(0.0, 1.0);
++                    part.push((mix_color(before, color, t), room));
++                }
++                break;
++            }
++            part.push((color, at.min(room)));
++        }
++        if back {
++            part.reverse();
++        }
++        for (color, at) in part {
+             colors.push(color);
+-            stops.push(center + (1.0 - center) * position);
++            stops.push(if back { center - at } else { center + at });
+         }
+-    }
++    };
++    side(center, true);
++    side(1.0 - center, false);
+     (colors, stops)
+ }
+ 
+diff --git a/src/serializer/control.rs b/src/serializer/control.rs
+index 8d7b58f..8cfbb9d 100644
+--- a/src/serializer/control.rs
++++ b/src/serializer/control.rs
+@@ -15,7 +15,7 @@ use crate::model::image::{ImageEffect, Picture};
+ use crate::model::page::{ColumnDef, ColumnDirection, ColumnType, PageBorderFill, PageDef};
+ use crate::model::paragraph::Paragraph;
+ use crate::model::shape::{
+-    Caption, CaptionDirection, CaptionVertAlign, CommonObjAttr, DrawingObjAttr, DropCapStyle,
++    object_link, Caption, CaptionDirection, CaptionVertAlign, CommonObjAttr, DrawingObjAttr, DropCapStyle,
+     HorzAlign, HorzRelTo, OleShape, ShapeComponentAttr, ShapeObject, SizeCriterion, TextFlow,
+     TextWrap, VertAlign, VertRelTo,
+ };
+@@ -101,8 +101,14 @@ pub fn serialize_control(
+                 }
+             }
+         }
+-        Control::Picture(pic) => serialize_picture_control(pic, level, ctrl_data_record, records),
+-        Control::Shape(shape) => serialize_shape_control(shape, level, ctrl_data_record, records),
++        Control::Picture(pic) => {
++            let link = object_link::write(ctrl_data_record, pic.href.as_deref());
++            serialize_picture_control(pic, level, link.as_deref(), records)
++        }
++        Control::Shape(shape) => {
++            let link = object_link::write(ctrl_data_record, shape.common().href.as_deref());
++            serialize_shape_control(shape, level, link.as_deref(), records)
++        }
+         Control::CharOverlap(co) => {
+             records.push(make_ctrl_record(
+                 tags::CTRL_TCPS,
+@@ -291,16 +297,18 @@ pub(crate) fn try_serialize_control<S: crate::storage::Storage>(
+         }
+         Control::Table(table) => try_serialize_table(table, level, records, storage)?,
+         Control::Picture(picture) => {
++            let link = object_link::write(ctrl_data_record, picture.href.as_deref());
+             return try_serialize_picture_control(
+                 picture,
+                 level,
+-                ctrl_data_record,
++                link.as_deref(),
+                 records,
+                 storage,
+             );
+         }
+         Control::Shape(shape) => {
+-            return try_serialize_shape_control(shape, level, ctrl_data_record, records, storage);
++            let link = object_link::write(ctrl_data_record, shape.common().href.as_deref());
++            return try_serialize_shape_control(shape, level, link.as_deref(), records, storage);
+         }
+         Control::SectionDef(section) => {
+             try_serialize_section_def(section, level, ctrl_data_record, records, storage)?
+@@ -1588,8 +1596,12 @@ fn try_serialize_picture_control<S: crate::storage::Storage>(
+     storage: &S,
+ ) -> Result<(), S::Error> {
+     let drop_cap = pic.common.drop_cap_style.hwp5_ctrl_data();
++    let header = object_link::write(
++        pic.common.hwp5_header_ctrl_data.as_deref(),
++        pic.href.as_deref(),
++    );
+     let (header_data, component_data) = shape_ctrl_data(
+-        &pic.common,
++        header.as_deref(),
+         ctrl_data_record,
+         drop_cap.as_ref().map(|p| p.as_slice()),
+     );
+@@ -1602,13 +1614,24 @@ fn try_serialize_picture_control<S: crate::storage::Storage>(
+         try_serialize_caption(caption, level + 1, records, storage)?;
+     }
+     try_payload_record(
+-        ControlPayload::Component(tags::SHAPE_PICTURE_ID, &pic.shape_attr, true),
++        ControlPayload::Component(
++            if pic.video.is_some() { tags::SHAPE_VIDEO_ID } else { tags::SHAPE_PICTURE_ID },
++            &pic.shape_attr,
++            true,
++        ),
+         tags::HWPTAG_SHAPE_COMPONENT,
+         level + 1,
+         records,
+         storage,
+     )?;
+     try_ctrl_data_record(component_data, level + 2, records, storage)?;
++    if let Some(video) = &pic.video {
++        let data = storage.copy_slice(&video_data(video, pic.image_attr.bin_data_id))?;
++        return storage.push(
++            records,
++            Record { tag_id: tags::HWPTAG_VIDEO_DATA, level: level + 2, size: 0, data },
++        );
++    }
+     try_payload_record(
+         ControlPayload::Picture(pic),
+         tags::HWPTAG_SHAPE_COMPONENT_PICTURE,
+@@ -1618,6 +1641,20 @@ fn try_serialize_picture_control<S: crate::storage::Storage>(
+     )
+ }
+ 
++/// OPENDURU PATCH 0039: `HWPTAG_VIDEO_DATA`
++fn video_data(video: &crate::model::image::Video, image: u16) -> Vec<u8> {
++    let mut data = u32::from(video.web).to_le_bytes().to_vec();
++    if video.web {
++        let text: Vec<u16> = video.tag.encode_utf16().take(usize::from(u16::MAX)).collect();
++        data.extend((text.len() as u16).to_le_bytes());
++        data.extend(text.iter().flat_map(|unit| unit.to_le_bytes()));
++    } else {
++        data.extend(video.bin_data_id.to_le_bytes());
++    }
++    data.extend(image.to_le_bytes());
++    data
++}
++
+ fn try_payload_record<S: crate::storage::Storage>(
+     payload: ControlPayload<'_>,
+     tag_id: u16,
+@@ -1823,11 +1860,10 @@ fn write_picture_soft_edge<W: std::io::Write>(
+ /// 원본의 레코드 소유권을 보존한다. 첫 글자 장식을 편집한 경우에만
+ /// 한/글의 두 장식 슬롯을 갱신하며, 다른 용도의 ParameterSet은 덮어쓰지 않는다.
+ fn shape_ctrl_data<'a>(
+-    common: &'a CommonObjAttr,
++    header: Option<&'a [u8]>,
+     component: Option<&'a [u8]>,
+     drop_cap: Option<&'a [u8]>,
+ ) -> (Option<&'a [u8]>, Option<&'a [u8]>) {
+-    let header = common.hwp5_header_ctrl_data.as_deref();
+     let original_style = [header, component]
+         .into_iter()
+         .flatten()
+@@ -1864,8 +1900,12 @@ fn serialize_shape_control(
+         return;
+     }
+     let drop_cap = shape.common().drop_cap_style.hwp5_ctrl_data();
++    let header = object_link::write(
++        shape.common().hwp5_header_ctrl_data.as_deref(),
++        shape.common().href.as_deref(),
++    );
+     let (header_data, component_data) = shape_ctrl_data(
+-        shape.common(),
++        header.as_deref(),
+         ctrl_data_record,
+         drop_cap.as_ref().map(|p| p.as_slice()),
+     );
+@@ -2016,8 +2056,8 @@ fn try_serialize_shape_control<S: crate::storage::Storage>(
+             &v.common,
+             &v.drawing,
+             &v.drawing.caption,
+-            tags::SHAPE_RECT_ID,
+-            tags::HWPTAG_SHAPE_COMPONENT_RECTANGLE,
++            rectangle_component_id(v),
++            rectangle_detail_tag(v),
+         ),
+         ShapeObject::Ellipse(v) => (
+             &v.common,
+@@ -2065,8 +2105,12 @@ fn try_serialize_shape_control<S: crate::storage::Storage>(
+         }
+     };
+     let drop_cap = common.drop_cap_style.hwp5_ctrl_data();
++    let link_header = object_link::write(
++        common.hwp5_header_ctrl_data.as_deref(),
++        common.href.as_deref(),
++    );
+     let (header_data, data) = shape_ctrl_data(
+-        common,
++        link_header.as_deref(),
+         ctrl_data_record,
+         drop_cap.as_ref().map(|p| p.as_slice()),
+     );
+@@ -2111,6 +2155,54 @@ fn try_serialize_shape_control<S: crate::storage::Storage>(
+     )
+ }
+ 
++/// OPENDURU PATCH 0039: 글맵시는 사각형에 얹어 다루고, 적을 때만 갈라진다.
++fn rectangle_component_id(rect: &crate::model::shape::RectangleShape) -> u32 {
++    if rect.drawing.text_art.is_some() {
++        tags::SHAPE_TEXT_ART_ID
++    } else {
++        tags::SHAPE_RECT_ID
++    }
++}
++
++fn rectangle_detail_tag(rect: &crate::model::shape::RectangleShape) -> u16 {
++    if rect.drawing.text_art.is_some() {
++        tags::HWPTAG_SHAPE_COMPONENT_TEXTART
++    } else {
++        tags::HWPTAG_SHAPE_COMPONENT_RECTANGLE
++    }
++}
++
++fn write_text_art<W: std::io::Write>(
++    rect: &crate::model::shape::RectangleShape,
++    w: &mut ByteWriter<W>,
++) -> std::io::Result<()> {
++    let Some(art) = rect.drawing.text_art.as_deref() else {
++        return Ok(());
++    };
++    for i in 0..4 {
++        w.write_i32(rect.x_coords[i])?;
++        w.write_i32(rect.y_coords[i])?;
++    }
++    for text in [&art.text, &art.font_name, &art.font_style] {
++        w.write_hwp_string(text)?;
++    }
++    for value in [
++        art.font_type,
++        art.shape,
++        art.line_spacing,
++        art.char_spacing,
++        art.align,
++        art.shadow_type,
++        art.shadow_offset_x as u32,
++        art.shadow_offset_y as u32,
++        art.shadow_color,
++        0,
++    ] {
++        w.write_u32(value)?;
++    }
++    Ok(())
++}
++
+ fn write_shape_detail<W: std::io::Write>(
+     shape: &ShapeObject,
+     w: &mut ByteWriter<W>,
+@@ -2146,6 +2238,9 @@ fn write_shape_detail<W: std::io::Write>(
+                 w.write_i32(if line.started_right_or_bottom { 1 } else { 0 })?;
+             }
+         }
++        ShapeObject::Rectangle(rect) if rect.drawing.text_art.is_some() => {
++            write_text_art(rect, w)?;
++        }
+         ShapeObject::Rectangle(rect) => {
+             w.write_u8(rect.round_rate)?;
+             for i in 0..4 {
+@@ -2239,7 +2334,7 @@ fn group_container_component_data(
+                     tags::SHAPE_LINE_ID
+                 }
+             }
+-            ShapeObject::Rectangle(_) => tags::SHAPE_RECT_ID,
++            ShapeObject::Rectangle(v) => rectangle_component_id(v),
+             ShapeObject::Ellipse(_) => tags::SHAPE_ELLIPSE_ID,
+             ShapeObject::Arc(_) => tags::SHAPE_ARC_ID,
+             ShapeObject::Polygon(_) => tags::SHAPE_POLYGON_ID,
+@@ -2248,6 +2343,7 @@ fn group_container_component_data(
+             // (serialize_group_child 의 Group arm). 'gso ' 로 선언하면
+             // 한컴이 자식 트리를 세우지 못해 문서를 열지 못한다.
+             ShapeObject::Group(_) => tags::SHAPE_CONTAINER_ID,
++            ShapeObject::Picture(p) if p.video.is_some() => tags::SHAPE_VIDEO_ID,
+             ShapeObject::Picture(_) => tags::SHAPE_PICTURE_ID,
+             ShapeObject::Chart(c) => c.drawing.shape_attr.ctrl_id,
+             ShapeObject::Ole(o) => {
+@@ -2356,17 +2452,17 @@ fn serialize_group_child_records(
+                 tag_id: tags::HWPTAG_SHAPE_COMPONENT,
+                 level: comp_level,
+                 size: 0,
+-                data: serialize_drawing_shape_component(tags::SHAPE_RECT_ID, &rect.drawing, false),
++                data: serialize_drawing_shape_component(
++                    rectangle_component_id(rect),
++                    &rect.drawing,
++                    false,
++                ),
+             });
+             serialize_text_box_if_present(&rect.drawing, type_level, records);
+             let mut w = ByteWriter::new();
+-            w.write_u8(rect.round_rate).unwrap();
+-            for i in 0..4 {
+-                w.write_i32(rect.x_coords[i]).unwrap();
+-                w.write_i32(rect.y_coords[i]).unwrap();
+-            }
++            write_shape_detail(child, &mut w).unwrap();
+             records.push(Record {
+-                tag_id: tags::HWPTAG_SHAPE_COMPONENT_RECTANGLE,
++                tag_id: rectangle_detail_tag(rect),
+                 level: type_level,
+                 size: 0,
+                 data: w.into_bytes(),
+@@ -2509,8 +2605,21 @@ fn serialize_group_child_records(
+                 tag_id: tags::HWPTAG_SHAPE_COMPONENT,
+                 level: comp_level,
+                 size: 0,
+-                data: serialize_shape_component(tags::SHAPE_PICTURE_ID, &pic.shape_attr, false),
++                data: serialize_shape_component(
++                    if pic.video.is_some() { tags::SHAPE_VIDEO_ID } else { tags::SHAPE_PICTURE_ID },
++                    &pic.shape_attr,
++                    false,
++                ),
+             });
++            if let Some(video) = &pic.video {
++                records.push(Record {
++                    tag_id: tags::HWPTAG_VIDEO_DATA,
++                    level: type_level,
++                    size: 0,
++                    data: video_data(video, pic.image_attr.bin_data_id),
++                });
++                return;
++            }
+             records.push(Record {
+                 tag_id: tags::HWPTAG_SHAPE_COMPONENT_PICTURE,
+                 level: type_level,
+diff --git a/src/serializer/hwpx/context.rs b/src/serializer/hwpx/context.rs
+index 8eb913b..7ab869d 100644
+--- a/src/serializer/hwpx/context.rs
++++ b/src/serializer/hwpx/context.rs
+@@ -1004,6 +1004,10 @@ fn mime_from_ext(ext: &str) -> &'static str {
+         "bmp" => "image/bmp",
+         "tif" | "tiff" => "image/tiff",
+         "svg" => "image/svg+xml",
++        "wav" => "video/wav",
++        "mp4" => "video/mp4",
++        "mp3" => "video/mp3",
++        "webm" => "video/webm",
+         _ => "application/octet-stream",
+     }
+ }
+diff --git a/src/serializer/hwpx/picture.rs b/src/serializer/hwpx/picture.rs
+index 18ba5fb..08facfd 100644
+--- a/src/serializer/hwpx/picture.rs
++++ b/src/serializer/hwpx/picture.rs
+@@ -57,6 +57,61 @@ use super::SerializeError;
+ ///
+ /// ctx 가 `&mut` 인 이유: 캡션 subList 문단 직렬화(#1403)가 para id 발급과
+ /// para_shape/style 참조 수집을 수행한다 (표 캡션 #1387 과 동일 경로).
++/// OPENDURU PATCH 0039: `<hp:video>`. 차례는 정품이 다시 저장한 파일과 같다.
++fn write_video<W: Write, S: crate::storage::Storage>(
++    w: &mut Writer<W>,
++    pic: &Picture,
++    ctx: &mut SerializeContext,
++    storage: &S,
++) -> Result<(), SerializeError>
++where
++    S::Error: std::fmt::Display,
++{
++    let video = pic.video.as_ref().expect("동영상 개체");
++    let id = xml_value(storage, pic.common.instance_id)?;
++    let z_order = xml_value(storage, pic.common.z_order)?;
++    let instid = xml_value(storage, pic.instance_id)?;
++    let group_level = xml_value(storage, pic.shape_attr.group_level)?;
++    let numbering_type = numbering_type_str(pic.common.numbering_type);
++    let file = ctx.resolve_bin_id(video.bin_data_id).unwrap_or_default().to_string();
++    let image = ctx.resolve_bin_id(pic.image_attr.bin_data_id).unwrap_or_default().to_string();
++    start_tag_attrs_with_storage(
++        w,
++        "hp:video",
++        &[
++            ("id", &id),
++            ("zOrder", &z_order),
++            ("numberingType", &numbering_type),
++            ("textWrap", text_wrap_str(pic.common.text_wrap)),
++            ("textFlow", text_flow_str(pic.common.text_flow)),
++            ("lock", bool01(pic.is_locked())),
++            ("dropcapstyle", super::shape::drop_cap_style_str(pic.common.drop_cap_style)),
++            ("href", pic.href.as_deref().unwrap_or("")),
++            ("groupLevel", &group_level),
++            ("instid", &instid),
++            ("videotype", if video.web { "Web" } else { "Local" }),
++            ("fileIDRef", &file),
++            ("imageIDRef", &image),
++            ("tag", &video.tag),
++        ],
++        storage,
++    )?;
++    super::shape::write_offset_with_storage(w, &pic.shape_attr, storage)?;
++    write_org_sz_with_storage(w, &pic.shape_attr, storage)?;
++    write_cur_sz_with_storage(w, pic, storage)?;
++    write_flip_with_storage(w, &pic.shape_attr, storage)?;
++    write_rotation_info_with_storage(w, &pic.shape_attr, storage)?;
++    super::shape::write_rendering_info_with_storage(w, &pic.shape_attr, storage)?;
++    write_sz_with_storage(w, &pic.common, storage)?;
++    write_pos_with_storage(w, &pic.common, storage)?;
++    write_out_margin_with_storage(w, &pic.common, storage)?;
++    if let Some(cap) = &pic.caption {
++        write_caption_with_storage(w, cap, ctx, storage)?;
++    }
++    super::shape::write_shape_comment_with_storage(w, &pic.common, storage)?;
++    end_tag_with_storage(w, "hp:video", storage)
++}
++
+ pub fn write_picture<W: Write>(
+     w: &mut Writer<W>,
+     pic: &Picture,
+@@ -74,6 +129,9 @@ pub(super) fn write_picture_with_storage<W: Write, S: crate::storage::Storage>(
+ where
+     S::Error: std::fmt::Display,
+ {
++    if pic.video.is_some() {
++        return write_video(w, pic, ctx, storage);
++    }
+     // --- <hp:pic> 속성 ---
+     // 속성 순서 (PictureType + 부모 AbstractShapeObjectType):
+     // id, zOrder, numberingType, textWrap, textFlow, lock, dropcapstyle,
+diff --git a/src/serializer/hwpx/section.rs b/src/serializer/hwpx/section.rs
+index 52fed4a..97ebe1f 100644
+--- a/src/serializer/hwpx/section.rs
++++ b/src/serializer/hwpx/section.rs
+@@ -5017,7 +5017,7 @@ where
+         storage,
+         format_args!(
+             concat!(
+-                r#"<hp:{tag} id="{id}" zOrder="{zo}" numberingType="{nt}" textWrap="{tw}" textFlow="{tf}" lock="{lock}" dropcapstyle="{dcs}" href="" groupLevel="{gl}" instid="{iid}"{extra}>"#,
++                r#"<hp:{tag} id="{id}" zOrder="{zo}" numberingType="{nt}" textWrap="{tw}" textFlow="{tf}" lock="{lock}" dropcapstyle="{dcs}" href="{href}" groupLevel="{gl}" instid="{iid}"{extra}>"#,
+                 "{block}",
+                 "{geometry}",
+                 r#"<hp:sz width="{w}" height="{h}" widthRelTo="{wrt}" heightRelTo="{hrt}" protect="{prot}"/>"#,
+@@ -5034,6 +5034,7 @@ where
+             // [#2840] lock(개체 잠금) — IR 보존 값 방출 (종전 "0" 하드코딩).
+             lock = if c.locked { "1" } else { "0" },
+             dcs = super::shape::drop_cap_style_str(c.drop_cap_style),
++            href = xml_escape(c.href.as_deref().unwrap_or("")),
+             gl = group_level,
+             iid = instid,
+             tw = text_wrap_to_hwpx(c.text_wrap),
+diff --git a/src/serializer/hwpx/shape.rs b/src/serializer/hwpx/shape.rs
+index 1737964..c1629f1 100644
+--- a/src/serializer/hwpx/shape.rs
++++ b/src/serializer/hwpx/shape.rs
+@@ -55,6 +55,60 @@ pub fn write_rect<W: Write>(
+     write_rect_with_storage(w, rect, ctx, &crate::storage::Unbounded)
+ }
+ 
++/// OPENDURU PATCH 0039: 글맵시 속성
++fn write_text_art_pr<W: Write, S: crate::storage::Storage>(
++    w: &mut Writer<W>,
++    art: &crate::model::text_art::TextArt,
++    storage: &S,
++) -> Result<(), SerializeError>
++where
++    S::Error: std::fmt::Display,
++{
++    let line = art.line_spacing.to_string();
++    let char = art.char_spacing.to_string();
++    let font_type = match art.font_type {
++        0 => "RTF",
++        2 => "HTF",
++        _ => "TTF",
++    };
++    start_tag_attrs_with_storage(
++        w,
++        "hp:textartPr",
++        &[
++            ("fontName", &art.font_name),
++            ("fontStyle", &art.font_style),
++            ("fontType", font_type),
++            ("textShape", art.shape_name()),
++            ("lineSpacing", &line),
++            ("charSpacing", &char),
++            ("align", art.align_name()),
++        ],
++        storage,
++    )?;
++    let color = format!(
++        "#{:02X}{:02X}{:02X}",
++        art.shadow_color & 0xFF,
++        (art.shadow_color >> 8) & 0xFF,
++        (art.shadow_color >> 16) & 0xFF
++    );
++    let x = art.shadow_offset_x.to_string();
++    let y = art.shadow_offset_y.to_string();
++    start_tag_attrs_with_storage(
++        w,
++        "hp:shadow",
++        &[
++            ("type", ["NONE", "DROP", "CONTINUOUS"][art.shadow_type.min(2) as usize]),
++            ("color", &color),
++            ("offsetX", &x),
++            ("offsetY", &y),
++            ("alpha", "0"),
++        ],
++        storage,
++    )?;
++    end_tag_with_storage(w, "hp:shadow", storage)?;
++    end_tag_with_storage(w, "hp:textartPr", storage)
++}
++
+ pub(super) fn write_rect_with_storage<W: Write, S: crate::storage::Storage>(
+     w: &mut Writer<W>,
+     rect: &RectangleShape,
+@@ -84,10 +138,12 @@ where
+         },
+     )?;
+     let ratio = xml_value(storage, rect.round_rate)?;
++    let art = rect.drawing.text_art.as_deref();
++    let tag = if art.is_some() { "hp:textart" } else { "hp:rect" };
+ 
+     start_tag_attrs_with_storage(
+         w,
+-        "hp:rect",
++        tag,
+         &[
+             ("id", &id_str),
+             ("zOrder", &z_order),
+@@ -97,10 +153,13 @@ where
+             // [#2840] lock(개체 잠금) — 파서가 읽기 시작했으므로 IR 값을 방출한다.
+             ("lock", bool01(c.locked)),
+             ("dropcapstyle", drop_cap_style_str(c.drop_cap_style)),
+-            ("href", ""),
++            ("href", c.href.as_deref().unwrap_or("")),
+             ("groupLevel", &group_level),
+             ("instid", &instid),
+-            ("ratio", &ratio),
++            match art {
++                Some(art) => ("text", art.text.as_str()),
++                None => ("ratio", ratio.as_str()),
++            },
+         ],
+         storage,
+     )?;
+@@ -125,6 +184,9 @@ where
+ 
+     // 꼭짓점 4점 (hc: 접두어)
+     write_rect_pts_with_storage(w, &rect.x_coords, &rect.y_coords, storage)?;
++    if let Some(art) = art {
++        write_text_art_pr(w, art, storage)?;
++    }
+ 
+     write_sz_with_storage(w, c, storage)?;
+     write_pos_with_storage(w, c, storage)?;
+@@ -135,7 +197,7 @@ where
+     }
+     write_shape_comment_with_storage(w, c, storage)?;
+ 
+-    end_tag_with_storage(w, "hp:rect", storage)?;
++    end_tag_with_storage(w, tag, storage)?;
+     Ok(())
+ }
+ 
+@@ -215,7 +277,7 @@ where
+         // [#2840] lock(개체 잠금) — IR 보존 값 방출.
+         ("lock", bool01(c.locked)),
+         ("dropcapstyle", drop_cap_style_str(c.drop_cap_style)),
+-        ("href", ""),
++        ("href", c.href.as_deref().unwrap_or("")),
+         ("groupLevel", &group_level),
+         ("instid", &instid),
+     ];
+@@ -380,7 +442,7 @@ where
+             // [#2840] lock(개체 잠금) — IR 보존 값 방출.
+             ("lock", bool01(common.locked)),
+             ("dropcapstyle", drop_cap_style_str(common.drop_cap_style)),
+-            ("href", ""),
++            ("href", common.href.as_deref().unwrap_or("")),
+             ("groupLevel", &group_level),
+             ("instid", &id_str),
+         ],
+@@ -499,7 +561,7 @@ where
+             // [#2840] lock(개체 잠금) — IR 보존 값 방출.
+             ("lock", bool01(c.locked)),
+             ("dropcapstyle", drop_cap_style_str(c.drop_cap_style)),
+-            ("href", ""),
++            ("href", c.href.as_deref().unwrap_or("")),
+             ("groupLevel", &group_level),
+             ("instid", &instid_str),
+             ("objectType", "UNKNOWN"),
+diff --git a/src/wasm_api.rs b/src/wasm_api.rs
+index b6e7103..20d3c23 100644
+--- a/src/wasm_api.rs
++++ b/src/wasm_api.rs
+@@ -952,6 +952,75 @@ impl HwpDocument {
+         Ok(document)
+     }
+ 
++    /// OPENDURU PATCH 0039: 그림 하나를 동영상·소리 개체로 바꾼다(그림은 대표 화면)
++    #[wasm_bindgen(js_name = setPictureVideo)]
++    pub fn set_picture_video(
++        &mut self,
++        section_idx: u32,
++        para_idx: u32,
++        cell_path_json: &str,
++        control_idx: u32,
++        data: &[u8],
++        extension: &str,
++    ) -> Result<String, JsValue> {
++        let path = Self::optional_cell_path(cell_path_json)?;
++        self.set_picture_video_native(section_idx as usize, para_idx as usize, &path, control_idx as usize, data, extension)
++            .map_err(Into::into)
++    }
++
++    /// OPENDURU PATCH 0039: 동영상·소리 개체의 `{web, tag, extension}`
++    #[wasm_bindgen(js_name = pictureVideoInfo)]
++    pub fn picture_video_info(&self, section_idx: u32, para_idx: u32, cell_path_json: &str, control_idx: u32) -> Result<String, JsValue> {
++        let path = Self::optional_cell_path(cell_path_json)?;
++        self.picture_video_native(section_idx as usize, para_idx as usize, &path, control_idx as usize)
++            .map(|v| v.0)
++            .map_err(Into::into)
++    }
++
++    /// OPENDURU PATCH 0039: 동영상·소리 개체에 담긴 파일
++    #[wasm_bindgen(js_name = pictureVideoData)]
++    pub fn picture_video_data(&self, section_idx: u32, para_idx: u32, cell_path_json: &str, control_idx: u32) -> Result<Vec<u8>, JsValue> {
++        let path = Self::optional_cell_path(cell_path_json)?;
++        self.picture_video_native(section_idx as usize, para_idx as usize, &path, control_idx as usize)
++            .map(|v| v.1)
++            .map_err(Into::into)
++    }
++
++    fn optional_cell_path(json: &str) -> Result<Vec<(usize, usize, usize)>, JsValue> {
++        if json.is_empty() || json == "[]" {
++            return Ok(Vec::new());
++        }
++        DocumentCore::parse_cell_path(json).map_err(JsValue::from)
++    }
++
++    /// OPENDURU PATCH 0039: 변경 추적 기록의 목록
++    /// `[{id, kind: insert|delete|charShape|paraShape, author, date, text, places}]`
++    #[wasm_bindgen(js_name = trackedChanges)]
++    pub fn tracked_changes(data: &[u8], password: Option<String>) -> Result<String, JsValue> {
++        let scope = crate::parser::tracked_choice::Scope::enter(None);
++        match &password {
++            Some(p) => crate::parser::parse_document_with_password(data, p.as_bytes()),
++            None => crate::parser::parse_document(data),
++        }
++        .map_err(|e| JsValue::from_str(&e.to_string()))?;
++        Ok(serde_json::to_string(&scope.changes()).unwrap_or_else(|_| "[]".into()))
++    }
++
++    /// OPENDURU PATCH 0039: `accept`(기록 번호 목록 JSON)는 받아들이고 나머지는 되돌린 문서를 연다.
++    /// 연 문서에는 변경 기록이 남지 않는다. 글자·문단 모양을 바꾼 기록은 지금 모양대로 둔다.
++    #[wasm_bindgen(js_name = openTrackedChoice)]
++    pub fn open_tracked_choice(data: &[u8], password: Option<String>, accept: &str) -> Result<HwpDocument, JsValue> {
++        let accept = serde_json::from_str(accept).map_err(|e| JsValue::from_str(&e.to_string()))?;
++        let _scope = crate::parser::tracked_choice::Scope::enter(Some(accept));
++        let mut document = match &password {
++            Some(p) => Self::from_bytes_with_password(data, p.as_bytes()),
++            None => Self::from_bytes(data),
++        }
++        .map_err(JsValue::from)?;
++        document.core.forget_tracked_changes();
++        Ok(document)
++    }
++
+     /// 빈 문서 생성 (테스트/미리보기용)
+     ///
+     /// 기본 A4 구역 1개 + 빈 문단 1개를 포함한다. 구역 0개 문서는 모든
+@@ -2831,6 +2900,36 @@ impl HwpDocument {
+             .map_err(|e| e.into())
+     }
+ 
++    /// OPENDURU PATCH 0039: 쪽이나 종이에 놓인 본문의 그림·도형·표를 바탕쪽으로 옮긴다
++    #[wasm_bindgen(js_name = moveObjectToMaster)]
++    pub fn move_object_to_master(
++        &mut self,
++        section_idx: u32,
++        para_idx: u32,
++        control_idx: u32,
++        apply_to: u8,
++    ) -> Result<String, JsValue> {
++        self.move_object_to_master_native(
++            section_idx as usize,
++            para_idx as usize,
++            control_idx as usize,
++            apply_to,
++        )
++        .map_err(|e| e.into())
++    }
++
++    /// OPENDURU PATCH 0039: 바탕쪽의 마지막 개체를 본문 문단으로 꺼낸다. 반환 `{"ok":true,"moved":true,"controlIndex":N}`
++    #[wasm_bindgen(js_name = takeObjectFromMaster)]
++    pub fn take_object_from_master(
++        &mut self,
++        section_idx: u32,
++        apply_to: u8,
++        para_idx: u32,
++    ) -> Result<String, JsValue> {
++        self.take_object_from_master_native(section_idx as usize, apply_to, para_idx as usize)
++            .map_err(|e| e.into())
++    }
++
+     /// 바탕쪽 삭제. `apply_to`는 16 + 바탕쪽 번호.
+     #[wasm_bindgen(js_name = deleteMasterPage)]
+     pub fn delete_master_page(
+@@ -6496,6 +6595,58 @@ impl HwpDocument {
+         .map_err(|e| e.into())
+     }
+ 
++    /// OPENDURU PATCH 0039: 글맵시의 내용(글·글꼴·모양·간격·정렬·그림자). 글맵시가 아니면 `null`
++    #[wasm_bindgen(js_name = getTextArt)]
++    pub fn get_text_art(&self, sec: u32, para: u32, control: u32) -> Result<String, JsValue> {
++        self.text_art_native(sec as usize, para as usize, control as usize)
++            .map_err(|e| e.into())
++    }
++
++    /// OPENDURU PATCH 0039: 사각형을 글맵시로 만들거나 글맵시의 내용을 고친다
++    #[wasm_bindgen(js_name = setTextArt)]
++    pub fn set_text_art(
++        &mut self,
++        sec: u32,
++        para: u32,
++        control: u32,
++        json: &str,
++    ) -> Result<String, JsValue> {
++        self.set_text_art_native(sec as usize, para as usize, control as usize, json)
++            .map_err(|e| e.into())
++    }
++
++    /// OPENDURU PATCH 0039: 그리다가 윤곽이 없던 글맵시들. 항목마다 내용을 담은 JSON 글이다.
++    #[wasm_bindgen(js_name = getMissingTextArts)]
++    pub fn get_missing_text_arts(&self) -> String {
++        self.missing_text_arts_native()
++    }
++
++    /// OPENDURU PATCH 0039: 글꼴로 만든 윤곽을 맡긴다. `key`는 `getMissingTextArts`의 항목 그대로다.
++    #[wasm_bindgen(js_name = setTextArtOutline)]
++    pub fn set_text_art_outline(&self, key: &str, path: &str) -> bool {
++        self.set_text_art_outline_native(key, path)
++    }
++
++    /// OPENDURU PATCH 0039: 본문 차트의 OOXML 원문
++    #[wasm_bindgen(js_name = getChartXml)]
++    pub fn get_chart_xml(&self, sec: u32, para: u32, control: u32) -> Result<String, JsValue> {
++        self.chart_xml_native(sec as usize, para as usize, control as usize)
++            .map_err(|e| e.into())
++    }
++
++    /// OPENDURU PATCH 0039: 본문 차트의 모양을 바꾼 OOXML로 갈아 끼운다(값이 같아야 한다)
++    #[wasm_bindgen(js_name = setChartXml)]
++    pub fn set_chart_xml(
++        &mut self,
++        sec: u32,
++        para: u32,
++        control: u32,
++        xml: &str,
++    ) -> Result<String, JsValue> {
++        self.set_chart_xml_native(sec as usize, para as usize, control as usize, xml)
++            .map_err(|e| e.into())
++    }
++
+     /// [#4694] 문서 순번(0-based)으로 차트 데이터를 조회한다 — 정본 주소.
+     #[wasm_bindgen(js_name = getChartDataByIndex)]
+     pub fn get_chart_data_by_index(&self, index: u32) -> Result<String, JsValue> {

@@ -1,0 +1,193 @@
+{
+  "_설명": "워드 문서의 글꼴 이름 → 이 PC에 그 글꼴이 없을 때 대신 쓸 무료(OFL) 글꼴 파일. 폭이 맞는 대체가 아니라 '한글이 보이게' 하는 임시 짝이다. 한컴 글꼴 짝은 src/font-subst-map.json을 그대로 따른다. '_한글(대체 짝이 없을 때)'은 문서가 한글이 없는 글꼴(Arial·Calibri 등)로 한글을 쓸 때의 짝: 워드는 이때 바탕으로 그린다(시험 문서 23개에서 확인).",
+  "맑은 고딕": "OpenDuruGothic09-Regular.ttf",
+  "Malgun Gothic": "OpenDuruGothic09-Regular.ttf",
+  "굴림": "OpenDuruGothic09-Regular.ttf",
+  "Gulim": "OpenDuruGothic09-Regular.ttf",
+  "굴림체": "OpenDuruGothic09-Regular.ttf",
+  "돋움": "OpenDuruGothic09-Regular.ttf",
+  "Dotum": "OpenDuruGothic09-Regular.ttf",
+  "돋움체": "OpenDuruGothic09-Regular.ttf",
+  "바탕": "OpenDuruMyeongjo08-Regular.ttf",
+  "Batang": "OpenDuruMyeongjo08-Regular.ttf",
+  "바탕체": "OpenDuruMyeongjo08-Regular.ttf",
+  "궁서": "OpenDuruMyeongjo08-Regular.ttf",
+  "나눔고딕": "OpenDuruGothic09-Regular.ttf",
+  "NanumGothic": "OpenDuruGothic09-Regular.ttf",
+  "GulimChe": "OpenDuruGothic09-Regular.ttf",
+  "DotumChe": "OpenDuruGothic09-Regular.ttf",
+  "_한글(대체 짝이 없을 때)": "OpenDuruMyeongjo08-Regular.ttf",
+  "_줄높이_설명": "문서 글꼴 이름 → 워드가 그 원래 글꼴로 잡는 한 줄 높이(em, 워드가 동아시아 글꼴에 더하는 30%는 빼고). 워드가 만든 PDF에서 같은 문단 안 줄 간격을 오픈두루와 견주어 잰 값(2026-12-21, 시험 문서 183개). 대체 글꼴의 hhea·OS/2 세로 값을 이 높이로 바꿔 쓴다.",
+  "_줄높이": {
+    "맑은 고딕": 1.333,
+    "Malgun Gothic": 1.333,
+    "굴림": 1.0,
+    "Gulim": 1.0,
+    "굴림체": 1.0,
+    "GulimChe": 1.0,
+    "돋움": 1.0,
+    "Dotum": 1.0,
+    "돋움체": 1.0,
+    "DotumChe": 1.0,
+    "바탕": 1.0,
+    "Batang": 1.0,
+    "나눔고딕": 1.151,
+    "NanumGothic": 1.151,
+    "OpenDuru Korean Fallback": 1.0,
+    "휴먼명조": 1.05,
+    "휴먼고딕": 1.05,
+    "HCR Batang": 1.293,
+    "함초롬바탕": 1.293,
+    "HCR Dotum": 1.318,
+    "함초롬돋움": 1.318,
+    "바탕체": 1.0,
+    "BatangChe": 1.0,
+    "Migu 2M": 1.29,
+    "궁서": 1.0,
+    "Gungsuh": 1.0,
+    "궁서체": 1.0,
+    "GungsuhChe": 1.0,
+    "새굴림": 1.0,
+    "New Gulim": 1.0
+  },
+  "_폭_설명": "문서 글꼴 이름 → docx/word-widths.json의 글꼴 키. 워드 PDF에서 잰 글자 전진 폭으로 대체 글꼴의 폭을 바꿔 줄 나눔이 워드와 같게 한다(글자 모양은 그대로).",
+  "_폭": {
+    "맑은 고딕": "MalgunGothic",
+    "Malgun Gothic": "MalgunGothic",
+    "굴림": "Gulim",
+    "Gulim": "Gulim",
+    "굴림체": "GulimChe",
+    "GulimChe": "GulimChe",
+    "돋움": "Dotum",
+    "Dotum": "Dotum",
+    "돋움체": "DotumChe",
+    "DotumChe": "DotumChe",
+    "바탕": "Batang",
+    "Batang": "Batang",
+    "OpenDuru Korean Fallback": "Batang",
+    "바탕체": "BatangChe",
+    "BatangChe": "BatangChe",
+    "나눔고딕": "NanumGothic",
+    "NanumGothic": "NanumGothic",
+    "Migu 2M": "YuGothic",
+    "휴먼명조": "HumanMyeongjo",
+    "휴먼고딕": "HumanGothic",
+    "궁서": "Gungsuh",
+    "Gungsuh": "Gungsuh",
+    "궁서체": "GungsuhChe",
+    "GungsuhChe": "GungsuhChe",
+    "새굴림": "New Gulim",
+    "New Gulim": "New Gulim"
+  },
+  "BatangChe": "OpenDuruMyeongjo08-Regular.ttf",
+  "_평균폭_설명": "문서 글꼴 이름 → [보통 평균 글자 폭 em, 굵게 평균 폭 em 또는 null]. 워드는 장평(w:w)을 줄 때 글꼴을 600dpi에서 평균 폭 N화소(null이면 굵게를 흉내 내므로 N+1)로 만들고 floor(N·w/100)화소로 줄인다. 워드 PDF의 장평 글자 가로 비율에서 거꾸로 잰 값(2026-12-22, 바탕 굵게 90%→45/51, 맑은 고딕 12pt 95%→43/46 등). 표에 없는 글꼴은 w% 그대로.",
+  "_평균폭": {
+    "바탕": [
+      0.5,
+      null
+    ],
+    "Batang": [
+      0.5,
+      null
+    ],
+    "굴림": [
+      0.5,
+      null
+    ],
+    "Gulim": [
+      0.5,
+      null
+    ],
+    "돋움": [
+      0.5,
+      null
+    ],
+    "Dotum": [
+      0.5,
+      null
+    ],
+    "휴먼명조": [
+      0.5,
+      null
+    ],
+    "휴먼고딕": [
+      0.5,
+      null
+    ],
+    "한양중고딕": [
+      0.5,
+      null
+    ],
+    "한양신명조": [
+      0.5,
+      null
+    ],
+    "HY헤드라인M": [
+      0.5,
+      null
+    ],
+    "HY견고딕": [
+      0.5,
+      null
+    ],
+    "맑은 고딕": [
+      0.4635,
+      0.49
+    ],
+    "Malgun Gothic": [
+      0.4635,
+      0.49
+    ],
+    "나눔고딕": [
+      0.4667,
+      null
+    ],
+    "NanumGothic": [
+      0.4667,
+      null
+    ],
+    "Times New Roman": [
+      0.401,
+      0.427
+    ],
+    "Cambria": [
+      0.41,
+      0.41
+    ],
+    "한컴 고딕": [
+      0.39,
+      0.39
+    ]
+  },
+  "_자간두배_설명": "balanceSingleByteDoubleByteWidth가 켜진 문서에서 워드가 전각 글자(한글·한자 등)에 자간(w:spacing)을 두 번 주는 옛 한글 글꼴. 워드 PDF 실측(2026-12-22, 문서 12개): 바탕·굴림·굴림체·돋움·HY중고딕·HY헤드라인M·HY견고딕·휴먼명조는 두 번, 맑은 고딕·함초롬바탕은 한 번. 이름이 같거나 '앞부분'으로 시작하면 해당.",
+  "_자간두배": {
+    "이름": [
+      "바탕",
+      "Batang",
+      "바탕체",
+      "BatangChe",
+      "굴림",
+      "Gulim",
+      "굴림체",
+      "GulimChe",
+      "돋움",
+      "Dotum",
+      "돋움체",
+      "DotumChe",
+      "궁서",
+      "Gungsuh",
+      "궁서체",
+      "GungsuhChe"
+    ],
+    "앞부분": [
+      "HY",
+      "휴먼"
+    ]
+  },
+  "Migu 2M": "OpenDuruGothic09-Regular.ttf",
+  "Gungsuh": "OpenDuruMyeongjo08-Regular.ttf",
+  "궁서체": "OpenDuruMyeongjo08-Regular.ttf",
+  "GungsuhChe": "OpenDuruMyeongjo08-Regular.ttf",
+  "새굴림": "OpenDuruGothic09-Regular.ttf",
+  "New Gulim": "OpenDuruGothic09-Regular.ttf"
+}

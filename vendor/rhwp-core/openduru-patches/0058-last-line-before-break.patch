@@ -1,0 +1,49 @@
+diff --git a/src/renderer/typeset/paragraph/whole_fit.rs b/src/renderer/typeset/paragraph/whole_fit.rs
+index 72b956f..990c3c0 100644
+--- a/src/renderer/typeset/paragraph/whole_fit.rs
++++ b/src/renderer/typeset/paragraph/whole_fit.rs
+@@ -229,6 +229,44 @@ pub(super) fn inspect(
+                     spill,
+                 )
+             });
++    // 앞 쪽에서 이어진 흐름의 기준점과 달리, 쪽 안에서 다시 시작한 저장 줄은
++    // 본문 위에서부터 잰다. 앞줄과 정확히 이어지고 다음 문단이 새 쪽을
++    // 명시할 때만 이 좌표로 마지막 한 줄의 하단을 다시 확인한다.
++    let saved_single_line_bottom_fits = saved_single_line_bottom_fits
++        || (!strict_after_empty_host_float
++            && forced_page_break_line.is_none()
++            && page.col_count == 1
++            && current_page_vpos_base.is_some_and(|base| base > 0)
++            && fmt.line_heights.len() == 1
++            && page.current_height + fmt.height_for_fit > available
++            && para.controls.is_empty()
++            && para_has_visible_text(para)
++            && !para.stored_text_partition_is_dirty()
++            && page.current_items.last().and_then(page_item_para_index) == para_idx.checked_sub(1)
++            && paragraphs.get(para_idx + 1).is_some_and(|next| {
++                next.column_type == crate::model::paragraph::ColumnBreakType::Page
++                    && next.line_segs.first().is_some_and(|line| {
++                        !is_synthetic_line_seg(line) && line.vertical_pos == 0
++                    })
++            })
++            && para_idx.checked_sub(1).is_some_and(|idx| {
++                let prev = &paragraphs[idx];
++                let (Some(last), [line]) = (prev.line_segs.last(), para.line_segs.as_slice()) else {
++                    return false;
++                };
++                let step = last.line_height.saturating_add(last.line_spacing);
++                let top = hwpunit_to_px(line.vertical_pos, dpi);
++                let height = hwpunit_to_px(line.line_height, dpi);
++                !prev.stored_text_partition_is_dirty()
++                    && !is_synthetic_line_seg(last)
++                    && !is_synthetic_line_seg(line)
++                    && last.vertical_pos > 0
++                    && last.vertical_pos.checked_add(step) == Some(line.vertical_pos)
++                    && top <= page.current_height
++                    && page.current_height <= top + hwpunit_to_px(step, dpi)
++                    && fmt.height_for_fit <= height + dpi / 7200.0
++                    && top + height <= available
++            }));
+     let saved_list_tail_body_vpos_fits = !strict_after_empty_host_float
+         && forced_page_break_line.is_none()
+         && !omit_untrusted_empty

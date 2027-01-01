@@ -1,0 +1,36 @@
+diff --git a/src/renderer/layout/tac_picture_item.inc.rs b/src/renderer/layout/tac_picture_item.inc.rs
+index 9fb8837..7431f47 100644
+--- a/src/renderer/layout/tac_picture_item.inc.rs
++++ b/src/renderer/layout/tac_picture_item.inc.rs
+@@ -312,6 +312,31 @@ impl LayoutEngine {
+                 .unwrap_or(pic_h)
+         };
+ 
++        // 문단이 앞 쪽에서 이어졌고 그림의 줄은 앞 쪽에 있으면 그림도 앞 쪽에서 이미 그렸다.
++        // 개체 항목은 문단이 끝나는 쪽에 모여 있어서 여기서 또 그리면 같은 그림이 두 쪽에 나온다.
++        let drawn_on_earlier_page = restarted_line.is_none()
++            && !has_full_para_item
++            && !line_owner_item
++            && comp.is_some_and(|c| !c.lines.is_empty())
++            && {
++                let first = page_content
++                    .column_contents
++                    .iter()
++                    .flat_map(|column| column.items.iter())
++                    .filter_map(|item| match item {
++                        PageItem::PartialParagraph { para_index: pi, start_line, .. }
++                            if *pi == para_index => Some(*start_line),
++                        _ => None,
++                    })
++                    .min()
++                    .unwrap_or(0);
++                // 저장된 줄이 없으면 줄은 조판이 만들었고, 그 줄의 그림은 문단 경로가 모두 그린다.
++                first > 0 && owner_line.map_or(para.line_segs.is_empty(), |line| line < first)
++            };
++        if drawn_on_earlier_page {
++            return y_offset;
++        }
++
+         if !already_registered && !para_path_draws_picture {
+             let bin_data_id = pic.image_attr.bin_data_id;
+             let image_data = find_bin_data_bytes(bin_data_content, bin_data_id);

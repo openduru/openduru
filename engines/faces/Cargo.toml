@@ -1,0 +1,19 @@
+# 얼굴 찾기 엔진. 다른 엔진과 따로 짓는다(기대는 라이브러리 없음).
+[package]
+name = "openduru-faces"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[workspace]

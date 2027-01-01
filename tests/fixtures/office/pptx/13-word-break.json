@@ -1,0 +1,491 @@
+{
+    "file":  "13-word-break.pptx",
+    "officeVersion":  "16.0",
+    "officeBuild":  "17932",
+    "unit":  "pt",
+    "slideWidth":  960,
+    "slideHeight":  540,
+    "slideCount":  1,
+    "slides":  [
+                   {
+                       "index":  1,
+                       "png":  "13-word-break.slide1.png",
+                       "exportWidthPx":  1920,
+                       "exportHeightPx":  1080,
+                       "shapes":  [
+                                      {
+                                          "name":  "설정 없음",
+                                          "id":  100,
+                                          "type":  17,
+                                          "rotation":  0,
+                                          "textInfo":  {
+                                                           "lines":  [
+                                                                         {
+                                                                             "text":  "대한민국의 아름다운 자연",
+                                                                             "boundLeft":  30.822,
+                                                                             "boundTop":  19.348,
+                                                                             "boundWidth":  187.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "환경과 문화유산을 보존하",
+                                                                             "boundLeft":  30.822,
+                                                                             "boundTop":  38.548,
+                                                                             "boundWidth":  187.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "기 위하여 International ",
+                                                                             "boundLeft":  30.822,
+                                                                             "boundTop":  57.748,
+                                                                             "boundWidth":  172.46,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "cooperation 프로그램을 운",
+                                                                             "boundLeft":  30.822,
+                                                                             "boundTop":  76.948,
+                                                                             "boundWidth":  194.75,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "영합니다. 지속가능한발전",
+                                                                             "boundLeft":  30.822,
+                                                                             "boundTop":  96.148,
+                                                                             "boundWidth":  185.125,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "목표달성을위한 노력(2026",
+                                                                             "boundLeft":  30.822,
+                                                                             "boundTop":  115.348,
+                                                                             "boundWidth":  190,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "년)입니다.",
+                                                                             "boundLeft":  30.822,
+                                                                             "boundTop":  134.548,
+                                                                             "boundWidth":  72.38,
+                                                                             "boundHeight":  19.2
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "eaLnBrk=0",
+                                          "id":  101,
+                                          "type":  17,
+                                          "rotation":  0,
+                                          "textInfo":  {
+                                                           "lines":  [
+                                                                         {
+                                                                             "text":  "대한민국의 아름다운 자연",
+                                                                             "boundLeft":  263.105,
+                                                                             "boundTop":  19.348,
+                                                                             "boundWidth":  187.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "환경과 문화유산을 보존하",
+                                                                             "boundLeft":  263.105,
+                                                                             "boundTop":  38.548,
+                                                                             "boundWidth":  187.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "기 위하여 International ",
+                                                                             "boundLeft":  263.105,
+                                                                             "boundTop":  57.748,
+                                                                             "boundWidth":  172.46,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "cooperation 프로그램을 운",
+                                                                             "boundLeft":  263.105,
+                                                                             "boundTop":  76.948,
+                                                                             "boundWidth":  194.75,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "영합니다. 지속가능한발전",
+                                                                             "boundLeft":  263.105,
+                                                                             "boundTop":  96.148,
+                                                                             "boundWidth":  185.125,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "목표달성을위한 노력(2026",
+                                                                             "boundLeft":  263.105,
+                                                                             "boundTop":  115.348,
+                                                                             "boundWidth":  190,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "년)입니다.",
+                                                                             "boundLeft":  263.105,
+                                                                             "boundTop":  134.548,
+                                                                             "boundWidth":  72.38,
+                                                                             "boundHeight":  19.2
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "latinLnBrk=0",
+                                          "id":  102,
+                                          "type":  17,
+                                          "rotation":  0,
+                                          "textInfo":  {
+                                                           "lines":  [
+                                                                         {
+                                                                             "text":  "대한민국의 아름다운 ",
+                                                                             "boundLeft":  495.389,
+                                                                             "boundTop":  19.348,
+                                                                             "boundWidth":  155.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "자연환경과 문화유산을 ",
+                                                                             "boundLeft":  495.389,
+                                                                             "boundTop":  38.548,
+                                                                             "boundWidth":  171.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "보존하기 위하여 ",
+                                                                             "boundLeft":  495.389,
+                                                                             "boundTop":  57.748,
+                                                                             "boundWidth":  123.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "International cooperation ",
+                                                                             "boundLeft":  495.389,
+                                                                             "boundTop":  76.948,
+                                                                             "boundWidth":  190.335,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "프로그램을 운영합니다. ",
+                                                                             "boundLeft":  495.389,
+                                                                             "boundTop":  96.148,
+                                                                             "boundWidth":  174.75,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "지속가능한발전목표달성을",
+                                                                             "boundLeft":  495.389,
+                                                                             "boundTop":  115.348,
+                                                                             "boundWidth":  192,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "위한 노력(2026년)입니다.",
+                                                                             "boundLeft":  495.389,
+                                                                             "boundTop":  134.548,
+                                                                             "boundWidth":  182.38,
+                                                                             "boundHeight":  19.2
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "latinLnBrk=1",
+                                          "id":  103,
+                                          "type":  17,
+                                          "rotation":  0,
+                                          "textInfo":  {
+                                                           "lines":  [
+                                                                         {
+                                                                             "text":  "대한민국의 아름다운 자연",
+                                                                             "boundLeft":  727.672,
+                                                                             "boundTop":  19.348,
+                                                                             "boundWidth":  187.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "환경과 문화유산을 보존하",
+                                                                             "boundLeft":  727.672,
+                                                                             "boundTop":  38.548,
+                                                                             "boundWidth":  187.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "기 위하여 International ",
+                                                                             "boundLeft":  727.672,
+                                                                             "boundTop":  57.748,
+                                                                             "boundWidth":  172.46,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "cooperation 프로그램을 운",
+                                                                             "boundLeft":  727.672,
+                                                                             "boundTop":  76.948,
+                                                                             "boundWidth":  194.75,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "영합니다. 지속가능한발전",
+                                                                             "boundLeft":  727.672,
+                                                                             "boundTop":  96.148,
+                                                                             "boundWidth":  185.125,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "목표달성을위한 노력(2026",
+                                                                             "boundLeft":  727.672,
+                                                                             "boundTop":  115.348,
+                                                                             "boundWidth":  190,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "년)입니다.",
+                                                                             "boundLeft":  727.672,
+                                                                             "boundTop":  134.548,
+                                                                             "boundWidth":  72.38,
+                                                                             "boundHeight":  19.2
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "eaLnBrk=0 latinLnBrk=1",
+                                          "id":  104,
+                                          "type":  17,
+                                          "rotation":  0,
+                                          "textInfo":  {
+                                                           "lines":  [
+                                                                         {
+                                                                             "text":  "대한민국의 아름다운 자연",
+                                                                             "boundLeft":  30.822,
+                                                                             "boundTop":  279.191,
+                                                                             "boundWidth":  187.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "환경과 문화유산을 보존하",
+                                                                             "boundLeft":  30.822,
+                                                                             "boundTop":  298.391,
+                                                                             "boundWidth":  187.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "기 위하여 International ",
+                                                                             "boundLeft":  30.822,
+                                                                             "boundTop":  317.591,
+                                                                             "boundWidth":  172.46,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "cooperation 프로그램을 운",
+                                                                             "boundLeft":  30.822,
+                                                                             "boundTop":  336.791,
+                                                                             "boundWidth":  194.75,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "영합니다. 지속가능한발전",
+                                                                             "boundLeft":  30.822,
+                                                                             "boundTop":  355.991,
+                                                                             "boundWidth":  185.125,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "목표달성을위한 노력(2026",
+                                                                             "boundLeft":  30.822,
+                                                                             "boundTop":  375.191,
+                                                                             "boundWidth":  190,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "년)입니다.",
+                                                                             "boundLeft":  30.822,
+                                                                             "boundTop":  394.391,
+                                                                             "boundWidth":  72.38,
+                                                                             "boundHeight":  19.2
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "eaLnBrk=0 latinLnBrk=0",
+                                          "id":  105,
+                                          "type":  17,
+                                          "rotation":  0,
+                                          "textInfo":  {
+                                                           "lines":  [
+                                                                         {
+                                                                             "text":  "대한민국의 아름다운 ",
+                                                                             "boundLeft":  263.105,
+                                                                             "boundTop":  279.191,
+                                                                             "boundWidth":  155.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "자연환경과 문화유산을 ",
+                                                                             "boundLeft":  263.105,
+                                                                             "boundTop":  298.391,
+                                                                             "boundWidth":  171.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "보존하기 위하여 ",
+                                                                             "boundLeft":  263.105,
+                                                                             "boundTop":  317.591,
+                                                                             "boundWidth":  123.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "International cooperation ",
+                                                                             "boundLeft":  263.105,
+                                                                             "boundTop":  336.791,
+                                                                             "boundWidth":  190.335,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "프로그램을 운영합니다. ",
+                                                                             "boundLeft":  263.105,
+                                                                             "boundTop":  355.991,
+                                                                             "boundWidth":  174.75,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "지속가능한발전목표달성을",
+                                                                             "boundLeft":  263.105,
+                                                                             "boundTop":  375.191,
+                                                                             "boundWidth":  192,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "위한 노력(2026년)입니다.",
+                                                                             "boundLeft":  263.105,
+                                                                             "boundTop":  394.391,
+                                                                             "boundWidth":  182.38,
+                                                                             "boundHeight":  19.2
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "eaLnBrk=1 latinLnBrk=0",
+                                          "id":  106,
+                                          "type":  17,
+                                          "rotation":  0,
+                                          "textInfo":  {
+                                                           "lines":  [
+                                                                         {
+                                                                             "text":  "대한민국의 아름다운 ",
+                                                                             "boundLeft":  495.389,
+                                                                             "boundTop":  279.191,
+                                                                             "boundWidth":  155.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "자연환경과 문화유산을 ",
+                                                                             "boundLeft":  495.389,
+                                                                             "boundTop":  298.391,
+                                                                             "boundWidth":  171.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "보존하기 위하여 ",
+                                                                             "boundLeft":  495.389,
+                                                                             "boundTop":  317.591,
+                                                                             "boundWidth":  123.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "International cooperation ",
+                                                                             "boundLeft":  495.389,
+                                                                             "boundTop":  336.791,
+                                                                             "boundWidth":  190.335,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "프로그램을 운영합니다. ",
+                                                                             "boundLeft":  495.389,
+                                                                             "boundTop":  355.991,
+                                                                             "boundWidth":  174.75,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "지속가능한발전목표달성을",
+                                                                             "boundLeft":  495.389,
+                                                                             "boundTop":  375.191,
+                                                                             "boundWidth":  192,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "위한 노력(2026년)입니다.",
+                                                                             "boundLeft":  495.389,
+                                                                             "boundTop":  394.391,
+                                                                             "boundWidth":  182.38,
+                                                                             "boundHeight":  19.2
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "eaLnBrk=1 latinLnBrk=1",
+                                          "id":  107,
+                                          "type":  17,
+                                          "rotation":  0,
+                                          "textInfo":  {
+                                                           "lines":  [
+                                                                         {
+                                                                             "text":  "대한민국의 아름다운 자연",
+                                                                             "boundLeft":  727.672,
+                                                                             "boundTop":  279.191,
+                                                                             "boundWidth":  187.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "환경과 문화유산을 보존하",
+                                                                             "boundLeft":  727.672,
+                                                                             "boundTop":  298.391,
+                                                                             "boundWidth":  187.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "기 위하여 International ",
+                                                                             "boundLeft":  727.672,
+                                                                             "boundTop":  317.591,
+                                                                             "boundWidth":  172.46,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "cooperation 프로그램을 운",
+                                                                             "boundLeft":  727.672,
+                                                                             "boundTop":  336.791,
+                                                                             "boundWidth":  194.75,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "영합니다. 지속가능한발전",
+                                                                             "boundLeft":  727.672,
+                                                                             "boundTop":  355.991,
+                                                                             "boundWidth":  185.125,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "목표달성을위한 노력(2026",
+                                                                             "boundLeft":  727.672,
+                                                                             "boundTop":  375.191,
+                                                                             "boundWidth":  190,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "년)입니다.",
+                                                                             "boundLeft":  727.672,
+                                                                             "boundTop":  394.391,
+                                                                             "boundWidth":  72.38,
+                                                                             "boundHeight":  19.2
+                                                                         }
+                                                                     ]
+                                                       }
+                                      }
+                                  ]
+                   }
+               ]
+}

@@ -1,0 +1,214 @@
+{
+    "file":  "08-picture.pptx",
+    "officeVersion":  "16.0",
+    "officeBuild":  "17932",
+    "unit":  "pt",
+    "slideWidth":  960,
+    "slideHeight":  540,
+    "slideCount":  1,
+    "slides":  [
+                   {
+                       "index":  1,
+                       "png":  "08-picture.slide1.png",
+                       "exportWidthPx":  1920,
+                       "exportHeightPx":  1080,
+                       "shapes":  [
+                                      {
+                                          "name":  "제목",
+                                          "id":  2,
+                                          "type":  17,
+                                          "left":  48,
+                                          "top":  24,
+                                          "width":  864,
+                                          "height":  36.35,
+                                          "rotation":  0,
+                                          "zOrderPosition":  1,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "그림(직접 제작)·자르기·투명도 시험",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "그림(직접 제작)·자르기·투명도 시험",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  27.6,
+                                                                             "boundWidth":  382.76,
+                                                                             "boundHeight":  28.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  24,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "라벨_원본",
+                                          "id":  3,
+                                          "type":  17,
+                                          "left":  48,
+                                          "top":  92,
+                                          "width":  260,
+                                          "height":  24.23,
+                                          "rotation":  0,
+                                          "zOrderPosition":  2,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "원본 그림 (400x300 px)",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "원본 그림 (400x300 px)",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  95.6,
+                                                                             "boundWidth":  152.85,
+                                                                             "boundHeight":  16.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "그림_원본",
+                                          "id":  5,
+                                          "type":  13,
+                                          "left":  48,
+                                          "top":  126,
+                                          "width":  260,
+                                          "height":  195,
+                                          "rotation":  0,
+                                          "zOrderPosition":  3,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false
+                                      },
+                                      {
+                                          "name":  "라벨_자르기",
+                                          "id":  6,
+                                          "type":  17,
+                                          "left":  350,
+                                          "top":  92,
+                                          "width":  260,
+                                          "height":  24.23,
+                                          "rotation":  0,
+                                          "zOrderPosition":  4,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "자르기 적용 (좌·우·상·하)",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "자르기 적용 (좌·우·상·하)",
+                                                                             "boundLeft":  357.2,
+                                                                             "boundTop":  95.6,
+                                                                             "boundWidth":  156.63,
+                                                                             "boundHeight":  16.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "그림_자르기",
+                                          "id":  8,
+                                          "type":  13,
+                                          "left":  381.2,
+                                          "top":  150.26,
+                                          "width":  187.21,
+                                          "height":  153.41,
+                                          "rotation":  0,
+                                          "zOrderPosition":  5,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false
+                                      },
+                                      {
+                                          "name":  "라벨_투명도",
+                                          "id":  9,
+                                          "type":  17,
+                                          "left":  652,
+                                          "top":  92,
+                                          "width":  260,
+                                          "height":  24.23,
+                                          "rotation":  0,
+                                          "zOrderPosition":  6,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "투명도 50% (도형 채우기 그림)",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "투명도 50% (도형 채우기 그림)",
+                                                                             "boundLeft":  659.2,
+                                                                             "boundTop":  95.6,
+                                                                             "boundWidth":  198.01,
+                                                                             "boundHeight":  16.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  14,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "배경막대_투명확인",
+                                          "id":  10,
+                                          "type":  1,
+                                          "left":  652,
+                                          "top":  195,
+                                          "width":  260,
+                                          "height":  56,
+                                          "rotation":  0,
+                                          "zOrderPosition":  7,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false
+                                      },
+                                      {
+                                          "name":  "그림_투명도50",
+                                          "id":  11,
+                                          "type":  1,
+                                          "left":  652,
+                                          "top":  126,
+                                          "width":  260,
+                                          "height":  195,
+                                          "rotation":  0,
+                                          "zOrderPosition":  8,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false
+                                      }
+                                  ]
+                   }
+               ],
+    "cropPoints":  {
+                       "left":  36,
+                       "right":  48,
+                       "bottom":  20,
+                       "top":  28
+                   },
+    "transparencyMethod":  "Shape.Fill.UserPicture + Shape.Fill.Transparency = 0.5"
+}

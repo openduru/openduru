@@ -1,0 +1,1813 @@
+diff --git a/src/document_core/commands/document.rs b/src/document_core/commands/document.rs
+index bfff66c..5a4c493 100644
+--- a/src/document_core/commands/document.rs
++++ b/src/document_core/commands/document.rs
+@@ -924,6 +924,8 @@ impl DocumentCore {
+         let check_cell_text_height = include_empty && document.layout_profile().hwpx_container();
+         let source_doc_info = &document.doc_info;
+         for section in &mut document.sections {
++            // OPENDURU PATCH 0042
++            let _upright = crate::renderer::upright::Scope::enter(section.section_def.page_def.vertical);
+             // [#4898] 이 구역의 저장 lineseg 가 배치 권위를 갖는지 먼저 판정한다 —
+             // 권위가 있으면 0높이 lineseg(한컴이 접어 둔 숨은 블록)를 재조판하지 않는다.
+             let section_sized = Self::section_has_sized_lineseg(section);
+@@ -1206,6 +1208,10 @@ impl DocumentCore {
+                         );
+                         let owner_widths = table.paragraph_frame_owner_widths();
+                         let table_padding = table.padding;
++                        // OPENDURU PATCH 0042
++                        let _level = crate::renderer::upright::Scope::enter(
++                            crate::renderer::upright::NONE,
++                        );
+                         for (cell, owner_width) in table.cells.iter_mut().zip(owner_widths) {
+                             let Some(cell_inner_width) = cell_line_frame::inline_extent_px(
+                                 cell,
+@@ -2408,6 +2414,8 @@ impl DocumentCore {
+                 styles,
+                 dpi,
+             );
++            // OPENDURU PATCH 0042
++            let _upright = crate::renderer::upright::Scope::enter(page_def.vertical);
+             let mut min_projected = None;
+             let mut host_index = 0usize;
+             while host_index < section.paragraphs.len() {
+@@ -2944,6 +2952,8 @@ impl DocumentCore {
+         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
+ 
+         for section in &mut self.document.sections {
++            // OPENDURU PATCH 0042
++            let _upright = crate::renderer::upright::Scope::enter(section.section_def.page_def.vertical);
+             let page_def = &section.section_def.page_def;
+             let column_def = Self::find_initial_column_def(&section.paragraphs);
+             let layout = PageLayoutInfo::from_page_def(page_def, &column_def, dpi);
+@@ -3057,6 +3067,10 @@ impl DocumentCore {
+                     if let Control::Table(ref mut table) = ctrl {
+                         let owner_widths = table.paragraph_frame_owner_widths();
+                         let table_padding = table.padding;
++                        // OPENDURU PATCH 0042
++                        let _level = crate::renderer::upright::Scope::enter(
++                            crate::renderer::upright::NONE,
++                        );
+                         for (cell, owner_width) in table.cells.iter_mut().zip(owner_widths) {
+                             let Some(cell_inner_width) = cell_line_frame::inline_extent_px(
+                                 cell,
+diff --git a/src/document_core/commands/formatting.rs b/src/document_core/commands/formatting.rs
+index 64666cf..9dd7444 100644
+--- a/src/document_core/commands/formatting.rs
++++ b/src/document_core/commands/formatting.rs
+@@ -183,6 +183,7 @@ impl DocumentCore {
+         sec_idx: usize,
+         range: std::ops::Range<usize>,
+     ) -> Result<(), HwpError> {
++        let _upright = self.upright_scope(sec_idx); // OPENDURU PATCH 0042
+         let section = self
+             .document
+             .sections
+@@ -2328,6 +2329,7 @@ impl DocumentCore {
+ 
+     /// 본문 문단의 LineSeg를 현재 CharShape/ParaShape 기준으로 다시 계산한다.
+     pub(crate) fn reflow_body_paragraph(&mut self, sec_idx: usize, para_idx: usize) {
++        let _upright = self.upright_scope(sec_idx); // OPENDURU PATCH 0042
+         let para_shape_id = match self
+             .document
+             .sections
+@@ -2411,6 +2413,7 @@ impl DocumentCore {
+     /// 분할 1줄 그대로인 꼬리말이 본문을 절반으로 좁힌 뒤에도 렌더에서 386.7px 로 본문
+     /// 오른쪽 끝(396.9px) 안에 들어온다 (samples/hwp3-sample19-hwp5.hwp).
+     pub(crate) fn reflow_body_paragraphs_in_section(&mut self, sec_idx: usize) {
++        let _upright = self.upright_scope(sec_idx); // OPENDURU PATCH 0042
+         let styles = self.resolve_render_styles();
+         let dpi = self.dpi;
+         let wrap_width = self.body_wrap_width(sec_idx);
+diff --git a/src/document_core/commands/text_editing.rs b/src/document_core/commands/text_editing.rs
+index 1fefc6c..d6480e3 100644
+--- a/src/document_core/commands/text_editing.rs
++++ b/src/document_core/commands/text_editing.rs
+@@ -970,6 +970,7 @@ impl DocumentCore {
+         section_idx: usize,
+         para_idx: usize,
+     ) -> Option<(usize, std::ops::Range<usize>, f64, (f64, f64))> {
++        let _upright = self.upright_scope(section_idx); // OPENDURU PATCH 0042
+         let section = self.document.sections.get(section_idx)?;
+         let host_index = (0..=para_idx).rev().find(|&index| {
+             section.paragraphs[index]
+@@ -1260,6 +1261,7 @@ impl DocumentCore {
+     where
+         F: FnOnce(&mut Paragraph),
+     {
++        let _upright = self.upright_scope(section_idx); // OPENDURU PATCH 0042
+         let Some((host_index, old_range, column_width_px, paper_origin_px)) =
+             self.picture_band_owning_body_paragraph(section_idx, para_idx)
+         else {
+@@ -2547,6 +2549,7 @@ impl DocumentCore {
+ 
+     /// 지정된 문단의 line_segs를 컬럼 너비 기반으로 재계산한다.
+     pub(crate) fn reflow_paragraph(&mut self, section_idx: usize, para_idx: usize) {
++        let _upright = self.upright_scope(section_idx); // OPENDURU PATCH 0042
+         self.reflow_paragraph_full_width(section_idx, para_idx);
+         // OPENDURU PATCH 0030: 어울림 표 옆을 흐르는 문단이면 표를 비켜 다시 나눈다.
+         self.refit_square_table_band(section_idx, para_idx);
+diff --git a/src/document_core/converters/hwpx_to_hwp.rs b/src/document_core/converters/hwpx_to_hwp.rs
+index 134b05d..392ff45 100644
+--- a/src/document_core/converters/hwpx_to_hwp.rs
++++ b/src/document_core/converters/hwpx_to_hwp.rs
+@@ -2523,6 +2523,11 @@ fn materialize_section_def_ctrl_tail<S: crate::storage::Storage>(
+         extra[2..4].copy_from_slice(&1u16.to_le_bytes());
+     }
+ 
++    // OPENDURU PATCH 0042: 본문 세로쓰기
++    if section_def.text_direction != 0 && extra.len() >= 10 {
++        extra[8..10].copy_from_slice(&(u16::from(section_def.text_direction) * 2).to_le_bytes());
++    }
++
+     if section_def.raw_ctrl_extra != extra {
+         section_def.raw_ctrl_extra = extra;
+         report.section_def_master_page_tail_materialized += 1;
+diff --git a/src/document_core/queries/cursor_nav.rs b/src/document_core/queries/cursor_nav.rs
+index 5ee1ac8..72b8d46 100644
+--- a/src/document_core/queries/cursor_nav.rs
++++ b/src/document_core/queries/cursor_nav.rs
+@@ -2635,8 +2635,11 @@ impl DocumentCore {
+             if used_hints {
+                 return self.shared_page_tree_cached(pn);
+             }
+-            if let Some(tree) = self.page_tree_cache.borrow().get(pn as usize) {
+-                return Ok(Arc::clone(tree));
++            // OPENDURU PATCH 0042: 눕힌 나무를 물으면 담아 둔 선 나무를 쓰지 않는다.
++            if !crate::renderer::upright::is_flat() {
++                if let Some(tree) = self.page_tree_cache.borrow().get(pn as usize) {
++                    return Ok(Arc::clone(tree));
++                }
+             }
+             // 긴 선택에서 아직 보이지 않는 쪽까지 공유 캐시에 남기지 않는다.
+             self.build_page_tree(pn).map(Arc::new)
+diff --git a/src/document_core/queries/mod.rs b/src/document_core/queries/mod.rs
+index d31ff82..91b283f 100644
+--- a/src/document_core/queries/mod.rs
++++ b/src/document_core/queries/mod.rs
+@@ -3,6 +3,7 @@ mod bookmark_query;
+ pub use bookmark_query::{parse_bookmark_place, BookmarkHeaderFooter, BookmarkPlace};
+ mod cursor_nav;
+ mod cursor_rect;
++mod upright_cursor;
+ pub(crate) mod doc_tree_nav;
+ /// 한컴 문서 정보 창의 문서 요약·그림 정보·저작권·개체 수.
+ pub mod document_info;
+diff --git a/src/document_core/queries/rendering.rs b/src/document_core/queries/rendering.rs
+index 1e9a0dd..38760e5 100644
+--- a/src/document_core/queries/rendering.rs
++++ b/src/document_core/queries/rendering.rs
+@@ -3716,17 +3716,24 @@ impl DocumentCore {
+     ) {
+         use crate::renderer::hwpunit_to_px;
+         use crate::renderer::layout::page_border_rect;
++        let own = &self.document.sections[page_content.section_index].section_def.page_def;
++        let standing_layout = (own.vertical != 0).then(|| {
++            PageLayoutInfo::from_page_def(&own.standing(), &ColumnDef::default(), self.dpi)
++        });
++        let layout = standing_layout.as_ref().unwrap_or(&page_content.layout);
+         // 표시 크기도 실제 Print paint와 같은 종이 producer를 소비한다.
+         // 별도 레이어 트리·그림·글꼴을 만들지 않고 원본 편집 정보는 유지한다.
+         let (print_width, print_height) = crate::paint::paper_viewport::PagePaintContext::new(
+             crate::paint::RenderProfile::Print,
+-            page_content.layout.page_width,
+-            page_content.layout.page_height,
++            layout.page_width,
++            layout.page_height,
+         )
+         .output_size();
+         let sec_idx = page_content.section_index;
+         let section_def = &self.document.sections[sec_idx].section_def;
+-        let page_def = &section_def.page_def;
++        // OPENDURU PATCH 0042: 세로쓰기 쪽은 세운 종이의 값을 준다.
++        let standing = (section_def.page_def.vertical != 0).then(|| section_def.page_def.standing());
++        let page_def = standing.as_ref().unwrap_or(&section_def.page_def);
+         let page_border_fill = self.page_border_fill_for(section_def, page_content.page_number); // OPENDURU PATCH 0036
+         let ml = hwpunit_to_px(page_def.margin_left as i32, self.dpi);
+         let mr = hwpunit_to_px(page_def.margin_right as i32, self.dpi);
+@@ -3755,16 +3762,15 @@ impl DocumentCore {
+         let binding_mirrored = page_def.binding == crate::model::page::BindingMethod::DuplexSided
+             && page_content.page_number != 0
+             && page_content.page_number.is_multiple_of(2);
+-        let border_rect = page_border_rect(page_border_fill, &page_content.layout, self.dpi);
++        let border_rect = page_border_rect(page_border_fill, layout, self.dpi);
+         let (page_border_left, page_border_right, page_border_top, page_border_bottom) = (
+             border_rect.x,
+-            page_content.layout.page_width - border_rect.x - border_rect.width,
++            layout.page_width - border_rect.x - border_rect.width,
+             border_rect.y,
+-            page_content.layout.page_height - border_rect.y - border_rect.height,
++            layout.page_height - border_rect.y - border_rect.height,
+         );
+         // 단별 영역 정보
+-        let cols_json: String = page_content
+-            .layout
++        let cols_json: String = layout
+             .column_areas
+             .iter()
+             .map(|ca| format!("{{\"x\":{:.1},\"width\":{:.1}}}", ca.x, ca.width))
+@@ -3786,8 +3792,8 @@ impl DocumentCore {
+             // 문서가 매기는 쪽번호 — `쪽 > 새 번호로 시작`(NewNumber)을 반영한 값이다.
+             // 물리 순번(pageIndex + 1)과 다를 수 있고, 상태 표시줄·인쇄물이 보여야 할 숫자는 이쪽이다.
+             page_content.page_number,
+-            page_content.layout.page_width,
+-            page_content.layout.page_height,
++            layout.page_width,
++            layout.page_height,
+             page_content.section_index,
+             ml,
+             mr,
+@@ -3832,7 +3838,7 @@ impl DocumentCore {
+             \"hideBorder\":{},\"hideFill\":{},\"hideEmptyLine\":{},\
+             \"outlineNumberingId\":{},\"lineGrid\":{},\"charGrid\":{},\"wonggojiFormat\":{},\
+             \"showLineNumber\":{},\"lineNumberRestart\":{},\"lineNumberCountBy\":{},\
+-            \"lineNumberDistance\":{},\"lineNumberStart\":{}}}",
++            \"lineNumberDistance\":{},\"lineNumberStart\":{},\"textDirection\":{}}}",
+             sd.page_num, sd.page_num_type,
+             sd.picture_num, sd.table_num, sd.equation_num,
+             sd.column_spacing, sd.default_tab_spacing,
+@@ -3841,6 +3847,7 @@ impl DocumentCore {
+             sd.outline_numbering_id,
+             sd.line_grid, sd.char_grid, sd.wonggoji_format(),
+             sd.shows_line_numbers(), line.restart, line.count_by, line.distance, line.start,
++            sd.text_direction,
+         ))
+     }
+ 
+@@ -3921,6 +3928,14 @@ impl DocumentCore {
+         if let Some(v) = json_bool(json, "wonggojiFormat") {
+             sd.set_wonggoji_format(v);
+         }
++        // OPENDURU PATCH 0042: 글자 방향(0 가로, 1 세로에 영문 눕힘, 2 세로에 영문 세움).
++        if let Some(v) = json_u16(json, "textDirection").filter(|v| *v <= 2) {
++            sd.text_direction = v as u8;
++            sd.page_def.vertical = v as u8;
++            if let Some(saved) = sd.raw_ctrl_extra.get_mut(8..10) {
++                saved.copy_from_slice(&(v * 2).to_le_bytes());
++            }
++        }
+         // OPENDURU PATCH 0024: 줄 번호.
+         if let Some(v) = json_bool(json, "showLineNumber") {
+             sd.set_shows_line_numbers(v);
+@@ -3983,6 +3998,15 @@ impl DocumentCore {
+                     s.char_grid = updated_sd.char_grid;
+                     s.flags = updated_sd.flags;
+                     s.set_line_number_shape(updated_sd.line_number_shape());
++                    // OPENDURU PATCH 0042: 글자 방향은 두 곳에 함께 적는다
++                    s.text_direction = updated_sd.text_direction;
++                    s.page_def.vertical = updated_sd.page_def.vertical;
++                    if let (Some(to), Some(from)) = (
++                        s.raw_ctrl_extra.get_mut(8..10),
++                        updated_sd.raw_ctrl_extra.get(8..10),
++                    ) {
++                        to.copy_from_slice(from);
++                    }
+                     break;
+                 }
+             }
+@@ -4013,15 +4037,39 @@ impl DocumentCore {
+             .sections
+             .get(section_idx)
+             .and_then(|section| section.section_def.cell_grid());
++        let direction_before = self.vertical_mode(section_idx);
+         self.apply_section_def_json(section_idx, json)?;
+         Self::renumber_objects_for_section_def(&mut self.document, json);
+         // 구역 기본 탭은 composition/측정/배치가 현재 SectionDef에서 읽는다.
+         // 공통 문단·글꼴 스타일을 다시 해소할 필요가 없다.
+         self.refit_cell_grid(section_idx, grid_before);
+-        let page_count = self.recompose_and_paginate();
++        let page_count = self.settle_text_direction(&[direction_before], section_idx);
+         Ok(format!("{{\"ok\":true,\"pageCount\":{}}}", page_count))
+     }
+ 
++    /// OPENDURU PATCH 0042: 글자 방향이 바뀐 구역은 줄 길이가 달라지므로 본문과 각주를 다시 접는다.
++    /// `before`는 `first`번 구역부터 차례로 앞 방향이다.
++    fn settle_text_direction(&mut self, before: &[u8], first: usize) -> u32 {
++        let turned: Vec<usize> = before
++            .iter()
++            .enumerate()
++            .map(|(at, mode)| (first + at, *mode))
++            .filter(|(section, mode)| self.vertical_mode(*section) != *mode)
++            .map(|(section, _)| section)
++            .collect();
++        for section in &turned {
++            self.reflow_body_paragraphs_in_section(*section);
++        }
++        let page_count = self.recompose_and_paginate();
++        if turned.is_empty() {
++            return page_count;
++        }
++        for section in &turned {
++            self.reflow_body_footnotes(*section);
++        }
++        self.page_count()
++    }
++
+     /// 구역의 그림·표·수식 시작 번호가 바뀌면 캡션 번호를 문서 순서로 다시 매긴다.
+     /// 한컴 12.30은 시작 번호를 준 구역의 첫 개체부터 그 번호로 매기고 뒤 개체는 잇는다.
+     fn renumber_objects_for_section_def(
+@@ -4071,6 +4119,7 @@ impl DocumentCore {
+             .iter()
+             .map(|section| section.section_def.cell_grid())
+             .collect();
++        let directions_before: Vec<_> = (0..count).map(|idx| self.vertical_mode(idx)).collect();
+         for idx in 0..count {
+             self.apply_section_def_json(idx, json)?;
+         }
+@@ -4078,7 +4127,7 @@ impl DocumentCore {
+         for (idx, grid_before) in grids_before.into_iter().enumerate() {
+             self.refit_cell_grid(idx, grid_before);
+         }
+-        let page_count = self.recompose_and_paginate();
++        let page_count = self.settle_text_direction(&directions_before, 0);
+         Ok(format!("{{\"ok\":true,\"pageCount\":{}}}", page_count))
+     }
+ 
+@@ -5317,6 +5366,18 @@ impl DocumentCore {
+     }
+ 
+     /// 구역을 재조판하고 dirty로 표시한다.
++    /// OPENDURU PATCH 0042: 이 구역이 세로쓰기면 글자 폭을 그 규칙으로 잰다.
++    pub(crate) fn upright_scope(&self, section_idx: usize) -> crate::renderer::upright::Scope {
++        crate::renderer::upright::Scope::enter(self.vertical_mode(section_idx))
++    }
++
++    pub(crate) fn vertical_mode(&self, section_idx: usize) -> u8 {
++        self.document
++            .sections
++            .get(section_idx)
++            .map_or(0, |section| section.section_def.page_def.vertical)
++    }
++
+     pub(crate) fn recompose_section(&mut self, section_idx: usize) {
+         self.invalidate_page_tree_cache();
+         if self.viewport_layout.is_some() {
+@@ -5415,6 +5476,7 @@ impl DocumentCore {
+                 .default_tab_spacing,
+             self.dpi,
+         );
++        let _upright = self.upright_scope(section_idx); // OPENDURU PATCH 0042
+         let para = &self.document.sections[section_idx].paragraphs[para_idx];
+         self.composed[section_idx][para_idx] =
+             compose_paragraph_with_horizontal_shaping(para, &self.styles);
+@@ -5433,6 +5495,7 @@ impl DocumentCore {
+                 .default_tab_spacing,
+             self.dpi,
+         );
++        let _upright = self.upright_scope(section_idx); // OPENDURU PATCH 0042
+         let para = &self.document.sections[section_idx].paragraphs[para_idx];
+         let composed = compose_paragraph_with_horizontal_shaping(para, &self.styles);
+         self.composed[section_idx].insert(para_idx, composed);
+@@ -6437,6 +6500,7 @@ impl DocumentCore {
+             let _tabs = self
+                 .styles
+                 .section_tab_scope(section.section_def.default_tab_spacing, self.dpi);
++            let _upright = self.upright_scope(idx); // OPENDURU PATCH 0042
+             if !self.dirty_sections[idx] {
+                 // dirty가 아닌 구역에서도 carry를 업데이트
+                 if let Some(pages) = self.pagination.get(idx) {
+@@ -7358,10 +7422,18 @@ impl DocumentCore {
+                 0
+             };
+             let pd = &section.section_def.page_def;
++            // OPENDURU PATCH 0042: 세로쓰기 구역의 개체는 눕힌 상자로 바꾸어 조판한다.
++            let laid = (pd.vertical != 0)
++                .then(|| crate::renderer::upright::lay_down_section(&section.paragraphs))
++                .flatten();
++            let laid_changes: &[usize] = laid.as_ref().map_or(&[], |(changed, _)| changed);
++            let section_paragraphs: &[Paragraph] =
++                laid.as_ref().map_or(&section.paragraphs, |(_, paragraphs)| paragraphs);
++            let _upright = crate::renderer::upright::Scope::enter(pd.vertical);
+             let relative_tables = crate::renderer::render_normalization::paper_relative_tables::normalize_with_storage(
+-                &section.paragraphs, pd, &self.styles, self.dpi, storage,
++                section_paragraphs, pd, &self.styles, self.dpi, storage,
+             )?;
+-            let relative_source = relative_tables.as_deref().unwrap_or(&section.paragraphs);
++            let relative_source = relative_tables.as_deref().unwrap_or(section_paragraphs);
+             let cached_frames =
+                 crate::renderer::render_normalization::cached_frame_owner::normalize_with_storage(
+                     relative_source,
+@@ -7408,8 +7480,14 @@ impl DocumentCore {
+                 )?,
+                 None => None,
+             };
+-            let full_width_changes: &[usize] =
+-                full_width_square.as_ref().map_or(&[], |(changed, _)| changed);
++            let full_width_changes: Vec<usize> = full_width_square
++                .as_ref()
++                .map_or(&[][..], |(changed, _)| changed)
++                .iter()
++                .chain(laid_changes)
++                .copied()
++                .collect();
++            let full_width_changes = &full_width_changes[..];
+             let source_paragraphs = full_width_square
+                 .as_ref()
+                 .map_or(source_paragraphs, |(_, paragraphs)| paragraphs);
+@@ -9483,6 +9561,10 @@ impl DocumentCore {
+         page_num: u32,
+     ) -> Result<Arc<PageRenderTree>, HwpError> {
+         let index = page_num as usize;
++        // OPENDURU PATCH 0042: 눕힌 나무는 화면에 그리는 나무와 다르므로 섞어 담지 않는다.
++        if crate::renderer::upright::is_flat() && self.upright_paper(page_num).is_some() {
++            return self.build_page_tree(page_num).map(Arc::new);
++        }
+         if let Some(tree) = self.page_tree_cache.borrow().get(index) {
+             return Ok(Arc::clone(tree));
+         }
+@@ -9736,6 +9818,7 @@ impl DocumentCore {
+                 .map_or(0, |section| section.section_def.default_tab_spacing),
+             self.dpi,
+         );
++        let _upright = self.upright_scope(sec_idx); // OPENDURU PATCH 0042
+         self.layout_engine
+             .set_section_tab_key(self.styles.section_tab_key());
+         self.layout_engine.set_section_column_spacing_hu(
+@@ -9883,6 +9966,100 @@ impl DocumentCore {
+             None => (paragraphs, composed),
+         };
+ 
++        // OPENDURU PATCH 0042: 세로쓰기 쪽은 본문을 눕힌 종이에 먼저 놓아 세운다.
++        let vertical = self.vertical_mode(sec_idx);
++        let standing = (vertical != 0 && master_override.is_none()).then(|| {
++            let mut only_text = page_content.clone();
++            only_text.active_header = None;
++            only_text.active_footer = None;
++            only_text.page_number_pos = None;
++            only_text.page_hide = Some(crate::model::control::PageHide {
++                hide_header: true,
++                hide_footer: true,
++                hide_master_page: true,
++                hide_border: true,
++                hide_fill: true,
++                hide_page_num: true,
++            });
++            let mut text = self.layout_engine.build_render_tree(
++                &only_text,
++                render_paragraphs,
++                header_paragraphs,
++                footer_paragraphs,
++                render_composed,
++                &self.styles,
++                footnote_shape,
++                &self.document.bin_data_content,
++                None,
++                sec_measured,
++                None,
++                outline_num_id,
++                wrap_around_paras,
++            );
++            if crate::renderer::upright::is_flat() {
++                return (text, Vec::new(), Vec::new());
++            }
++            self.add_line_numbers(&mut text, page_content.section_index, &page_content.layout);
++            crate::renderer::upright::stand(&mut text, vertical);
++            let spots = crate::renderer::upright::take_boxes(&mut text);
++            let hosts = crate::renderer::upright::standing_hosts(
++                &self.document.sections[sec_idx].paragraphs,
++                &spots,
++                self.dpi,
++            );
++            (text, spots, hosts)
++        });
++        let standing = match standing {
++            Some((text, ..)) if crate::renderer::upright::is_flat() => return Ok(text),
++            other => other,
++        };
++        let standing_page = (vertical != 0).then(|| {
++            let mut page = page_content.clone();
++            page.layout = PageLayoutInfo::from_page_def(
++                &self.document.sections[sec_idx].section_def.page_def.standing(),
++                &ColumnDef::default(),
++                self.dpi,
++            );
++            page.footnotes.clear();
++            page.column_contents.truncate(1);
++            for column in &mut page.column_contents {
++                *column = crate::renderer::pagination::ColumnContent {
++                    items: standing
++                        .iter()
++                        .flat_map(|(_, spots, _)| spots)
++                        .map(|spot| {
++                            let (para_index, control_index) = (spot.para, spot.control);
++                            match self.document.sections[sec_idx]
++                                .paragraphs
++                                .get(para_index)
++                                .and_then(|p| p.controls.get(control_index))
++                            {
++                                Some(Control::Table(_)) => {
++                                    PageItem::Table { para_index, control_index }
++                                }
++                                _ => PageItem::Shape { para_index, control_index },
++                            }
++                        })
++                        .collect(),
++                    ..Default::default()
++                };
++            }
++            page
++        });
++        let standing_hosts = standing.as_ref().map(|(_, _, hosts)| {
++            let _level = crate::renderer::upright::Scope::enter(crate::renderer::upright::NONE);
++            let composed: Vec<_> = hosts
++                .iter()
++                .map(|p| compose_paragraph_with_horizontal_shaping(p, &self.styles))
++                .collect();
++            (hosts, composed)
++        });
++        let _level = crate::renderer::upright::Scope::enter(crate::renderer::upright::NONE);
++        let page_content = standing_page.as_ref().unwrap_or(page_content);
++        let (render_paragraphs, render_composed, sec_measured) = match &standing_hosts {
++            Some((hosts, composed)) => (&hosts[..], &composed[..], &[][..]),
++            None => (render_paragraphs, render_composed, sec_measured),
++        };
+         let mut tree = self.layout_engine.build_render_tree(
+             page_content,
+             render_paragraphs,
+@@ -9923,11 +10100,15 @@ impl DocumentCore {
+         // Task #1154: 동일 bin_data_id Pic 컨트롤이 수직으로 인접 겹쳐 그려질 때
+         // 두 그림의 미세한 세로 스케일 차이로 인한 잔상(이중 라인) 제거.
+         // build 직후 1회만 적용 — 모든 렌더러(SVG/Canvas/Skia/HTML/Layer) 공통.
++        drop(standing_hosts);
++        if let Some((text, ..)) = standing {
++            crate::renderer::upright::merge(&mut tree, text);
++        }
+         tree.clip_overlapping_same_bin_images();
+         if show_editor_visuals && !self.show_pictures {
+             crate::renderer::hidden_pictures::hide_pictures(&mut tree);
+         }
+-        if master_override.is_none() {
++        if master_override.is_none() && vertical == 0 {
+             self.add_line_numbers(&mut tree, page_content.section_index, &page_content.layout);
+         }
+         Ok(tree)
+diff --git a/src/document_core/queries/upright_cursor.rs b/src/document_core/queries/upright_cursor.rs
+new file mode 100644
+index 0000000..f8c9273
+--- /dev/null
++++ b/src/document_core/queries/upright_cursor.rs
+@@ -0,0 +1,107 @@
++//! OPENDURU PATCH 0042: 본문 세로쓰기의 커서·누르기·고르기.
++//!
++//! 세로쓰기 쪽의 글은 눕힌 종이에 가로로 놓은 뒤 세운다. 커서와 고르기는 세우기 전의 나무에서
++//! 가로쓰기와 똑같이 구하고, 바깥에 돌려줄 때만 종이를 세운 자리로 옮긴다. 옮긴 커서는
++//! `lying: true`이고 줄을 가로지르는 가로선(x에서 width만큼)이다.
++
++use crate::document_core::DocumentCore;
++use crate::error::HwpError;
++use crate::renderer::render_tree::{RenderNode, RenderNodeType};
++use crate::renderer::upright::Flat;
++use serde_json::Value;
++
++impl DocumentCore {
++    /// 세로쓰기 쪽이면 세운 종이의 폭
++    pub(crate) fn upright_paper(&self, page: u32) -> Option<f64> {
++        let (content, _, _) = self.find_page(page).ok()?;
++        (self.vertical_mode(content.section_index) != 0).then_some(content.layout.page_height)
++    }
++
++    /// 눕힌 자리로 답한 JSON을 세운 자리로 옮긴다
++    fn stand_answer(&self, json: String) -> String {
++        fn turn(core: &DocumentCore, value: &mut Value) {
++            match value {
++                Value::Array(list) => list.iter_mut().for_each(|v| turn(core, v)),
++                Value::Object(map) => {
++                    let number = |map: &serde_json::Map<String, Value>, key: &str| map.get(key).and_then(Value::as_f64);
++                    if let (Some(page), Some(x), Some(y), Some(height)) =
++                        (number(map, "pageIndex"), number(map, "x"), number(map, "y"), number(map, "height"))
++                    {
++                        if let Some(paper) = core.upright_paper(page as u32) {
++                            let round = |v: f64| Value::from((v * 10.0).round() / 10.0);
++                            let along = number(map, "width");
++                            map.insert("x".into(), round(paper - y - height));
++                            map.insert("y".into(), round(x));
++                            map.insert("width".into(), round(height));
++                            // 커서에는 너비가 없다. 줄을 가로지르는 선이므로 높이는 줄 폭을 그대로 둔다.
++                            map.insert("height".into(), round(along.unwrap_or(height)));
++                            map.insert("lying".into(), Value::Bool(true));
++                        }
++                    }
++                    for (key, child) in map.iter_mut() {
++                        if key != "cellPath" {
++                            turn(core, child);
++                        }
++                    }
++                }
++                _ => {}
++            }
++        }
++        let Ok(mut value) = serde_json::from_str::<Value>(&json) else {
++            return json;
++        };
++        turn(self, &mut value);
++        value.to_string()
++    }
++
++    /// 세로쓰기 구역의 본문이면 눕힌 나무에서 묻고 세운 자리로 답한다
++    pub(crate) fn ask_upright(
++        &self,
++        upright: bool,
++        ask: impl FnOnce() -> Result<String, HwpError>,
++    ) -> Result<String, HwpError> {
++        if !upright {
++            return ask();
++        }
++        let answer = {
++            let _flat = Flat::enter(true);
++            ask()?
++        };
++        Ok(self.stand_answer(answer))
++    }
++
++    /// 쪽의 한 점을 누른 자리. 세워 둔 표와 글상자는 그 자리에서, 본문 글은 눕힌 자리에서 찾는다.
++    pub(crate) fn ask_upright_at(
++        &self,
++        page: u32,
++        x: f64,
++        y: f64,
++        ask: impl Fn(f64, f64) -> Result<String, HwpError>,
++    ) -> Result<String, HwpError> {
++        fn over(node: &RenderNode, x: f64, y: f64) -> bool {
++            let b = &node.bbox;
++            let inside = x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height;
++            (inside
++                && matches!(
++                    node.node_type,
++                    RenderNodeType::Table(_)
++                        | RenderNodeType::Rectangle(_)
++                        | RenderNodeType::Group(_)
++                        | RenderNodeType::Ellipse(_)
++                        | RenderNodeType::Path(_)
++                        | RenderNodeType::TextBox
++                ))
++                || node.children.iter().any(|child| over(child, x, y))
++        }
++        let Some(paper) = self.upright_paper(page) else {
++            return ask(x, y);
++        };
++        if self.with_page_tree_cached(page, |tree| Ok(over(&tree.root, x, y)))? {
++            let answer = ask(x, y)?;
++            if answer.contains("\"parentParaIndex\"") {
++                return Ok(answer);
++            }
++        }
++        self.ask_upright(true, || ask(y, paper - x))
++    }
++}
+diff --git a/src/document_core/viewport_layout.rs b/src/document_core/viewport_layout.rs
+index 477156c..02caf34 100644
+--- a/src/document_core/viewport_layout.rs
++++ b/src/document_core/viewport_layout.rs
+@@ -102,6 +102,10 @@ impl DocumentCore {
+                                 section.section_def.default_tab_spacing,
+                                 self.dpi,
+                             );
++                            // OPENDURU PATCH 0042
++                            let _upright = crate::renderer::upright::Scope::enter(
++                                section.section_def.page_def.vertical,
++                            );
+                             let composed = &mut self.composed[layout.section];
+                             for paragraph in
+                                 &section.paragraphs[composed.len().min(through)..through]
+diff --git a/src/model/page.rs b/src/model/page.rs
+index 3118293..dc5a3aa 100644
+--- a/src/model/page.rs
++++ b/src/model/page.rs
+@@ -32,6 +32,10 @@ pub struct PageDef {
+     pub landscape: bool,
+     /// 제책 방법
+     pub binding: BindingMethod,
++    /// OPENDURU PATCH 0042: 본문 세로쓰기(0 가로, 1 영문 눕힘, 2 영문 세움). 저장은 구역 정의가 맡고,
++    /// 여기 값은 조판할 종이를 눕히는 데만 쓴다.
++    #[serde(skip)]
++    pub vertical: u8,
+ }
+ 
+ impl PageDef {
+@@ -64,10 +68,42 @@ impl PageDef {
+             (self.width, self.height)
+         };
+         let usable = |side: HwpUnit| side != 0 && i32::try_from(side).is_ok();
+-        if usable(width) && usable(height) {
++        let (width, height) = if usable(width) && usable(height) {
+             (width, height)
+         } else {
+             (59528, 84188) // A4 210×297mm
++        };
++        // OPENDURU PATCH 0042: 세로쓰기 구역은 종이를 눕혀 조판한다.
++        if self.vertical != 0 {
++            (height, width)
++        } else {
++            (width, height)
++        }
++    }
++
++    /// OPENDURU PATCH 0042: 세로쓰기 구역의 머리말·꼬리말·쪽 번호를 놓을, 세운 종이의 여백.
++    /// 정품은 왼쪽 여백과 머리말을 종이 위에서부터, 위 여백을 종이 오른쪽에서부터 잰다.
++    pub(crate) fn standing(&self) -> PageDef {
++        PageDef {
++            margin_left: self.margin_bottom,
++            margin_right: self.margin_top,
++            margin_top: self.margin_left.saturating_add(self.margin_gutter),
++            margin_bottom: self.margin_right,
++            margin_gutter: 0,
++            vertical: 0,
++            ..self.clone()
++        }
++    }
++
++    /// OPENDURU PATCH 0042: 눕힌 종이에서 쓸 여백. 머리말과 꼬리말의 자리는 줄의 앞과 뒤로 간다.
++    /// 정품이 저장한 줄 너비 = 용지 높이 - (왼쪽 + 제본 + 머리말) - (오른쪽 + 꼬리말).
++    fn laid_down(&self) -> PageDef {
++        PageDef {
++            margin_left: self.margin_left.saturating_add(self.margin_header),
++            margin_right: self.margin_right.saturating_add(self.margin_footer),
++            margin_header: 0,
++            margin_footer: 0,
++            ..self.clone()
+         }
+     }
+ 
+@@ -245,6 +281,9 @@ impl PageAreas {
+     /// 짝수쪽은 좌우 여백을 교대한다. `page_number=0`은 아직 최종 쪽번호가
+     /// 확정되지 않은 상태로 보고 기존 방향을 유지한다.
+     pub fn from_page_def_for_page(page_def: &PageDef, page_number: u32) -> Self {
++        // OPENDURU PATCH 0042
++        let laid = (page_def.vertical != 0).then(|| page_def.laid_down());
++        let page_def = laid.as_ref().unwrap_or(page_def);
+         // [Task #1583] 손상/미설정 PageDef 방어 — 용지 크기가 0(구역정의 누락 등)이면
+         // A4 로 폴백. 렌더링측 방어이며 IR 은 불변(라운드트립 보존). 방치 시 본문높이
+         // 0 → 전 블록 LAYOUT_OVERFLOW(bottom=0.0) + "SVG has an invalid size" PDF 실패.
+diff --git a/src/parser/body_text.rs b/src/parser/body_text.rs
+index 8a1e418..93aeef5 100644
+--- a/src/parser/body_text.rs
++++ b/src/parser/body_text.rs
+@@ -1167,6 +1167,15 @@ fn parse_section_def(ctrl_data: &[u8], child_records: &[Record], ctrl_level: u16
+     {
+         sd.memo_shape_id = u16::from_le_bytes([id[0], id[1]]);
+     }
++    // OPENDURU PATCH 0042: 9·10번째(u16)는 본문 세로쓰기다(2 영문 눕힘, 4 영문 세움). 같은 문서를
++    // 정품에서 HWP와 HWPX로 저장해 확인했다.
++    if let Some(value) = sd.raw_ctrl_extra.get(8..10) {
++        sd.text_direction = match u16::from_le_bytes([value[0], value[1]]) {
++            2 => 1,
++            4 => 2,
++            _ => 0,
++        };
++    }
+ 
+     // 숨기기 플래그 (flags에서 추출)
+     // HWP 5.0 spec table 119: bit 0..5 are first-page hide flags.
+@@ -1196,6 +1205,7 @@ fn parse_section_def(ctrl_data: &[u8], child_records: &[Record], ctrl_level: u16
+         match record.tag_id {
+             tags::HWPTAG_PAGE_DEF => {
+                 sd.page_def = parse_page_def(&record.data);
++                sd.page_def.vertical = sd.text_direction;
+             }
+             tags::HWPTAG_FOOTNOTE_SHAPE => {
+                 let fs = parse_footnote_shape_record(&record.data);
+diff --git a/src/parser/hwpx/section.rs b/src/parser/hwpx/section.rs
+index d032136..96804fd 100644
+--- a/src/parser/hwpx/section.rs
++++ b/src/parser/hwpx/section.rs
+@@ -479,7 +479,13 @@ fn parse_section_def_start(e: &quick_xml::events::BytesStart, sec_def: &mut Sect
+         match attr.key.as_ref().as_bytes() {
+             b"textDirection" => {
+                 let val = attr_str(&attr);
+-                sec_def.text_direction = if val == "VERTICAL" { 1 } else { 0 };
++                // OPENDURU PATCH 0042
++                sec_def.text_direction = match val.as_str() {
++                    "VERTICAL" => 1,
++                    "VERTICALALL" => 2,
++                    _ => 0,
++                };
++                sec_def.page_def.vertical = sec_def.text_direction;
+             }
+             b"tabStop" => {
+                 sec_def.default_tab_spacing = parse_u32(&attr);
+diff --git a/src/renderer/composer/composition.inc.rs b/src/renderer/composer/composition.inc.rs
+index dd1d154..a434bfd 100644
+--- a/src/renderer/composer/composition.inc.rs
++++ b/src/renderer/composer/composition.inc.rs
+@@ -32,6 +32,7 @@ pub(crate) fn try_compose_section_with_horizontal_shaping<S: crate::storage::Sto
+         section.section_def.default_tab_spacing,
+         styles.resolved_dpi.unwrap_or(crate::renderer::DEFAULT_DPI),
+     );
++    let _upright = crate::renderer::upright::Scope::enter(section.section_def.page_def.vertical); // OPENDURU PATCH 0042
+     let mut paragraphs = storage.vec(section.paragraphs.len())?;
+     for paragraph in &section.paragraphs {
+         paragraphs.push(try_compose_paragraph_with_horizontal_shaping(
+diff --git a/src/renderer/composer/line_breaking.rs b/src/renderer/composer/line_breaking.rs
+index 30fb415..23198b8 100644
+--- a/src/renderer/composer/line_breaking.rs
++++ b/src/renderer/composer/line_breaking.rs
+@@ -6666,6 +6666,20 @@ pub(crate) fn layout_picture_band(
+         paragraphs,
+         host_index,
+         column_width_px,
++    // OPENDURU PATCH 0042: 세로쓰기 본문의 개체는 눕힌 상자로 자리를 잡는다.
++    if crate::renderer::upright::mode() != crate::renderer::upright::NONE {
++        if let Some((_, laid)) = crate::renderer::upright::lay_down_section(paragraphs) {
++            return layout_picture_band_impl(
++                &laid,
++                host_index,
++                column_width_px,
++                styles,
++                dpi,
++                paper_origin_px,
++                false,
++            );
++        }
++    }
+         styles,
+         dpi,
+         paper_origin_px,
+@@ -7040,6 +7054,43 @@ fn reflow_line_segs_impl(
+     // 한 줄 셀을 편집하면 기존 줄의 소유권도 끝난다. 재생성된 줄은
+     // 저장 후에도 원본 한컴 줄에만 적용하는 자간 판정으로 돌아가지 않는다.
+     let edited_squeeze = paragraph_box.is_usable()
++) -> bool {
++    // OPENDURU PATCH 0042: 세로쓰기 본문의 개체는 눕힌 상자로 자리를 잡는다.
++    if crate::renderer::upright::mode() != crate::renderer::upright::NONE
++        && para.controls.iter().any(|c| crate::renderer::upright::is_placed(c))
++    {
++        let kept = crate::renderer::upright::lay_down(para);
++        let done = reflow_laid_line_segs(
++            para,
++            paragraph_box,
++            styles,
++            dpi,
++            preserve_prefix_for_edit,
++            split_stale_cell_reflow,
++            object_line_font_basis,
++        );
++        crate::renderer::upright::put_back(para, kept);
++        return done;
++    }
++    reflow_laid_line_segs(
++        para,
++        paragraph_box,
++        styles,
++        dpi,
++        preserve_prefix_for_edit,
++        split_stale_cell_reflow,
++        object_line_font_basis,
++    )
++}
++
++fn reflow_laid_line_segs(
++    para: &mut Paragraph,
++    paragraph_box: ParagraphBox,
++    styles: &ResolvedStyleSet,
++    dpi: f64,
++    preserve_prefix_for_edit: Option<usize>,
++    split_stale_cell_reflow: bool,
++    object_line_font_basis: bool,
+         && paragraph_box.line_wrap_squeeze()
+         && (preserve_prefix_for_edit.is_some() || para.stored_text_partition_is_dirty());
+     let preserved = match try_reflow_line_segs_impl(
+diff --git a/src/renderer/height_measurer.rs b/src/renderer/height_measurer.rs
+index 18260a3..29039b3 100644
+--- a/src/renderer/height_measurer.rs
++++ b/src/renderer/height_measurer.rs
+@@ -4481,6 +4481,7 @@ let body_height=match nested_body_heights
+         width_scale: f64,
+         storage: &S,
+     ) -> Result<MeasuredTable, S::Error> {
++        let _level = crate::renderer::upright::Scope::enter(crate::renderer::upright::NONE); // OPENDURU PATCH 0042
+         let width_scale =
+             width_scale.max(self.render_normalization.nested_table_width_scale(table));
+         if depth >= Self::MAX_NESTED_DEPTH {
+diff --git a/src/renderer/layout.rs b/src/renderer/layout.rs
+index 386a0af..16fcd49 100644
+--- a/src/renderer/layout.rs
++++ b/src/renderer/layout.rs
+@@ -4658,7 +4658,7 @@ pub(crate) use table_partial::{PartialTableCellProbe, ProbeCutPlan};
+ pub(crate) use terminal_tracking::glyph_letter_spacing_advance;
+ #[cfg(all(feature = "native-skia", not(target_arch = "wasm32")))]
+ pub(crate) use text_measurement::borrowed_clusters;
+-pub(crate) use text_measurement::{
++pub(crate) use text_measurement::{is_vertical_rotate_char, 
+     char_width_decision, char_width_decisions_without_advances, compute_char_positions,
+     compute_glyph_fit_positions, estimate_text_width, estimate_text_width_exact,
+     estimate_text_width_unrounded, estimate_text_width_unrounded_with_storage,
+diff --git a/src/renderer/layout/shape_layout.rs b/src/renderer/layout/shape_layout.rs
+index 22dfdb7..6843c7d 100644
+--- a/src/renderer/layout/shape_layout.rs
++++ b/src/renderer/layout/shape_layout.rs
+@@ -3890,6 +3890,7 @@ impl LayoutEngine {
+         textbox_vpos_origin_hu: Option<i32>,
+         edit_source: Option<(usize, usize, &CellContext)>,
+     ) {
++        let _level = crate::renderer::upright::Scope::enter(crate::renderer::upright::NONE); // OPENDURU PATCH 0042
+         let text_box = match &drawing.text_box {
+             Some(tb) => tb,
+             None => return,
+diff --git a/src/renderer/layout/table_layout.rs b/src/renderer/layout/table_layout.rs
+index f69a6c0..19cce72 100644
+--- a/src/renderer/layout/table_layout.rs
++++ b/src/renderer/layout/table_layout.rs
+@@ -4278,6 +4278,7 @@ impl LayoutEngine {
+         resolved_table_origin: Option<(Option<f64>, f64)>,
+         host_char_border_fill_id: TableCharBorder,
+     ) -> f64 {
++        let _level = crate::renderer::upright::Scope::enter(crate::renderer::upright::NONE); // OPENDURU PATCH 0042
+         let _rows = self.table_rows_scope(table);
+         let _row_heights = self.table_row_heights_scope(table, styles);
+         let _host = self.reflow_block_host_scope(
+diff --git a/src/renderer/layout/table_partial.rs b/src/renderer/layout/table_partial.rs
+index 42bb392..20ca28a 100644
+--- a/src/renderer/layout/table_partial.rs
++++ b/src/renderer/layout/table_partial.rs
+@@ -7166,6 +7166,7 @@ cell_y + pad_top + match cell.vertical_align {
+         resolved_table_left: Option<f64>,
+         predecessor_flow_bottom: Option<f64>,
+     ) -> f64 {
++        let _level = crate::renderer::upright::Scope::enter(crate::renderer::upright::NONE); // OPENDURU PATCH 0042
+         let para = match paragraphs.get(para_index) {
+             Some(p) => p,
+             None => return y_start,
+diff --git a/src/renderer/layout/text_measurement.rs b/src/renderer/layout/text_measurement.rs
+index 021884a..c14a49c 100644
+--- a/src/renderer/layout/text_measurement.rs
++++ b/src/renderer/layout/text_measurement.rs
+@@ -2303,6 +2303,23 @@ fn measure_scalar_advance<'a>(
+             negative_spacing_clamped: false,
+         };
+     }
++    // OPENDURU PATCH 0042: 본문 세로쓰기에서 바로 서는 문장 부호와 영문은 한 글자 폭이다.
++    if let Some(em) = super::super::upright::advance_em(c) {
++        let base = font_size * em;
++        let extra = if i < style.unjustified_leading_spaces { 0.0 } else { style.extra_char_spacing };
++        return CharWidthDecision {
++            width_source: "upright",
++            measurement_character: None,
++            base_width_px: base,
++            final_width_px: base + letter_spacing + extra,
++            bold_tracking_px: 0.0,
++            applied_letter_spacing_px: letter_spacing,
++            metric: None,
++            character_match: "notApplicable",
++            dash_leader: false,
++            negative_spacing_clamped: false,
++        };
++    }
+     if c == '\u{FFFC}' {
+         return CharWidthDecision {
+             width_source: "inlineObjectPlaceholder",
+diff --git a/src/renderer/mod.rs b/src/renderer/mod.rs
+index 3e6dacd..79dd312 100644
+--- a/src/renderer/mod.rs
++++ b/src/renderer/mod.rs
+@@ -154,6 +154,7 @@ pub(crate) mod text_decoration;
+ pub(crate) mod text_direction;
+ pub(crate) mod text_transform;
+ pub use text_direction::{BidiLayout, BidiVisualRun};
++pub(crate) mod upright;
+ pub mod typeset;
+ #[cfg(target_arch = "wasm32")]
+ pub mod web_canvas;
+diff --git a/src/renderer/pagination.rs b/src/renderer/pagination.rs
+index 3bbb45d..59d513c 100644
+--- a/src/renderer/pagination.rs
++++ b/src/renderer/pagination.rs
+@@ -1244,7 +1244,7 @@ pub struct ParagraphOrigin {
+ crate::storage::clone_copy!(ParagraphOrigin);
+ 
+ /// 한 단(Column)에 배치될 콘텐츠
+-#[derive(Debug, Clone)]
++#[derive(Debug, Clone, Default)]
+ pub struct ColumnContent {
+     /// 측정이 확정한 문단 원점/간격. paint는 원본 줄 부재를 다시 추정하지 않는다.
+     pub paragraph_origins: crate::det_hash::HashMap<usize, ParagraphOrigin>,
+diff --git a/src/renderer/svg.rs b/src/renderer/svg.rs
+index 1a8ed10..4dbca6c 100644
+--- a/src/renderer/svg.rs
++++ b/src/renderer/svg.rs
+@@ -1045,7 +1045,14 @@ impl SvgRenderer {
+                             run.style.is_visually_bold(),
+                         )
+                     };
+-                    let mut attrs = format!("font-family=\"{}\" font-size=\"{}\" fill=\"{}\" text-anchor=\"middle\" dominant-baseline=\"central\"",
++                    // OPENDURU PATCH 0042: 눕힌 첨자는 줄의 위아래가 왼쪽 오른쪽이 된다.
++                    let lies = super::upright::lies_on_baseline(run);
++                    let (font_size, y) = if lies {
++                        run.style.script_draw_metrics(font_size, cy + font_size * super::upright::LYING_BASELINE)
++                    } else {
++                        (font_size, cy)
++                    };
++                    let mut attrs = format!("font-family=\"{}\" font-size=\"{}\" fill=\"{}\" text-anchor=\"middle\"",
+                         escape_xml(&font_family), font_size, color);
+                     if let Some(w) = faux_bold_stroke_width(&run.style, font_size) {
+                         attrs.push_str(&faux_bold_stroke_attr(w, &color));
+@@ -1065,13 +1072,13 @@ impl SvgRenderer {
+                             continue;
+                         }
+                         self.output.push_str(&format!(
+-                            "<text x=\"{}\" y=\"{}\" {} transform=\"rotate({},{},{})\">{}</text>\n",
++                            "<text x=\"{}\" y=\"{}\" {} transform=\"rotate({},{},{}){squeeze}\">{}</text>\n",
+                             cx,
+                             cy,
+                             attrs,
+                             run.rotation,
+                             cx,
+-                            cy,
++                            y,
+                             escape_xml(&c.to_string()),
+                         ));
+                     }
+@@ -1085,6 +1092,10 @@ impl SvgRenderer {
+                     // [#6451] 장식선은 레이아웃 폭을 따른다 — 작성기 자체 측정과
+                     // 어긋나면 run 경계마다 실틈이 남는다.
+                     self.active_decoration_width = Some(node.bbox.width);
++                    // OPENDURU PATCH 0042: 본문 세로쓰기의 눕힌 글자는 기준선을 맞춘다.
++                    if !lies {
++                        attrs.push_str(" dominant-baseline=\"central\"");
++                    }
+                     self.draw_text_positioned(
+                         run.metric_or_display_text(),
+                         node.bbox.x,
+@@ -1098,6 +1109,12 @@ impl SvgRenderer {
+                 if self.show_paragraph_marks || self.show_control_codes {
+                     // 조판부호 마커 TextRun은 공백 기호 표시 건너뛰기
+                     let is_marker = !matches!(
++                    // OPENDURU PATCH 0042: 장평은 눕힌 글자를 줄을 따라 좁히거나 늘인다.
++                    let squeeze = if lies && (run.style.ratio - 1.0).abs() > 0.001 && run.style.ratio > 0.0 {
++                        format!(" translate({cx},0) scale({},1) translate({},0)", run.style.ratio, -cx)
++                    } else {
++                        String::new()
++                    };
+                         run.field_marker,
+                         crate::renderer::render_tree::FieldMarkerType::None
+                     );
+diff --git a/src/renderer/upright.rs b/src/renderer/upright.rs
+new file mode 100644
+index 0000000..78500cf
+--- /dev/null
++++ b/src/renderer/upright.rs
+@@ -0,0 +1,562 @@
++//! OPENDURU PATCH 0042: 본문 세로쓰기.
++//!
++//! 한글은 세로쓰기 구역을 가로와 세로를 맞바꾼 종이에 가로로 조판한 뒤 시계 방향으로 90도 세운다.
++//! 정품이 저장한 줄 정보(단 너비, 줄 자리)가 그 종이의 값 그대로다. 그래서 조판은 모두 눕힌 종이에서
++//! 하고(`PageAreas`), 화면과 인쇄에 내보낼 때만 `stand`가 나무를 세운다. 한글과 한자는 바로 서고,
++//! 영문과 괄호는 줄을 따라 눕는다. 표와 그림은 눕히지 않는다.
++
++use super::layout::{compute_char_positions, is_cjk_char, is_vertical_rotate_char};
++use super::render_tree::{
++    BoundingBox, LineNode, PageRenderTree, RenderNode, RenderNodeType, TextRunNode,
++};
++use super::{PathCommand, TextStyle};
++use crate::model::control::Control;
++use crate::model::paragraph::Paragraph;
++use crate::model::shape::{
++    CommonObjAttr, DrawingObjAttr, HorzAlign, HorzRelTo, RectangleShape, ShapeObject, TextWrap,
++    VertAlign, VertRelTo,
++};
++use crate::model::style::UnderlineType;
++use std::cell::Cell;
++
++/// 가로쓰기
++pub(crate) const NONE: u8 = 0;
++/// 세로쓰기, 영문 눕힘
++pub(crate) const LATIN_DOWN: u8 = 1;
++/// 세로쓰기, 영문 세움
++pub(crate) const LATIN_UP: u8 = 2;
++
++thread_local! {
++    static MODE: Cell<u8> = const { Cell::new(NONE) };
++}
++
++/// 이 구역의 글을 재고 놓는 동안만 켠다. 표와 글상자 안은 `Scope::enter(NONE)`으로 다시 끈다.
++pub(crate) struct Scope(u8);
++
++impl Scope {
++    #[must_use]
++    pub(crate) fn enter(mode: u8) -> Self {
++        Self(MODE.replace(mode))
++    }
++}
++
++impl Drop for Scope {
++    fn drop(&mut self) {
++        MODE.set(self.0);
++    }
++}
++
++pub(crate) fn mode() -> u8 {
++    MODE.get()
++}
++
++thread_local! {
++    static FLAT: Cell<bool> = const { Cell::new(false) };
++}
++
++/// 커서와 고르기를 구하는 동안 세로쓰기 쪽의 나무를 세우지 않는다. 이때의 나무는 담아 두지 않는다.
++pub(crate) struct Flat(bool);
++
++impl Flat {
++    #[must_use]
++    pub(crate) fn enter(on: bool) -> Self {
++        Self(FLAT.replace(on))
++    }
++}
++
++impl Drop for Flat {
++    fn drop(&mut self) {
++        FLAT.set(self.0);
++    }
++}
++
++pub(crate) fn is_flat() -> bool {
++    FLAT.get()
++}
++
++/// 세로쓰기에서 모양이 바뀌는 글자. 바뀐 글자는 바로 서고 한 글자 폭을 차지한다.
++fn upright_form(c: char) -> Option<char> {
++    Some(match c {
++        '.' => '\u{3002}',
++        ',' => '\u{3001}',
++        '\u{201C}' => '\u{FE43}',
++        '\u{201D}' => '\u{FE44}',
++        '\u{2018}' => '\u{FE41}',
++        '\u{2019}' => '\u{FE42}',
++        _ => return None,
++    })
++}
++
++/// 한 칸을 다 쓰는 도형·동그라미 글자·단위와 전각 부호. 전각이면 괄호도 선다.
++fn is_full_symbol(c: char) -> bool {
++    matches!(c,
++        '\u{2103}' | '\u{2109}' | '\u{2460}'..='\u{24FF}' | '\u{25A0}'..='\u{25FF}' | '\u{2605}' | '\u{2606}'
++        | '\u{3200}'..='\u{33FF}' | '\u{FF01}'..='\u{FF60}')
++}
++
++/// 바로 서는 글자인가. 아니면 줄을 따라 눕는다.
++fn stands(c: char, mode: u8) -> bool {
++    if upright_form(c).is_some() || matches!(c, '\u{3001}' | '\u{3002}' | '\u{FE41}'..='\u{FE44}') {
++        return true;
++    }
++    if is_full_symbol(c) {
++        return true;
++    }
++    let bracket = is_vertical_rotate_char(c) || matches!(c, ':' | '\u{3014}' | '\u{3015}' | '\u{301C}');
++    if mode == LATIN_UP {
++        // 영문 세움이면 괄호와 줄표만 눕는다.
++        return !c.is_whitespace() && (!bracket || matches!(c, '\u{2026}' | '_'));
++    }
++    is_cjk_char(c) && !bracket
++}
++
++/// 세로쓰기에서 바로 서는 글자는 모두 한 글자 폭(1em)을 나아간다. 가로쓰기의 폭과 다르다.
++pub(crate) fn advance_em(c: char) -> Option<f64> {
++    let mode = mode();
++    (mode != NONE && stands(c, mode)).then_some(1.0)
++}
++
++/// 쉼표와 마침표는 칸의 오른쪽 위에 놓인다(가로쓰기 자리에서 옮기는 거리, em).
++fn nudge(c: char) -> (f64, f64) {
++    match upright_form(c).unwrap_or(c) {
++        '\u{3001}' | '\u{3002}' => (0.47, -0.5),
++        _ => (0.0, 0.0),
++    }
++}
++
++/// 본문 세로쓰기에서 눕힌 글자. 칸과 글상자의 세로쓰기는 글자 상자의 가운데를 맞추지만
++/// 여기서는 기준선을 맞춘다(칸 왼쪽에서 0.08em).
++pub(crate) fn lies_on_baseline(run: &TextRunNode) -> bool {
++    run.is_vertical && run.rotation == 90.0 && run.cell_context.is_none()
++}
++
++/// 눕힌 글자의 기준선이 칸 가운데에서 떨어진 거리(em)
++pub(crate) const LYING_BASELINE: f64 = 0.42;
++
++/// 눕힌 종이의 나무를 세운다
++pub(crate) fn stand(tree: &mut PageRenderTree, mode: u8) {
++    let _scope = Scope::enter(mode);
++    let paper = tree.root.bbox.height;
++    let mut next = 0x4000_0000;
++    turn(&mut tree.root, &Turn { paper, mode }, &mut next);
++}
++
++struct Turn {
++    /// 세운 종이의 폭 = 눕힌 종이의 높이
++    paper: f64,
++    mode: u8,
++}
++
++impl Turn {
++    fn point(&self, x: f64, y: f64) -> (f64, f64) {
++        (self.paper - y, x)
++    }
++    fn rect(&self, b: BoundingBox) -> BoundingBox {
++        BoundingBox::new(self.paper - b.y - b.height, b.x, b.height, b.width)
++    }
++}
++
++fn each_point(command: &mut PathCommand, map: impl Fn(f64, f64) -> (f64, f64)) {
++    match command {
++        PathCommand::MoveTo(x, y) | PathCommand::LineTo(x, y) | PathCommand::ArcTo(_, _, _, _, _, x, y) => {
++            (*x, *y) = map(*x, *y);
++        }
++        PathCommand::CurveTo(a, b, c, d, x, y) => {
++            (*a, *b) = map(*a, *b);
++            (*c, *d) = map(*c, *d);
++            (*x, *y) = map(*x, *y);
++        }
++        PathCommand::ClosePath => {}
++    }
++}
++
++fn shift(node: &mut RenderNode, dx: f64, dy: f64) {
++    let moved = |b: BoundingBox| BoundingBox::new(b.x + dx, b.y + dy, b.width, b.height);
++    node.bbox = moved(node.bbox);
++    node.print_bbox = node.print_bbox.map(moved);
++    node.print_clip_bbox = node.print_clip_bbox.map(moved);
++    if let Some(paths) = &mut node.paint_clip {
++        for path in paths {
++            *path = path.map(|x, y| (x + dx, y + dy));
++        }
++    }
++    match &mut node.node_type {
++        RenderNodeType::Line(line) => {
++            line.x1 += dx;
++            line.x2 += dx;
++            line.y1 += dy;
++            line.y2 += dy;
++        }
++        RenderNodeType::Path(path) => {
++            for command in &mut path.commands {
++                each_point(command, |x, y| (x + dx, y + dy));
++            }
++        }
++        _ => {}
++    }
++    for child in &mut node.children {
++        shift(child, dx, dy);
++    }
++}
++
++fn turn(node: &mut RenderNode, t: &Turn, next: &mut u32) {
++    let from = node.bbox;
++    match &mut node.node_type {
++        RenderNodeType::Page(page) => {
++            std::mem::swap(&mut page.width, &mut page.height);
++            node.bbox = BoundingBox::new(0.0, 0.0, from.height, from.width);
++        }
++        RenderNodeType::Body { clip_rect } => {
++            *clip_rect = clip_rect.map(|b| t.rect(b));
++            node.bbox = t.rect(from);
++        }
++        RenderNodeType::Line(line) => {
++            (line.x1, line.y1) = t.point(line.x1, line.y1);
++            (line.x2, line.y2) = t.point(line.x2, line.y2);
++            node.bbox = t.rect(from);
++        }
++        RenderNodeType::Path(path) if path.control_index.is_none() => {
++            for command in &mut path.commands {
++                if let PathCommand::ArcTo(rx, ry, ..) = command {
++                    std::mem::swap(rx, ry);
++                }
++                each_point(command, |x, y| t.point(x, y));
++            }
++            node.bbox = t.rect(from);
++        }
++        RenderNodeType::TextLine(line) => {
++            line.baseline = from.width;
++            node.bbox = t.rect(from);
++        }
++        // 표·그림·도형·수식은 눕히지 않는다. 눕힌 종이의 왼쪽 위가 세운 종이의 오른쪽 위다.
++        RenderNodeType::Table(_)
++        | RenderNodeType::Image(_)
++        | RenderNodeType::Group(_)
++        | RenderNodeType::Equation(_)
++        | RenderNodeType::FormObject(_)
++        | RenderNodeType::Placeholder(_)
++        | RenderNodeType::RawSvg(_)
++        | RenderNodeType::Ellipse(_)
++        | RenderNodeType::Path(_)
++        | RenderNodeType::TextBox => {
++            shift(node, t.paper - from.y - from.width - from.x, from.x - from.y);
++            return;
++        }
++        _ => node.bbox = t.rect(from),
++    }
++    node.print_bbox = node.print_bbox.map(|b| t.rect(b));
++    let mut children = Vec::with_capacity(node.children.len());
++    for mut child in std::mem::take(&mut node.children) {
++        if let RenderNodeType::FootnoteMarker(marker) = &child.node_type {
++            // 각주 번호는 줄 가운데에서 본문 글자의 0.195배만큼 오른쪽(줄의 위쪽)에 선다.
++            if let Some(run) = marker.source_run.as_deref().cloned() {
++                let raise = marker.base_font_size * 0.195;
++                child.bbox.y = from.y + (from.height - child.bbox.height) / 2.0 - raise;
++                child.node_type = RenderNodeType::TextRun(run);
++            }
++        }
++        if matches!(child.node_type, RenderNodeType::TextRun(_)) {
++            stand_run(child, t, next, &mut children);
++        } else {
++            turn(&mut child, t, next);
++            children.push(child);
++        }
++    }
++    node.children = children;
++}
++
++/// 글 토막을 글자마다 나누어 세운다
++fn stand_run(node: RenderNode, t: &Turn, next: &mut u32, out: &mut Vec<RenderNode>) {
++    let from = node.bbox;
++    let RenderNodeType::TextRun(run) = &node.node_type else {
++        return;
++    };
++    let text = run.metric_or_display_text().to_string();
++    let chars: Vec<char> = text.chars().collect();
++    if chars.is_empty() || run.char_overlap.is_some() {
++        let mut node = node;
++        node.bbox = t.rect(from);
++        out.push(node);
++        return;
++    }
++    let at = run
++        .validated_layout_positions_for(&text)
++        .map_or_else(|| compute_char_positions(&text, &run.style), <[f64]>::to_vec);
++    let size = run.style.font_size;
++    let middle = from.y + from.height / 2.0;
++    let last = chars.len() - 1;
++    decorate(run, t, from, &at, next, out);
++    let same_source = run.text.chars().count() == chars.len();
++    for (i, &c) in chars.iter().enumerate() {
++        let (a, b) = (from.x + at[i], from.x + at[i + 1]);
++        let up = stands(c, t.mode);
++        let mut style: TextStyle = run.style.clone();
++        style.underline = UnderlineType::None;
++        style.strikethrough = false;
++        style.tab_leaders.clear();
++        style.inline_tabs.clear();
++        style.bidi_layout = None;
++        let (cx, cy) = (t.paper - middle, (a + b) / 2.0);
++        let half = size / 2.0;
++        let mut glyph = TextRunNode {
++            text: upright_form(c).unwrap_or(c).to_string(),
++            style,
++            char_start: run.char_start.map(|s| if same_source { s + i } else { s }),
++            is_para_end: run.is_para_end && i == last,
++            is_line_break_end: run.is_line_break_end && i == last,
++            rotation: if up { 0.0 } else { 90.0 },
++            is_vertical: true,
++            baseline: size * 0.815,
++            layout_positions: None,
++            display_text: None,
++            ..run.clone()
++        };
++        if c.is_whitespace() {
++            glyph.rotation = 0.0;
++        }
++        let bbox = if up && !c.is_whitespace() {
++            let (dx, dy) = nudge(c);
++            // 세운 영문과 숫자는 제 폭의 가운데가 칸 가운데에 온다.
++            let ink = if is_cjk_char(c) || dx != 0.0 {
++                size
++            } else {
++                let _level = Scope::enter(NONE);
++                let own = compute_char_positions(&glyph.text, &glyph.style);
++                own.last().copied().unwrap_or(size)
++            };
++            BoundingBox::new(cx - ink / 2.0 + dx * size, a + dy * size, ink, b - a)
++        } else if c.is_whitespace() {
++            BoundingBox::new(cx - half, a, size, b - a)
++        } else {
++            // 회전은 상자 가운데를 축으로 한다. 상자는 눕히기 전의 것이다.
++            BoundingBox::new(cx - (b - a) / 2.0, cy - half, b - a, size)
++        };
++        *next += 1;
++        out.push(RenderNode {
++            id: *next,
++            node_type: RenderNodeType::TextRun(glyph),
++            bbox,
++            print_bbox: None,
++            children: Vec::new(),
++            ..node.clone()
++        });
++    }
++}
++
++/// 밑줄과 취소선은 글자를 따라 세로줄이 된다
++fn decorate(
++    run: &TextRunNode,
++    t: &Turn,
++    from: BoundingBox,
++    at: &[f64],
++    next: &mut u32,
++    out: &mut Vec<RenderNode>,
++) {
++    let size = run.style.font_size;
++    let middle = t.paper - from.y - from.height / 2.0;
++    let mut put = |x: f64, color: u32| {
++        *next += 1;
++        let (y1, y2) = (from.x + at[0], from.x + at[at.len() - 1]);
++        let style = super::LineStyle { color, width: (size * 0.05).max(0.5), ..Default::default() };
++        out.push(RenderNode::new(
++            *next,
++            RenderNodeType::Line(LineNode::new(x, y1, x, y2, style)),
++            BoundingBox::new(x, y1, 0.0, y2 - y1),
++        ));
++    };
++    match run.style.underline {
++        UnderlineType::None => {}
++        // 정품은 밑줄을 글자의 오른쪽에, 윗줄을 왼쪽에 긋는다.
++        UnderlineType::Top => put(middle - size * 0.5, run.style.underline_color),
++        _ => put(middle + size * 0.5, run.style.underline_color),
++    }
++    if run.style.strikethrough {
++        put(middle, run.style.strike_color);
++    }
++}
++
++// ---- 표·그림·도형: 눕히지 않는 개체 ----
++//
++// 정품은 개체를 세운 채로 두고, 줄이 쌓이는 쪽으로는 너비만큼, 줄이 나아가는 쪽으로는 높이만큼 자리를
++// 준다. 그래서 눕힌 종이에는 가로세로를 맞바꾼 빈 상자를 대신 놓아 조판하고, 다 놓인 뒤 그 상자의
++// 자리에 진짜 개체를 그린다.
++
++fn laid_box(common: &CommonObjAttr, margin: [i16; 4]) -> Control {
++    let [left, right, top, bottom] = margin;
++    let mut common = common.clone();
++    std::mem::swap(&mut common.width, &mut common.height);
++    common.margin.left = top;
++    common.margin.right = bottom;
++    common.margin.top = right;
++    common.margin.bottom = left;
++    common.hwp_shadow_margin = None;
++    let mut drawing = DrawingObjAttr::default();
++    let (w, h) = (common.width, common.height);
++    let shape = &mut drawing.shape_attr;
++    (shape.original_width, shape.original_height) = (w, h);
++    (shape.current_width, shape.current_height) = (w, h);
++    let (w, h) = (w as i32, h as i32);
++    Control::Shape(Box::new(ShapeObject::Rectangle(RectangleShape {
++        common,
++        drawing,
++        round_rate: 0,
++        x_coords: [0, w, w, 0],
++        y_coords: [0, 0, h, h],
++    })))
++}
++
++fn placed(control: &Control) -> Option<(&CommonObjAttr, [i16; 4])> {
++    let of = |c| (c, margin_of(c));
++    Some(match control {
++        Control::Table(t) => (
++            &t.common,
++            [t.outer_margin_left, t.outer_margin_right, t.outer_margin_top, t.outer_margin_bottom],
++        ),
++        Control::Picture(p) => of(&p.common),
++        Control::Shape(s) => of(s.common()),
++        Control::Equation(e) => of(&e.common),
++        Control::Form(f) => of(&f.common),
++        _ => return None,
++    })
++}
++
++pub(crate) fn is_placed(control: &Control) -> bool {
++    placed(control).is_some()
++}
++
++fn margin_of(c: &CommonObjAttr) -> [i16; 4] {
++    [c.margin.left, c.margin.right, c.margin.top, c.margin.bottom]
++}
++
++/// 본문 문단의 개체를 눕힌 빈 상자로 바꾼다. 원래 개체를 돌려주면 `put_back`으로 되돌린다.
++pub(crate) fn lay_down(para: &mut Paragraph) -> Vec<(usize, Control)> {
++    let mut kept = Vec::new();
++    for (index, control) in para.controls.iter_mut().enumerate() {
++        if let Some(laid) = placed(control).map(|(common, margin)| laid_box(common, margin)) {
++            kept.push((index, std::mem::replace(control, laid)));
++        }
++    }
++    kept
++}
++
++pub(crate) fn put_back(para: &mut Paragraph, kept: Vec<(usize, Control)>) {
++    for (index, control) in kept {
++        para.controls[index] = control;
++    }
++}
++
++/// 개체를 눕힌 상자로 바꾼 구역 사본과 바뀐 문단의 번호. 바꿀 것이 없으면 None
++pub(crate) fn lay_down_section(paragraphs: &[Paragraph]) -> Option<(Vec<usize>, Vec<Paragraph>)> {
++    let mut out = paragraphs.to_vec();
++    let changed: Vec<usize> = out
++        .iter_mut()
++        .enumerate()
++        .filter_map(|(index, para)| (!lay_down(para).is_empty()).then_some(index))
++        .collect();
++    (!changed.is_empty()).then_some((changed, out))
++}
++
++/// 세운 종이에 그릴 개체의 자리
++pub(crate) struct Spot {
++    pub(crate) para: usize,
++    pub(crate) control: usize,
++    pub(crate) bbox: BoundingBox,
++}
++
++/// 눕힌 상자의 노드를 떼어 내고 세운 자리를 모은다. 세운 뒤의 나무에 부른다.
++pub(crate) fn take_boxes(tree: &mut PageRenderTree) -> Vec<Spot> {
++    fn walk(node: &mut RenderNode, out: &mut Vec<Spot>) {
++        node.children.retain(|child| match &child.node_type {
++            RenderNodeType::Rectangle(r) if r.cell_index.is_none() => match (r.para_index, r.control_index) {
++                (Some(para), Some(control)) => {
++                    if !out.iter().any(|s| s.para == para && s.control == control) {
++                        out.push(Spot { para, control, bbox: child.bbox });
++                    }
++                    false
++                }
++                _ => true,
++            },
++            _ => true,
++        });
++        for child in &mut node.children {
++            walk(child, out);
++        }
++    }
++    let mut out = Vec::new();
++    walk(&mut tree.root, &mut out);
++    out
++}
++
++/// 그 자리에 놓일 개체만 남긴 문단들. 개체는 종이를 기준으로 떠 있다.
++pub(crate) fn standing_hosts(paragraphs: &[Paragraph], spots: &[Spot], dpi: f64) -> Vec<Paragraph> {
++    let mut out = vec![Paragraph::default(); paragraphs.len()];
++    for spot in spots {
++        let Some(mut control) = paragraphs.get(spot.para).and_then(|p| p.controls.get(spot.control)).cloned() else {
++            continue;
++        };
++        let at = |v: f64| super::px_to_hwpunit(v, dpi) as u32;
++        let place = |c: &mut CommonObjAttr| {
++            c.treat_as_char = false;
++            c.attr &= !1;
++            c.text_wrap = if matches!(c.text_wrap, TextWrap::BehindText) {
++                TextWrap::BehindText
++            } else {
++                TextWrap::InFrontOfText
++            };
++            c.vert_rel_to = VertRelTo::Paper;
++            c.horz_rel_to = HorzRelTo::Paper;
++            c.vert_align = VertAlign::Top;
++            c.horz_align = HorzAlign::Left;
++            c.horizontal_offset = at(spot.bbox.x);
++            c.vertical_offset = at(spot.bbox.y);
++        };
++        match &mut control {
++            Control::Table(t) => {
++                place(&mut t.common);
++                t.attr &= !1;
++                // 글 앞으로 띄운 표는 바깥 여백만큼 더 들어가 앉는다. 자리는 표 자신의 것이므로 뺀다.
++                let margin = u32::from(t.outer_margin_left.max(0) as u16);
++                t.common.horizontal_offset = t.common.horizontal_offset.wrapping_sub(margin);
++            }
++            Control::Picture(p) => place(&mut p.common),
++            Control::Shape(s) => place(s.common_mut()),
++            Control::Equation(e) => place(&mut e.common),
++            Control::Form(f) => place(&mut f.common),
++            _ => continue,
++        }
++        let host = &mut out[spot.para];
++        if host.controls.len() <= spot.control {
++            host.controls.resize_with(spot.control + 1, || {
++                Control::Bookmark(crate::model::control::Bookmark::default())
++            });
++        }
++        host.para_shape_id = paragraphs[spot.para].para_shape_id;
++        host.controls[spot.control] = control;
++    }
++    out
++}
++
++/// 세운 본문을 머리말과 개체가 놓인 쪽에 합친다
++pub(crate) fn merge(page: &mut PageRenderTree, text: PageRenderTree) {
++    const SHIFT: u32 = 0x2000_0000;
++    fn renumber(node: &mut RenderNode) {
++        node.id = node.id.wrapping_add(SHIFT);
++        if let Some((owner, _)) = &mut node.paragraph_fill_owner {
++            *owner = owner.wrapping_add(SHIFT);
++        }
++        for child in &mut node.children {
++            renumber(child);
++        }
++    }
++    let at = page
++        .root
++        .children
++        .iter()
++        .position(|n| matches!(n.node_type, RenderNodeType::Body { .. }))
++        .unwrap_or(page.root.children.len());
++    let text = text.root.children.into_iter().filter(|n| !matches!(n.node_type, RenderNodeType::PageBackground(_))).map(|mut n| {
++        renumber(&mut n);
++        n
++    });
++    page.root.children.splice(at..at, text);
++}
+diff --git a/src/serializer/hwpx/section.rs b/src/serializer/hwpx/section.rs
+index ca40d38..67980d8 100644
+--- a/src/serializer/hwpx/section.rs
++++ b/src/serializer/hwpx/section.rs
+@@ -214,6 +214,15 @@ where
+             1,
+             storage,
+         )?
++    } else if sd.text_direction == 2 {
++        // OPENDURU PATCH 0042: 영문 세움
++        xml_replacen(
++            out,
++            r#"textDirection="HORIZONTAL""#,
++            r#"textDirection="VERTICALALL""#,
++            1,
++            storage,
++        )?
+     } else {
+         out
+     };
+diff --git a/src/wasm_api.rs b/src/wasm_api.rs
+index bde24a6..6588933 100644
+--- a/src/wasm_api.rs
++++ b/src/wasm_api.rs
+@@ -4312,11 +4312,14 @@ impl HwpDocument {
+         para_idx: u32,
+         char_offset: u32,
+     ) -> Result<String, JsValue> {
+-        self.get_cursor_rect_native(
++        // OPENDURU PATCH 0042
++        self.ask_upright(self.vertical_mode(section_idx as usize) != 0, || {
++            self.get_cursor_rect_native(
+             section_idx as usize,
+             para_idx as usize,
+             char_offset as usize,
+         )
++        })
+         .map_err(|e| e.into())
+     }
+ 
+@@ -4347,13 +4350,16 @@ impl HwpDocument {
+                 cell_para_idx as usize,
+             ))
+         };
+-        self.get_cursor_rect_on_line_native(
++        // OPENDURU PATCH 0042
++        self.ask_upright(cell_ctx.is_none() && self.vertical_mode(section_idx as usize) != 0, || {
++            self.get_cursor_rect_on_line_native(
+             section_idx as usize,
+             para_idx as usize,
+             line_index as usize,
+             at_end,
+             cell_ctx,
+         )
++        })
+         .map_err(|e| e.into())
+     }
+ 
+@@ -4386,7 +4392,11 @@ impl HwpDocument {
+     /// 반환: JSON `{"sectionIndex":N,"paragraphIndex":N,"charOffset":N}`
+     #[wasm_bindgen(js_name = hitTest)]
+     pub fn hit_test(&self, page_num: u32, x: f64, y: f64) -> Result<String, JsValue> {
+-        self.hit_test_native(page_num, x, y).map_err(|e| e.into())
++        // OPENDURU PATCH 0042
++        self.ask_upright_at(page_num, x, y, |x, y| {
++            self.hit_test_native(page_num, x, y)
++        })
++        .map_err(|e| e.into())
+     }
+ 
+     /// 머리말/꼬리말 내 커서 위치의 픽셀 좌표를 반환한다.
+@@ -7608,15 +7618,21 @@ impl HwpDocument {
+     /// 각주 영역 히트테스트
+     #[wasm_bindgen(js_name = hitTestFootnote)]
+     pub fn hit_test_footnote(&self, page_num: u32, x: f64, y: f64) -> Result<String, JsValue> {
+-        self.hit_test_footnote_native(page_num, x, y)
+-            .map_err(|e| e.into())
++        // OPENDURU PATCH 0042
++        self.ask_upright_at(page_num, x, y, |x, y| {
++            self.hit_test_footnote_native(page_num, x, y)
++        })
++        .map_err(|e| e.into())
+     }
+ 
+     /// 각주 내부 텍스트 히트테스트
+     #[wasm_bindgen(js_name = hitTestInFootnote)]
+     pub fn hit_test_in_footnote(&self, page_num: u32, x: f64, y: f64) -> Result<String, JsValue> {
+-        self.hit_test_in_footnote_native(page_num, x, y)
+-            .map_err(|e| e.into())
++        // OPENDURU PATCH 0042
++        self.ask_upright_at(page_num, x, y, |x, y| {
++            self.hit_test_in_footnote_native(page_num, x, y)
++        })
++        .map_err(|e| e.into())
+     }
+ 
+     /// 페이지의 각주 참조 정보
+@@ -7639,12 +7655,15 @@ impl HwpDocument {
+         fn_para_idx: u32,
+         char_offset: u32,
+     ) -> Result<String, JsValue> {
+-        self.get_cursor_rect_in_footnote_native(
++        // OPENDURU PATCH 0042
++        self.ask_upright(self.upright_paper(page_num).is_some(), || {
++            self.get_cursor_rect_in_footnote_native(
+             page_num,
+             footnote_index as usize,
+             fn_para_idx as usize,
+             char_offset as usize,
+         )
++        })
+         .map_err(|e| e.into())
+     }
+ 
+@@ -7674,13 +7693,16 @@ impl HwpDocument {
+         note_para_idx: u32,
+         char_offset: u32,
+     ) -> Result<String, JsValue> {
+-        self.get_cursor_rect_in_note_native(
++        // OPENDURU PATCH 0042
++        self.ask_upright(self.vertical_mode(section_idx as usize) != 0, || {
++            self.get_cursor_rect_in_note_native(
+             section_idx as usize,
+             para_idx as usize,
+             control_idx as usize,
+             note_para_idx as usize,
+             char_offset as usize,
+         )
++        })
+         .map_err(|e| e.into())
+     }
+ 
+@@ -7811,8 +7833,11 @@ impl HwpDocument {
+         x: f64,
+         y: f64,
+     ) -> Result<String, JsValue> {
+-        self.hit_test_body_footnote_marker_native(page_num, x, y)
+-            .map_err(|e| e.into())
++        // OPENDURU PATCH 0042
++        self.ask_upright_at(page_num, x, y, |x, y| {
++            self.hit_test_body_footnote_marker_native(page_num, x, y)
++        })
++        .map_err(|e| e.into())
+     }
+ 
+     /// 수직 커서 이동 (ArrowUp/Down) — 단일 호출로 줄/문단/표/구역 경계를 모두 처리한다.
+@@ -7845,7 +7870,9 @@ impl HwpDocument {
+                 cell_para_idx as usize,
+             ))
+         };
+-        self.move_vertical_native(
++        // OPENDURU PATCH 0042
++        self.ask_upright(cell_ctx.is_none() && self.vertical_mode(section_idx as usize) != 0, || {
++            self.move_vertical_native(
+             section_idx as usize,
+             para_idx as usize,
+             char_offset as usize,
+@@ -7853,6 +7880,7 @@ impl HwpDocument {
+             preferred_x,
+             cell_ctx,
+         )
++        })
+         .map_err(|e| e.into())
+     }
+ 
+@@ -9567,7 +9595,9 @@ impl HwpDocument {
+         end_para_idx: u32,
+         end_char_offset: u32,
+     ) -> Result<String, JsValue> {
+-        self.get_selection_rects_native(
++        // OPENDURU PATCH 0042
++        self.ask_upright(self.vertical_mode(section_idx as usize) != 0, || {
++            self.get_selection_rects_native(
+             section_idx as usize,
+             start_para_idx as usize,
+             start_char_offset as usize,
+@@ -9576,6 +9606,7 @@ impl HwpDocument {
+             None,
+             None,
+         )
++        })
+         .map_err(|e| e.into())
+     }
+ 
+@@ -9702,7 +9733,9 @@ impl HwpDocument {
+         end_fn_para_idx: u32,
+         end_char_offset: u32,
+     ) -> Result<String, JsValue> {
+-        self.get_selection_rects_in_footnote_native(
++        // OPENDURU PATCH 0042
++        self.ask_upright(self.upright_paper(page_num).is_some(), || {
++            self.get_selection_rects_in_footnote_native(
+             page_num,
+             footnote_index as usize,
+             start_fn_para_idx as usize,
+@@ -9710,6 +9743,7 @@ impl HwpDocument {
+             end_fn_para_idx as usize,
+             end_char_offset as usize,
+         )
++        })
+         .map_err(|e| e.into())
+     }
+ 

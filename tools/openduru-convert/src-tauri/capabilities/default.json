@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "변환 창: 이 프로그램이 정의한 명령만 쓴다(파일 읽기·쓰기는 명령줄로 받은 파일과 계획된 PDF 경로로 제한)",
+  "windows": ["convert"],
+  "permissions": ["core:default"]
+}

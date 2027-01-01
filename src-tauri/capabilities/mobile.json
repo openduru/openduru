@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "mobile",
+  "description": "안드로이드·iOS 앱: 화면은 파일이나 창을 직접 다루지 못한다. 문서는 사용자가 고른 것만 코틀린·스위프트 쪽이 건네준다",
+  "platforms": ["android", "iOS"],
+  "windows": ["main"],
+  "permissions": []
+}

@@ -1,0 +1,107 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "앱 창의 권한. 파일은 앱이 다루는 형식만 읽고, 앱이 만드는 형식만 쓴다. 창에서 고르거나 끌어다 놓은 것은 그때마다 따로 열린다(형식이 달라도 된다). 지우기는 복구 사본과 저장 중 임시 파일만. 프로그램·바로 가기·시작 폴더는 무엇으로도 건드리지 못한다. 설명은 docs/SECURITY-CHECK.md",
+  "platforms": ["windows", "linux", "macOS"],
+  "windows": ["main", "w*"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-set-focus",
+    "core:window:allow-set-theme",
+    "core:window:allow-set-title",
+    "core:window:allow-set-always-on-top",
+    "core:window:allow-set-progress-bar",
+    "core:window:allow-request-user-attention",
+    "core:window:allow-is-focused",
+    "core:window:allow-close",
+    "core:window:allow-destroy",
+    "core:window:allow-set-fullscreen",
+    "core:window:allow-start-dragging",
+    "dialog:allow-save",
+    "dialog:allow-open",
+    {
+      "identifier": "fs:allow-exists",
+      "allow": [{ "path": "**" }]
+    },
+    {
+      "identifier": "fs:allow-stat",
+      "allow": [{ "path": "**" }]
+    },
+    {
+      "identifier": "fs:allow-read-file",
+      "allow": [
+        { "path": "**/*.hwp" }, { "path": "**/*.hwpx" }, { "path": "**/*.odt" }, { "path": "**/*.hml" }, { "path": "**/*.pdf" }, { "path": "**/*.docx" }, { "path": "**/*.pptx" },
+        { "path": "**/*.pptm" }, { "path": "**/*.ppsx" }, { "path": "**/*.ppsm" }, { "path": "**/*.potx" }, { "path": "**/*.ppt" }, { "path": "**/*.pps" },
+        { "path": "**/*.xlsx" }, { "path": "**/*.xls" }, { "path": "**/*.xlsm" }, { "path": "**/*.xlsb" }, { "path": "**/*.xltx" }, { "path": "**/*.ods" },
+        { "path": "**/*.zip" }, { "path": "**/*.7z" }, { "path": "**/*.rar" }, { "path": "**/*.egg" }, { "path": "**/*.alz" }, { "path": "**/*.tar" },
+        { "path": "**/*.tgz" }, { "path": "**/*.gz" }, { "path": "**/*.bz2" }, { "path": "**/*.tbz" }, { "path": "**/*.tbz2" }, { "path": "**/*.xz" },
+        { "path": "**/*.txz" }, { "path": "**/*.zst" }, { "path": "**/*.tzst" }, { "path": "**/*.cab" }, { "path": "**/*.lzh" }, { "path": "**/*.lha" },
+        { "path": "**/*.001" }, { "path": "**/*.txt" }, { "path": "**/*.md" }, { "path": "**/*.markdown" }, { "path": "**/*.csv" }, { "path": "**/*.tsv" }, { "path": "**/*.dbf" }, { "path": "**/*.jpg" },
+        { "path": "**/*.jpeg" }, { "path": "**/*.jfif" }, { "path": "**/*.png" }, { "path": "**/*.gif" }, { "path": "**/*.webp" }, { "path": "**/*.avif" },
+        { "path": "**/*.bmp" }, { "path": "**/*.svg" }, { "path": "**/*.ico" }, { "path": "**/*.heic" }, { "path": "**/*.heif" }, { "path": "**/*.tif" },
+        { "path": "**/*.tiff" }, { "path": "**/*.mp4" }, { "path": "**/*.m4v" }, { "path": "**/*.mov" }, { "path": "**/*.webm" }, { "path": "**/*.mkv" },
+        { "path": "**/*.3gp" }, { "path": "**/*.avi" }, { "path": "**/*.wmv" }, { "path": "**/*.asf" }, { "path": "**/*.flv" }, { "path": "**/*.mpg" },
+        { "path": "**/*.mpeg" }, { "path": "**/*.mts" }, { "path": "**/*.m2ts" }, { "path": "**/*.mp3" }, { "path": "**/*.m4a" }, { "path": "**/*.aac" },
+        { "path": "**/*.wav" }, { "path": "**/*.ogg" }, { "path": "**/*.oga" }, { "path": "**/*.opus" }, { "path": "**/*.flac" }, { "path": "**/*.weba" },
+        { "path": "**/*.mka" }, { "path": "**/*.aif" }, { "path": "**/*.aiff" }, { "path": "**/*.wma" }, { "path": "**/*.amr" }, { "path": "**/*.ttf" },
+        { "path": "**/*.otf" }, { "path": "**/*.ttc" }, { "path": "**/*.woff" }, { "path": "**/*.woff2" }, { "path": "$APPDATA/recovery" },
+        { "path": "$APPDATA/recovery/**" }
+      ]
+    },
+    {
+      "identifier": "fs:allow-write-file",
+      "allow": [
+        { "path": "**/*.hwp" }, { "path": "**/*.hwpx" }, { "path": "**/*.odt" }, { "path": "**/*.pdf" }, { "path": "**/*.docx" }, { "path": "**/*.pptx" }, { "path": "**/*.pptm" },
+        { "path": "**/*.ppsx" }, { "path": "**/*.ppsm" }, { "path": "**/*.potx" }, { "path": "**/*.xlsx" }, { "path": "**/*.xlsm" }, { "path": "**/*.html" },
+        { "path": "**/*.htm" }, { "path": "**/*.epub" }, { "path": "**/*.txt" }, { "path": "**/*.md" }, { "path": "**/*.markdown" }, { "path": "**/*.png" }, { "path": "**/*.jpg" }, { "path": "**/*.jpeg" },
+        { "path": "**/*.webp" }, { "path": "**/*.mp3" }, { "path": "**/*.wav" }, { "path": "**/*.zip" }, { "path": "**/*.7z" }, { "path": "**/*.bak" },
+        { "path": "**/*.openduru-tmp" }, { "path": "$APPDATA/recovery" }, { "path": "$APPDATA/recovery/**" }, { "path": "$APPDATA/backup" },
+        { "path": "$APPDATA/backup/**" }
+      ]
+    },
+    {
+      "identifier": "fs:allow-rename",
+      "allow": [
+        { "path": "**/*.hwp" }, { "path": "**/*.hwpx" }, { "path": "**/*.odt" }, { "path": "**/*.pdf" }, { "path": "**/*.docx" }, { "path": "**/*.pptx" }, { "path": "**/*.pptm" },
+        { "path": "**/*.ppsx" }, { "path": "**/*.ppsm" }, { "path": "**/*.potx" }, { "path": "**/*.xlsx" }, { "path": "**/*.xlsm" }, { "path": "**/*.html" },
+        { "path": "**/*.htm" }, { "path": "**/*.epub" }, { "path": "**/*.txt" }, { "path": "**/*.md" }, { "path": "**/*.markdown" }, { "path": "**/*.png" }, { "path": "**/*.jpg" }, { "path": "**/*.jpeg" },
+        { "path": "**/*.webp" }, { "path": "**/*.mp3" }, { "path": "**/*.wav" }, { "path": "**/*.zip" }, { "path": "**/*.7z" }, { "path": "**/*.bak" },
+        { "path": "**/*.openduru-tmp" }, { "path": "$APPDATA/backup/**" }, { "path": "$APPDATA/recovery/*" }
+      ]
+    },
+    {
+      "identifier": "fs:allow-mkdir",
+      "allow": [{ "path": "$APPDATA/recovery" }, { "path": "$APPDATA/recovery/**" }, { "path": "$APPDATA/backup" }, { "path": "$APPDATA/backup/**" }]
+    },
+    {
+      "identifier": "fs:allow-remove",
+      "allow": [{ "path": "$APPDATA/recovery/*" }, { "path": "**/*.openduru-tmp" }]
+    },
+    {
+      "identifier": "fs:scope",
+      "deny": [
+        { "path": "**/*.exe" },
+        { "path": "**/*.dll" },
+        { "path": "**/*.com" },
+        { "path": "**/*.scr" },
+        { "path": "**/*.cpl" },
+        { "path": "**/*.msi" },
+        { "path": "**/*.bat" },
+        { "path": "**/*.cmd" },
+        { "path": "**/*.ps1" },
+        { "path": "**/*.vbs" },
+        { "path": "**/*.vbe" },
+        { "path": "**/*.js" },
+        { "path": "**/*.jse" },
+        { "path": "**/*.wsf" },
+        { "path": "**/*.hta" },
+        { "path": "**/*.lnk" },
+        { "path": "**/*.url" },
+        { "path": "**/*.reg" },
+        { "path": "**/*.jar" },
+        { "path": "**/.ssh/**" },
+        { "path": "**/Start Menu/Programs/Startup/**" }
+      ]
+    }
+  ]
+}

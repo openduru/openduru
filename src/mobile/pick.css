@@ -1,0 +1,7 @@
+/* 고른 글의 단추와 손잡이(src/mobile/pick.js) */
+#m-pick { position: fixed; z-index: 80; display: flex; max-width: calc(100vw - 16px); overflow-x: auto; scrollbar-width: none; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 4px 16px rgba(27, 38, 33, .18); }
+#m-pick[hidden], .m-end[hidden] { display: none; }
+#m-pick button { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 0; background: transparent; font-size: 14px; white-space: nowrap; }
+.m-end { position: fixed; z-index: 79; width: 44px; height: 40px; margin: -4px 0 0 -22px; touch-action: none; }
+.m-end::after { content: ''; position: absolute; left: 22px; top: 4px; width: 20px; height: 20px; border-radius: 0 50% 50% 50%; background: var(--accent); }
+.m-end.first::after { left: 2px; border-radius: 50% 0 50% 50%; }

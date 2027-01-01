@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>두루두루</title>
+<script src="./early.js"></script>
+<link rel="stylesheet" href="/early.css" />
+</head>
+<body class="mobile touch">
+<!-- 휴대폰 화면. 태블릿은 PC 화면(index.html)을 쓴다(src/mobile/boot.js가 고른다). 엔진과 문서 그리기, 도구는 함께 쓴다 -->
+<header id="m-top">
+  <button id="m-logo" class="m-ic" aria-label="홈"><img src="/logo.png" alt="" /></button>
+  <button id="m-back" class="m-ic" data-icon="back" aria-label="뒤로" hidden></button>
+  <h1 id="m-title"><button type="button" id="m-docs" aria-haspopup="menu"><span id="m-title-t">두루두루</span><b id="m-count" hidden></b></button></h1>
+  <button id="m-save" class="primary" hidden>저장</button>
+  <button id="m-more" class="m-ic" data-icon="more" aria-label="더 보기" aria-haspopup="menu"></button>
+</header>
+<form id="m-findbar" hidden>
+  <input id="m-q" type="search" placeholder="찾을 글" aria-label="찾을 글" enterkeyhint="search" autocomplete="off" />
+  <span id="m-hits" aria-live="polite"></span>
+  <button type="button" id="m-prev" class="m-ic" data-icon="prev" aria-label="앞에서 찾기"></button>
+  <button type="submit" class="m-ic" data-icon="next" aria-label="다음 찾기"></button>
+  <button type="button" id="m-findx" class="m-ic" aria-label="찾기 닫기">✕</button>
+</form>
+
+<main id="m-main">
+  <section id="viewer" tabindex="-1">
+    <div id="m-home">
+     <div id="m-tab-home">
+      <header class="m-hello" id="m-hello"><img src="/logo.png" alt="" /><div><h1 id="m-name">두루두루</h1><small>오픈소스 파일 오프너</small></div></header>
+      <div class="m-start">
+        <button id="m-new" data-icon="newdoc"><span>새 문서</span></button>
+        <button id="m-topdf" data-icon="topdf"><span>한글·워드 → PDF</span></button>
+        <button id="m-media" data-icon="picture"><span>미디어</span></button>
+        <button id="m-madang" data-icon="madang"><span>문서마당</span><i>실험</i></button>
+      </div>
+      <section class="m-group" id="m-left" aria-labelledby="m-left-t" hidden>
+        <h2 id="m-left-t">저장하지 못한 문서</h2>
+        <div class="m-card"></div>
+      </section>
+      <section class="m-group" id="m-opened" aria-labelledby="m-opened-t" hidden>
+        <h2 id="m-opened-t">열린 파일</h2>
+        <div class="m-card"></div>
+      </section>
+      <section class="m-group" aria-labelledby="m-recent-t">
+        <div class="m-head"><h2 id="m-recent-t">최근 문서</h2><button id="m-recent-clear" class="link" hidden>목록 지우기</button></div>
+        <div class="m-card">
+          <ul id="m-recent"></ul>
+          <button id="m-recent-all" class="m-line" hidden>모두 보기</button>
+          <p id="m-recent-no" class="m-note">최근 문서 없음</p>
+        </div>
+      </section>
+     </div>
+     <div id="m-tab-tools" hidden><header class="m-hello"><h1>도구</h1></header><div id="m-menu"></div></div>
+     <div id="m-tab-app" hidden><header class="m-hello"><h1>설정</h1></header><div id="m-app"></div></div>
+    </div>
+    <div id="pages" hidden></div>
+  </section>
+  <section id="archive-page" aria-label="압축 파일" hidden></section>
+  <section id="sheet-page" aria-label="엑셀 보기" hidden></section>
+  <section id="text-page" aria-label="텍스트" hidden></section>
+  <section id="media-page" aria-label="사진·영상·소리 보기" hidden></section>
+</main>
+
+<button id="m-open" class="primary" data-icon="open"><span>파일 열기</span></button>
+<nav id="m-nav" aria-label="처음 화면">
+  <button data-tab="home" data-icon="home" aria-current="page"><span>홈</span></button>
+  <button data-tab="tools" data-icon="shelf"><span>도구</span></button>
+  <button data-tab="app" data-icon="settings"><span>설정</span></button>
+</nav>
+<nav id="m-bottom" hidden aria-label="문서 도구">
+  <button id="m-list" data-icon="thumbs"><span>쪽·목차</span></button>
+  <button id="m-find" data-icon="find"><span>찾기</span></button>
+  <button id="m-page" aria-label="쪽 찾아가기"><b id="m-now">1</b><span id="m-all">/ 1쪽</span></button>
+  <button id="m-do" data-icon="shelf"><span>도구</span></button>
+  <button id="m-edit" data-icon="textedit"><span>고치기</span></button>
+</nav>
+<div id="m-editbar" hidden role="toolbar" aria-label="고치기 도구">
+  <div class="m-tools">
+    <button data-do="undo" class="m-ic" data-icon="undo" aria-label="되돌리기"></button>
+    <button data-do="redo" class="m-ic" data-icon="redo" aria-label="다시 실행"></button>
+    <i></i>
+    <button data-do="bold" class="m-ic" data-icon="bold" aria-label="굵게" aria-pressed="false"></button>
+    <button data-do="italic" class="m-ic" data-icon="italic" aria-label="기울임" aria-pressed="false"></button>
+    <button data-do="underline" class="m-ic" data-icon="underline" aria-label="밑줄" aria-pressed="false"></button>
+    <i></i>
+    <button data-do="smaller" class="m-ic" aria-label="글자 작게">가<small>−</small></button>
+    <button data-do="bigger" class="m-ic" aria-label="글자 크게">가<small>+</small></button>
+    <i></i>
+    <button data-do="left" class="m-ic" data-icon="alignleft" aria-label="왼쪽 정렬"></button>
+    <button data-do="center" class="m-ic" data-icon="aligncenter" aria-label="가운데 정렬"></button>
+    <button data-do="right" class="m-ic" data-icon="alignright" aria-label="오른쪽 정렬"></button>
+    <button data-do="justify" class="m-ic" data-icon="alignjustify" aria-label="양쪽 정렬"></button>
+    <i></i>
+    <button data-do="paste" class="m-ic m-word">붙이기</button>
+    <button data-do="keys" class="m-ic" data-icon="keys" aria-label="화면 자판 열고 닫기"></button>
+  </div>
+  <button id="m-done" class="primary">완료</button>
+</div>
+
+<div id="m-busy" hidden role="status"><div id="m-busy-page" hidden></div><i></i><span id="m-busy-t">여는 중</span><button type="button" id="m-busy-stop" hidden>취소</button></div>
+<div id="m-toast" hidden role="status"></div>
+<dialog id="m-sheet"></dialog>
+<script type="module" src="/src/mobile/boot.js"></script>
+</body>
+</html>

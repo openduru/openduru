@@ -1,0 +1,594 @@
+{
+    "file":  "14-word-break-language.pptx",
+    "officeVersion":  "16.0",
+    "officeBuild":  "17932",
+    "unit":  "pt",
+    "slideWidth":  960,
+    "slideHeight":  540,
+    "slideCount":  1,
+    "slides":  [
+                   {
+                       "index":  1,
+                       "png":  "14-word-break-language.slide1.png",
+                       "exportWidthPx":  1920,
+                       "exportHeightPx":  1080,
+                       "shapes":  [
+                                      {
+                                          "name":  "글 1 ko-KR",
+                                          "id":  100,
+                                          "type":  17,
+                                          "rotation":  0,
+                                          "textInfo":  {
+                                                           "lines":  [
+                                                                         {
+                                                                             "text":  "대한민국 아름다운 ",
+                                                                             "boundLeft":  19.011,
+                                                                             "boundTop":  15.411,
+                                                                             "boundWidth":  139.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "자연환경 ",
+                                                                             "boundLeft":  19.011,
+                                                                             "boundTop":  34.611,
+                                                                             "boundWidth":  69.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "보존하기위하여 ",
+                                                                             "boundLeft":  19.011,
+                                                                             "boundTop":  53.811,
+                                                                             "boundWidth":  117.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "가나다라마바 사아 ",
+                                                                             "boundLeft":  19.011,
+                                                                             "boundTop":  73.011,
+                                                                             "boundWidth":  139.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "자연환경과문화 ",
+                                                                             "boundLeft":  19.011,
+                                                                             "boundTop":  92.211,
+                                                                             "boundWidth":  117.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "유산을보존하 ",
+                                                                             "boundLeft":  19.011,
+                                                                             "boundTop":  111.411,
+                                                                             "boundWidth":  101.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "기위하여",
+                                                                             "boundLeft":  19.011,
+                                                                             "boundTop":  130.611,
+                                                                             "boundWidth":  64.005,
+                                                                             "boundHeight":  19.2
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "글 1 en-US",
+                                          "id":  101,
+                                          "type":  17,
+                                          "rotation":  0,
+                                          "textInfo":  {
+                                                           "lines":  [
+                                                                         {
+                                                                             "text":  "대한민국 아름다운 ",
+                                                                             "boundLeft":  176.491,
+                                                                             "boundTop":  15.411,
+                                                                             "boundWidth":  139.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "자연환경 보존하기",
+                                                                             "boundLeft":  176.491,
+                                                                             "boundTop":  34.611,
+                                                                             "boundWidth":  133.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "위하여 가나다라마",
+                                                                             "boundLeft":  176.491,
+                                                                             "boundTop":  53.811,
+                                                                             "boundWidth":  133.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "바 사아 자연환경",
+                                                                             "boundLeft":  176.491,
+                                                                             "boundTop":  73.011,
+                                                                             "boundWidth":  123.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "과문화 유산을보존",
+                                                                             "boundLeft":  176.491,
+                                                                             "boundTop":  92.211,
+                                                                             "boundWidth":  133.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "하 기위하여",
+                                                                             "boundLeft":  176.491,
+                                                                             "boundTop":  111.411,
+                                                                             "boundWidth":  85.63,
+                                                                             "boundHeight":  19.2
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "글 1 ja-JP",
+                                          "id":  102,
+                                          "type":  17,
+                                          "rotation":  0,
+                                          "textInfo":  {
+                                                           "lines":  [
+                                                                         {
+                                                                             "text":  "대한민국 아름다운 ",
+                                                                             "boundLeft":  333.972,
+                                                                             "boundTop":  15.411,
+                                                                             "boundWidth":  139.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "자연환경 보존하기",
+                                                                             "boundLeft":  333.972,
+                                                                             "boundTop":  34.611,
+                                                                             "boundWidth":  133.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "위하여 가나다라마",
+                                                                             "boundLeft":  333.972,
+                                                                             "boundTop":  53.811,
+                                                                             "boundWidth":  133.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "바 사아 자연환경",
+                                                                             "boundLeft":  333.972,
+                                                                             "boundTop":  73.011,
+                                                                             "boundWidth":  123.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "과문화 유산을보존",
+                                                                             "boundLeft":  333.972,
+                                                                             "boundTop":  92.211,
+                                                                             "boundWidth":  133.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "하 기위하여",
+                                                                             "boundLeft":  333.972,
+                                                                             "boundTop":  111.411,
+                                                                             "boundWidth":  85.63,
+                                                                             "boundHeight":  19.2
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "글 2 ko-KR",
+                                          "id":  103,
+                                          "type":  17,
+                                          "rotation":  0,
+                                          "textInfo":  {
+                                                           "lines":  [
+                                                                         {
+                                                                             "text":  "大韓民國의自然環",
+                                                                             "boundLeft":  491.452,
+                                                                             "boundTop":  15.411,
+                                                                             "boundWidth":  128,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "境과文化遺産을 ",
+                                                                             "boundLeft":  491.452,
+                                                                             "boundTop":  34.611,
+                                                                             "boundWidth":  117.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "保存하기위하여 ",
+                                                                             "boundLeft":  491.452,
+                                                                             "boundTop":  53.811,
+                                                                             "boundWidth":  117.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "國際協力프로그램",
+                                                                             "boundLeft":  491.452,
+                                                                             "boundTop":  73.011,
+                                                                             "boundWidth":  128,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "을 運營합니다",
+                                                                             "boundLeft":  491.452,
+                                                                             "boundTop":  92.211,
+                                                                             "boundWidth":  101.63,
+                                                                             "boundHeight":  19.2
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "글 2 en-US",
+                                          "id":  104,
+                                          "type":  17,
+                                          "rotation":  0,
+                                          "textInfo":  {
+                                                           "lines":  [
+                                                                         {
+                                                                             "text":  "大韓民國의自然環",
+                                                                             "boundLeft":  648.932,
+                                                                             "boundTop":  15.411,
+                                                                             "boundWidth":  128,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "境과文化遺産을 保",
+                                                                             "boundLeft":  648.932,
+                                                                             "boundTop":  34.611,
+                                                                             "boundWidth":  133.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "存하기위하여 國際",
+                                                                             "boundLeft":  648.932,
+                                                                             "boundTop":  53.811,
+                                                                             "boundWidth":  133.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "協力프로그램을 運",
+                                                                             "boundLeft":  648.932,
+                                                                             "boundTop":  73.011,
+                                                                             "boundWidth":  133.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "營합니다",
+                                                                             "boundLeft":  648.932,
+                                                                             "boundTop":  92.211,
+                                                                             "boundWidth":  64.005,
+                                                                             "boundHeight":  19.2
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "글 2 ja-JP",
+                                          "id":  105,
+                                          "type":  17,
+                                          "rotation":  0,
+                                          "textInfo":  {
+                                                           "lines":  [
+                                                                         {
+                                                                             "text":  "大韓民國의自然環",
+                                                                             "boundLeft":  806.413,
+                                                                             "boundTop":  15.411,
+                                                                             "boundWidth":  128,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "境과文化遺産을 保",
+                                                                             "boundLeft":  806.413,
+                                                                             "boundTop":  34.611,
+                                                                             "boundWidth":  133.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "存하기위하여 國際",
+                                                                             "boundLeft":  806.413,
+                                                                             "boundTop":  53.811,
+                                                                             "boundWidth":  133.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "協力프로그램을 運",
+                                                                             "boundLeft":  806.413,
+                                                                             "boundTop":  73.011,
+                                                                             "boundWidth":  133.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "營합니다",
+                                                                             "boundLeft":  806.413,
+                                                                             "boundTop":  92.211,
+                                                                             "boundWidth":  64.005,
+                                                                             "boundHeight":  19.2
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "글 3 ko-KR",
+                                          "id":  106,
+                                          "type":  17,
+                                          "rotation":  0,
+                                          "textInfo":  {
+                                                           "lines":  [
+                                                                         {
+                                                                             "text":  "abc대한민국def아",
+                                                                             "boundLeft":  19.011,
+                                                                             "boundTop":  275.254,
+                                                                             "boundWidth":  129,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "름다운ghi ",
+                                                                             "boundLeft":  19.011,
+                                                                             "boundTop":  294.454,
+                                                                             "boundWidth":  76.5,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "자연환경abc문화",
+                                                                             "boundLeft":  19.011,
+                                                                             "boundTop":  313.654,
+                                                                             "boundWidth":  121.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "유산def보존하기 ",
+                                                                             "boundLeft":  19.011,
+                                                                             "boundTop":  332.854,
+                                                                             "boundWidth":  125,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "위하여123가나다4",
+                                                                             "boundLeft":  19.011,
+                                                                             "boundTop":  352.054,
+                                                                             "boundWidth":  131.5,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "56라마바사 ",
+                                                                             "boundLeft":  19.011,
+                                                                             "boundTop":  371.254,
+                                                                             "boundWidth":  87.375,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "아자차카",
+                                                                             "boundLeft":  19.011,
+                                                                             "boundTop":  390.454,
+                                                                             "boundWidth":  64.005,
+                                                                             "boundHeight":  19.2
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "글 3 en-US",
+                                          "id":  107,
+                                          "type":  17,
+                                          "rotation":  0,
+                                          "textInfo":  {
+                                                           "lines":  [
+                                                                         {
+                                                                             "text":  "abc대한민국def아",
+                                                                             "boundLeft":  176.491,
+                                                                             "boundTop":  275.254,
+                                                                             "boundWidth":  129,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "름다운ghi 자연환",
+                                                                             "boundLeft":  176.491,
+                                                                             "boundTop":  294.454,
+                                                                             "boundWidth":  124.5,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "경abc문화유산def",
+                                                                             "boundLeft":  176.491,
+                                                                             "boundTop":  313.654,
+                                                                             "boundWidth":  129,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "보존하기 위하여",
+                                                                             "boundLeft":  176.491,
+                                                                             "boundTop":  332.854,
+                                                                             "boundWidth":  117.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "123가나다456라마",
+                                                                             "boundLeft":  176.491,
+                                                                             "boundTop":  352.054,
+                                                                             "boundWidth":  133.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "바사 아자차카",
+                                                                             "boundLeft":  176.491,
+                                                                             "boundTop":  371.254,
+                                                                             "boundWidth":  101.63,
+                                                                             "boundHeight":  19.2
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "글 3 ja-JP",
+                                          "id":  108,
+                                          "type":  17,
+                                          "rotation":  0,
+                                          "textInfo":  {
+                                                           "lines":  [
+                                                                         {
+                                                                             "text":  "abc대한민국def아",
+                                                                             "boundLeft":  333.972,
+                                                                             "boundTop":  275.254,
+                                                                             "boundWidth":  129,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "름다운ghi 자연환",
+                                                                             "boundLeft":  333.972,
+                                                                             "boundTop":  294.454,
+                                                                             "boundWidth":  124.5,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "경abc문화유산def",
+                                                                             "boundLeft":  333.972,
+                                                                             "boundTop":  313.654,
+                                                                             "boundWidth":  129,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "보존하기 위하여",
+                                                                             "boundLeft":  333.972,
+                                                                             "boundTop":  332.854,
+                                                                             "boundWidth":  117.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "123가나다456라마",
+                                                                             "boundLeft":  333.972,
+                                                                             "boundTop":  352.054,
+                                                                             "boundWidth":  133.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "바사 아자차카",
+                                                                             "boundLeft":  333.972,
+                                                                             "boundTop":  371.254,
+                                                                             "boundWidth":  101.63,
+                                                                             "boundHeight":  19.2
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "글 4 ko-KR",
+                                          "id":  109,
+                                          "type":  17,
+                                          "rotation":  0,
+                                          "textInfo":  {
+                                                           "lines":  [
+                                                                         {
+                                                                             "text":  "日本 語の가나다 ",
+                                                                             "boundLeft":  491.452,
+                                                                             "boundTop":  275.254,
+                                                                             "boundWidth":  123.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "漢字とかな交じり ",
+                                                                             "boundLeft":  491.452,
+                                                                             "boundTop":  294.454,
+                                                                             "boundWidth":  133.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "문장을試す ",
+                                                                             "boundLeft":  491.452,
+                                                                             "boundTop":  313.654,
+                                                                             "boundWidth":  85.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "자연환경과",
+                                                                             "boundLeft":  491.452,
+                                                                             "boundTop":  332.854,
+                                                                             "boundWidth":  80.005,
+                                                                             "boundHeight":  19.2
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "글 4 en-US",
+                                          "id":  110,
+                                          "type":  17,
+                                          "rotation":  0,
+                                          "textInfo":  {
+                                                           "lines":  [
+                                                                         {
+                                                                             "text":  "日本 語の가나다 ",
+                                                                             "boundLeft":  648.932,
+                                                                             "boundTop":  275.254,
+                                                                             "boundWidth":  123.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "漢字とかな交じり ",
+                                                                             "boundLeft":  648.932,
+                                                                             "boundTop":  294.454,
+                                                                             "boundWidth":  133.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "문장을試す 자연환",
+                                                                             "boundLeft":  648.932,
+                                                                             "boundTop":  313.654,
+                                                                             "boundWidth":  133.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "경과",
+                                                                             "boundLeft":  648.932,
+                                                                             "boundTop":  332.854,
+                                                                             "boundWidth":  32.005,
+                                                                             "boundHeight":  19.2
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "글 4 ja-JP",
+                                          "id":  111,
+                                          "type":  17,
+                                          "rotation":  0,
+                                          "textInfo":  {
+                                                           "lines":  [
+                                                                         {
+                                                                             "text":  "日本 語の가나다 ",
+                                                                             "boundLeft":  806.413,
+                                                                             "boundTop":  275.254,
+                                                                             "boundWidth":  123.25,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "漢字とかな交じり ",
+                                                                             "boundLeft":  806.413,
+                                                                             "boundTop":  294.454,
+                                                                             "boundWidth":  133.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "문장을試す 자연환",
+                                                                             "boundLeft":  806.413,
+                                                                             "boundTop":  313.654,
+                                                                             "boundWidth":  133.625,
+                                                                             "boundHeight":  19.2
+                                                                         },
+                                                                         {
+                                                                             "text":  "경과",
+                                                                             "boundLeft":  806.413,
+                                                                             "boundTop":  332.854,
+                                                                             "boundWidth":  32.005,
+                                                                             "boundHeight":  19.2
+                                                                         }
+                                                                     ]
+                                                       }
+                                      }
+                                  ]
+                   }
+               ]
+}

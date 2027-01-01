@@ -1,0 +1,25 @@
+.cf-back { align-items: flex-start; }
+.cf { width: min(560px, 92vw); margin-top: 12vh; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 48px rgb(0 0 0 / .28); overflow: hidden; display: flex; flex-direction: column; }
+.cf input { height: 48px; padding: 0 16px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: inherit; font: inherit; font-size: 16px; outline: none; }
+.cf ul { list-style: none; margin: 0; padding: 6px; max-height: min(52vh, 440px); overflow: auto; }
+.cf li { display: grid; grid-template-columns: 24px minmax(0, auto) 1fr; gap: 10px; align-items: center; padding: 7px 10px; border-radius: 8px; cursor: pointer; }
+.cf li svg { width: 22px; height: 22px; }
+.cf li b { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cf li span { color: var(--muted); font-size: 12px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cf li[aria-selected="true"], .cf li[id]:hover { background: var(--surface-2); }
+.cf li[aria-selected="true"] { box-shadow: inset 2px 0 0 var(--accent); }
+.cf li[aria-disabled="true"] { opacity: .55; cursor: default; }
+.cf li.none { display: block; color: var(--muted); cursor: default; }
+.cf p { margin: 0; padding: 8px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+
+/* 내 도구와 글쇠 */
+.od-dlg input[name=q] { width: 100%; }
+.mt-list { height: min(46vh, 400px); overflow: auto; margin: 8px 0; border: 1px solid var(--line, #cbc9bc); border-radius: 6px; }
+.mt-list > div { display: grid; grid-template-columns: 30px 22px 1fr auto 130px; gap: 8px; align-items: center; padding: 3px 10px 3px 4px; border-top: 1px solid var(--line, #e3e1d6); }
+.mt-list > div:first-child { border-top: 0; }
+.mt-list svg { width: 18px; height: 18px; }
+.mt-list b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mt-list small { color: var(--muted); }
+.od-dlg input[name=q], .mt-list input { height: 28px; padding: 0 8px; border: 1px solid var(--btn-border); border-radius: 5px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
+.mt-list input { height: 26px; font-size: 12px; }
+.od-dlg .mt-star { border: 0; background: none; min-width: 0; padding: 0; height: 28px; font-size: 18px; color: var(--accent); }

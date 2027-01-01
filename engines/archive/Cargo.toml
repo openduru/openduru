@@ -1,0 +1,44 @@
+[package]
+name = "openduru-archive"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "압축 파일 읽기·만들기. 화면(JavaScript)이 Worker 안에서 부르는 wasm"
+
+# 앱(src-tauri)이나 다른 엔진과 섞이지 않게 혼자 빌드한다
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# ZIP: 암호(AES·예전 방식), Deflate64·BZip2·LZMA까지. C 코드 없이 러스트만
+zip = { version = "9.10", default-features = false, features = ["aes-crypto", "bzip2", "deflate64", "deflate-flate2-zlib-rs", "lzma", "ppmd", "xz"] }
+sevenz-rust2 = { version = "0.30", default-features = false, features = ["bzip2", "compress", "deflate", "ppmd", "util"] }
+tar = { version = "0.4", default-features = false }
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+bzip2 = "0.6"
+lzma-rust2 = { version = "0.27", default-features = false, features = ["std", "xz"] }
+ruzstd = "0.9"
+rar-reader = "0.1"
+unegg = "0.3"
+unalz = "0.3"
+# CAB의 LZX 풀개(형식은 src/cab.rs에서 읽는다)
+lzxd = "0.2"
+delharc = "0.8"
+encoding_rs = "0.8"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+js-sys = "0.3"
+sevenz-rust2 = { version = "0.30", default-features = false, features = ["aes256_wasm"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+sevenz-rust2 = { version = "0.30", default-features = false, features = ["aes256"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"

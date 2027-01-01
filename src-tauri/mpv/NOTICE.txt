@@ -1,0 +1,24 @@
+OpenDuru (두루두루) plays video on Windows with libmpv.
+
+  libmpv-2.dll   mpv v0.42.0-321-g26d96d409, statically linked with FFmpeg N-131206-ge1d1d3934 and other libraries
+  Built by       https://github.com/zhongfly/mpv-winbuild  (release 2026-12-30-26d96d4092, mpv-dev-lgpl-x86_64)
+  SHA-256        73e2bed56a220a20f7e15648f147641154df8e3984e80becdad04eb7da2349cd
+
+The file is used unmodified. OpenDuru itself is MIT licensed and only loads this file at run time.
+
+License
+  mpv is licensed under the GNU LGPL version 2.1 or later. FFmpeg in this build is licensed under the GNU LGPL version 3 or later.
+  The full texts are in LGPL-2.1.txt, LGPL-3.0.txt and GPL-3.0.txt (LGPL 3 refers to it) in this folder.
+
+Source code
+  mpv            https://github.com/mpv-player/mpv/commit/26d96d4092fd89037b14eb8cf6d873bda23e0a05
+  FFmpeg         https://github.com/FFmpeg/FFmpeg/commit/e1d1d3934
+  Other LGPL libraries in the file: libplacebo, FriBidi, GNU libiconv, libbluray (with libudfread), LAME, SoX Resampler, uchardet, VapourSynth
+  Their source, the source of mpv and FFmpeg and the build scripts are attached to each OpenDuru release as "mpv-source":
+                 https://github.com/openduru/openduru/releases
+  Build scripts  https://github.com/zhongfly/mpv-winbuild
+                 https://github.com/shinchiro/mpv-winbuild-cmake (lists every other library and where its source is)
+
+Replacing the library
+  You may replace libmpv-2.dll in this folder with your own compatible build. OpenDuru does not check the file.
+  If the file is missing or cannot be loaded, OpenDuru plays videos with the system web view instead.

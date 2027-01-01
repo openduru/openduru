@@ -1,0 +1,34 @@
+{
+  "name": "openduru",
+  "version": "0.7.0-rc3",
+  "private": true,
+  "description": "광고 없는 무료 오픈소스 문서 리더 — HWP·HWPX·PDF",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "pretest": "node tests/app-name.test.mjs && node tests/tone.test.mjs",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "web": "node tools/web/build.mjs",
+    "screen": "node tools/screen/check.mjs",
+    "test": "node --test tests/preview2.test.mjs tests/start.test.mjs tests/wheel.test.mjs tests/notices.test.mjs tests/tool-keys.test.mjs && node tests/open-kind.test.mjs && node tests/mac-file-types.test.mjs && node tests/mac-menu.test.mjs && node tests/blank-office.test.mjs && node tests/tab-order.test.mjs && node tests/work.test.mjs && node tests/formats.test.mjs && node tests/drop.test.mjs && node tests/archive.test.mjs && node tests/archive-view.test.mjs && node tests/photo.test.mjs && node tests/ocr.test.mjs && node tests/sheet.test.mjs && node tests/sheet-print.test.mjs && node tests/sheet-sort.test.mjs && node tests/sheet-filter.test.mjs && node tests/sheet-edit.test.mjs && node tests/slides.test.mjs && node tests/slides-edit.test.mjs && node tests/sound.test.mjs && node tests/media.test.mjs && node --test tests/shellmenu.test.mjs && node --test tests/player.test.mjs && node tests/engine.test.mjs && node tests/edit.test.mjs && node tests/edit-more.test.mjs && node tests/edit-fast.test.mjs && node tests/nested-typing.test.mjs && node tests/table-square.test.mjs && node tests/table-drag.test.mjs && node tests/layout-memory.test.mjs && node tests/long.test.mjs && node tests/hangul-tools.test.mjs && node tests/words.test.mjs && node tests/repeat.test.mjs && node tests/compare-doc.test.mjs && node tests/font-names.test.mjs && node tests/pdf.test.mjs && node tests/pdf-marks.test.mjs && node tests/pdf-edit.test.mjs && node tests/pdfjs.test.mjs && node tests/svg-scope.test.mjs && node tests/equation-fonts.test.mjs && node tests/convert-merge.test.mjs && node tests/convert-engine.test.mjs && node tests/tools.test.mjs && node tests/pdf-to-hwp.test.mjs && node tests/convert-doc.test.mjs && node tests/convert-fit.test.mjs && node tests/convert-shapes.test.mjs && node tests/convert-notes.test.mjs && node tests/word-edit.test.mjs && node tests/shrink.test.mjs && node tests/keys.test.mjs && node tests/number-box.test.mjs && node tests/line-pick.test.mjs && node tests/border-box.test.mjs && node tests/ribbon.test.mjs && node tests/border-lines.test.mjs && node tests/engine-0035.test.mjs && node tests/doc-license.test.mjs && node tests/save-settings.test.mjs && node tests/save-flow.test.mjs && node tests/save-verify.test.mjs && node tests/open-data.test.mjs && node tests/text.test.mjs && node tests/save-block.test.mjs && node tests/print-sheets.test.mjs && node tests/page-setup.test.mjs && node tests/edit-extra.test.mjs && node tests/view-tools.test.mjs && node tests/task-pane.test.mjs && node tests/spell.test.mjs && node tests/official.test.mjs && node tests/engine-0036.test.mjs && node tests/auto-text.test.mjs && node tests/input-more.test.mjs && node tests/style-more.test.mjs && node tests/page-more.test.mjs && node tests/table-more.test.mjs && node tests/object-points.test.mjs && node tests/photo-ops.test.mjs && node tests/command-find.test.mjs && node tests/ime-late.test.mjs && node tests/privacy.test.mjs && node tests/settings-move.test.mjs && node tests/doc-text.test.mjs && node tests/dist-doc.test.mjs && node tests/write-more.test.mjs && node tests/macro.test.mjs && node tests/engine-0038.test.mjs && node tests/engine-0039.test.mjs && node tests/engine-0040.test.mjs && node tests/engine-0041.test.mjs && node tests/engine-0042.test.mjs && node tests/engine-0043.test.mjs && node tests/engine-0047.test.mjs && node tests/engine-0045.test.mjs && node tests/engine-guard.test.mjs && node tests/engine-0049.test.mjs && node tests/engine-0050.test.mjs && node tests/engine-0051.test.mjs && node tests/engine-0052.test.mjs && node tests/web.test.mjs && node tests/svg-patch.test.mjs && node tests/viewer-late.test.mjs && node tests/picture-pages.test.mjs && node tests/security.test.mjs && node tests/rights.test.mjs && node tests/recovery.test.mjs && node tests/open-stop.test.mjs && node tests/text-art.test.mjs && node tests/csp.test.mjs && node tests/radicals.test.mjs && node tests/track.test.mjs && node tests/track-ops.test.mjs && node tests/track-more.test.mjs && node tests/small-gaps.test.mjs && node tests/chart-look.test.mjs && node tests/compare-pdf.mjs && node tests/mobile.test.mjs && node tests/mobile-zoom.test.mjs && node tests/mobile-back.test.mjs && node tests/mobile-shelf.test.mjs && node tests/mobile-ids.test.mjs && node tests/screen-lines.test.mjs && node tests/page-canvas.test.mjs && node tests/page-canvas-pc.test.mjs && node tests/mobile-sound.test.mjs && node tests/word-web.test.mjs && node tests/trouble.test.mjs && node tests/engine-0053.test.mjs && node tests/engine-0058.test.mjs && node tests/version.test.mjs && node --test tests/turn.test.mjs tests/new-version.test.mjs tests/i18n.test.mjs",
+    "tauri": "node tools/tauri.mjs",
+    "android": "node tools/android/build.mjs"
+  },
+  "dependencies": {
+    "@pdf-lib/fontkit": "1.1.1",
+    "@pdf-lib/standard-fonts": "1.0.0",
+    "@rhwp/core": "file:vendor/rhwp-core",
+    "kiwi-nlp": "0.26.0",
+    "pako": "^1.0.11",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "pretendard": "^1.3.9",
+    "utif": "^3.1.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "vite": "^6.0.0"
+  }
+}

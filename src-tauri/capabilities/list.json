@@ -1,0 +1,17 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "list",
+  "description": "영상 창에서 떼어 낸 재생 목록 창(playlist.html). 목록을 보이고 누른 것을 영상 창에 알리기만 한다. 파일 권한은 없다",
+  "platforms": [
+    "windows",
+    "linux",
+    "macOS"
+  ],
+  "windows": [
+    "list-*"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging"
+  ]
+}

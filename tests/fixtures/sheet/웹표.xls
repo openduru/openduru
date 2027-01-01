@@ -1,0 +1,1 @@
+<html><head><meta charset="euc-kr"><style>.t{background:#ddebf7;font-weight:bold}</style></head><body><table border="1"><tr><th colspan="2" class="t">학생 명단</th><th>전화</th></tr><tr><td rowspan="2">6-1</td><td>김하늘</td><td style="mso-number-format:'\@'">0101</td></tr><tr><td>이바다</td><td>02&amp;03<script>alert(1)</script></td></tr></table></body></html>

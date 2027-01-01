@@ -1,0 +1,184 @@
+{
+    "file":  "07-table.pptx",
+    "officeVersion":  "16.0",
+    "officeBuild":  "17932",
+    "unit":  "pt",
+    "slideWidth":  960,
+    "slideHeight":  540,
+    "slideCount":  1,
+    "slides":  [
+                   {
+                       "index":  1,
+                       "png":  "07-table.slide1.png",
+                       "exportWidthPx":  1920,
+                       "exportHeightPx":  1080,
+                       "shapes":  [
+                                      {
+                                          "name":  "제목",
+                                          "id":  2,
+                                          "type":  17,
+                                          "left":  48,
+                                          "top":  24,
+                                          "width":  864,
+                                          "height":  36.35,
+                                          "rotation":  0,
+                                          "zOrderPosition":  1,
+                                          "isGroup":  false,
+                                          "hasTable":  false,
+                                          "hasChart":  false,
+                                          "textInfo":  {
+                                                           "text":  "표·병합 칸·칸 색·테두리 시험",
+                                                           "autoSize":  1,
+                                                           "lines":  [
+                                                                         {
+                                                                             "index":  1,
+                                                                             "text":  "표·병합 칸·칸 색·테두리 시험",
+                                                                             "boundLeft":  55.2,
+                                                                             "boundTop":  27.6,
+                                                                             "boundWidth":  308.26,
+                                                                             "boundHeight":  28.8,
+                                                                             "fontName":  "맑은 고딕",
+                                                                             "fontNameFarEast":  "맑은 고딕",
+                                                                             "fontSize":  24,
+                                                                             "bold":  true,
+                                                                             "italic":  false
+                                                                         }
+                                                                     ]
+                                                       }
+                                      },
+                                      {
+                                          "name":  "시험표",
+                                          "id":  3,
+                                          "type":  19,
+                                          "left":  60,
+                                          "top":  100,
+                                          "width":  840,
+                                          "height":  340,
+                                          "rotation":  0,
+                                          "zOrderPosition":  2,
+                                          "isGroup":  false,
+                                          "hasTable":  true,
+                                          "hasChart":  false,
+                                          "table":  {
+                                                        "rows":  4,
+                                                        "cols":  4,
+                                                        "cells":  [
+                                                                      {
+                                                                          "row":  1,
+                                                                          "col":  1,
+                                                                          "width":  180,
+                                                                          "height":  58,
+                                                                          "text":  "구분"
+                                                                      },
+                                                                      {
+                                                                          "row":  1,
+                                                                          "col":  2,
+                                                                          "width":  220,
+                                                                          "height":  58,
+                                                                          "text":  "항목"
+                                                                      },
+                                                                      {
+                                                                          "row":  1,
+                                                                          "col":  3,
+                                                                          "width":  440,
+                                                                          "height":  58,
+                                                                          "text":  "측정 결과 (가로 병합)"
+                                                                      },
+                                                                      {
+                                                                          "row":  1,
+                                                                          "col":  4,
+                                                                          "width":  440,
+                                                                          "height":  58,
+                                                                          "text":  "측정 결과 (가로 병합)"
+                                                                      },
+                                                                      {
+                                                                          "row":  2,
+                                                                          "col":  1,
+                                                                          "width":  180,
+                                                                          "height":  94,
+                                                                          "text":  "1그룹"
+                                                                      },
+                                                                      {
+                                                                          "row":  2,
+                                                                          "col":  2,
+                                                                          "width":  220,
+                                                                          "height":  94,
+                                                                          "text":  "가상 물품 A"
+                                                                      },
+                                                                      {
+                                                                          "row":  2,
+                                                                          "col":  3,
+                                                                          "width":  220,
+                                                                          "height":  94,
+                                                                          "text":  "120"
+                                                                      },
+                                                                      {
+                                                                          "row":  2,
+                                                                          "col":  4,
+                                                                          "width":  220,
+                                                                          "height":  94,
+                                                                          "text":  "정상"
+                                                                      },
+                                                                      {
+                                                                          "row":  3,
+                                                                          "col":  1,
+                                                                          "width":  180,
+                                                                          "height":  188,
+                                                                          "text":  "2그룹\r(세로 병합)"
+                                                                      },
+                                                                      {
+                                                                          "row":  3,
+                                                                          "col":  2,
+                                                                          "width":  220,
+                                                                          "height":  94,
+                                                                          "text":  "가상 물품 B"
+                                                                      },
+                                                                      {
+                                                                          "row":  3,
+                                                                          "col":  3,
+                                                                          "width":  220,
+                                                                          "height":  94,
+                                                                          "text":  "85"
+                                                                      },
+                                                                      {
+                                                                          "row":  3,
+                                                                          "col":  4,
+                                                                          "width":  220,
+                                                                          "height":  94,
+                                                                          "text":  "점검"
+                                                                      },
+                                                                      {
+                                                                          "row":  4,
+                                                                          "col":  1,
+                                                                          "width":  180,
+                                                                          "height":  188,
+                                                                          "text":  "2그룹\r(세로 병합)"
+                                                                      },
+                                                                      {
+                                                                          "row":  4,
+                                                                          "col":  2,
+                                                                          "width":  220,
+                                                                          "height":  94,
+                                                                          "text":  "가상 물품 C"
+                                                                      },
+                                                                      {
+                                                                          "row":  4,
+                                                                          "col":  3,
+                                                                          "width":  220,
+                                                                          "height":  94,
+                                                                          "text":  "240"
+                                                                      },
+                                                                      {
+                                                                          "row":  4,
+                                                                          "col":  4,
+                                                                          "width":  220,
+                                                                          "height":  94,
+                                                                          "text":  "완료"
+                                                                      }
+                                                                  ]
+                                                    }
+                                      }
+                                  ]
+                   }
+               ]
+}

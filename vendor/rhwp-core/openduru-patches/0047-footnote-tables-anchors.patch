@@ -1,0 +1,793 @@
+diff --git a/src/document_core/commands/document.rs b/src/document_core/commands/document.rs
+index 5a4c493..57f84f5 100644
+--- a/src/document_core/commands/document.rs
++++ b/src/document_core/commands/document.rs
+@@ -799,6 +799,23 @@ impl DocumentCore {
+         }
+         for para in paragraphs {
+             for control in &mut para.controls {
++                // OPENDURU PATCH 0047: 각주·미주 안의 표도 캡션 줄이 없으면 만들어 준다.
++                // 없으면 캡션 높이가 기본 줄(400HU)로 잡혀 다음 글과 겹친다.
++                match control {
++                    Control::Footnote(note) => Self::reflow_unstored_caption_paragraphs(
++                        &mut note.paragraphs,
++                        styles,
++                        dpi,
++                        depth + 1,
++                    ),
++                    Control::Endnote(note) => Self::reflow_unstored_caption_paragraphs(
++                        &mut note.paragraphs,
++                        styles,
++                        dpi,
++                        depth + 1,
++                    ),
++                    _ => {}
++                }
+                 let (caption, frame_width_hu) = match control {
+                     Control::Table(table) => (
+                         &mut table.caption,
+diff --git a/src/document_core/queries/cursor_rect.rs b/src/document_core/queries/cursor_rect.rs
+index d263cbe..8427703 100644
+--- a/src/document_core/queries/cursor_rect.rs
++++ b/src/document_core/queries/cursor_rect.rs
+@@ -6272,23 +6272,36 @@ impl DocumentCore {
+                 && y >= child.bbox.y
+                 && y <= child.bbox.y + child.bbox.height
+             {
+-                // FootnoteArea 내에서 가장 가까운 TextRun의 footnote_index 반환
+-                let mut fn_idx = 0usize;
+-                fn find_fn_idx(node: &crate::renderer::render_tree::RenderNode, best: &mut usize) {
+-                    if let RenderNodeType::TextRun(ref tr) = node.node_type {
+-                        if let Some(pi) = tr.para_index {
+-                            if pi >= (usize::MAX - 3000) {
+-                                if let Some(si) = tr.section_index {
+-                                    *best = si;
+-                                }
+-                            }
++                // OPENDURU PATCH 0047: 누른 높이에서 가장 가까운 글줄이나 표가 속한 각주.
++                // 전에는 늘 그 쪽의 마지막 각주를 돌려주었다.
++                fn nearest(
++                    node: &crate::renderer::render_tree::RenderNode,
++                    y: f64,
++                    best: &mut (f64, usize),
++                ) {
++                    let owner = match &node.node_type {
++                        RenderNodeType::TextRun(run) => run.para_index.zip(run.section_index),
++                        RenderNodeType::Table(table) => table.para_index.zip(table.section_index),
++                        _ => None,
++                    };
++                    if let Some((_, note)) = owner.filter(|(para, _)| *para >= usize::MAX - 3000) {
++                        let distance = (node.bbox.y - y)
++                            .max(y - node.bbox.y - node.bbox.height)
++                            .max(0.0);
++                        if distance < best.0 {
++                            *best = (distance, note);
+                         }
+                     }
+-                    for c in &node.children {
+-                        find_fn_idx(c, best);
++                    // 표 안의 글은 그 표가 이미 대신했다.
++                    if !matches!(node.node_type, RenderNodeType::Table(_)) {
++                        for child in &node.children {
++                            nearest(child, y, best);
++                        }
+                     }
+                 }
+-                find_fn_idx(child, &mut fn_idx);
++                let mut best = (f64::INFINITY, 0usize);
++                nearest(child, y, &mut best);
++                let fn_idx = best.1;
+                 return Ok(format!("{{\"hit\":true,\"footnoteIndex\":{}}}", fn_idx));
+             }
+         }
+diff --git a/src/renderer/composer.rs b/src/renderer/composer.rs
+index 0756ae6..f70858e 100644
+--- a/src/renderer/composer.rs
++++ b/src/renderer/composer.rs
+@@ -200,6 +200,7 @@ mod auto_number_projection;
+ mod conjoining_jamo;
+ pub(crate) use auto_number_projection::keep_label_out_of_symbol_slot;
+ pub(crate) use auto_number_projection::project_caption as project_caption_auto_numbers;
++pub(crate) use auto_number_projection::projected_cell as projected_cell_auto_numbers;
+ pub(crate) use conjoining_jamo::{
+     project_stored_rows_with_selected_program,
+     project_stored_rows_with_selected_program_with_storage,
+diff --git a/src/renderer/composer/auto_number_projection.rs b/src/renderer/composer/auto_number_projection.rs
+index fd5411f..c52a7e1 100644
+--- a/src/renderer/composer/auto_number_projection.rs
++++ b/src/renderer/composer/auto_number_projection.rs
+@@ -110,6 +110,35 @@ pub(crate) fn project_caption(composed: &mut ComposedParagraph, para: &Paragraph
+     });
+ }
+ 
++/// OPENDURU PATCH 0047: 표의 칸·글상자 문단은 구성할 때 번호를 투영하지 않아 그림 번호·주석
++/// 번호가 빈칸으로 남았다. 그리기 직전에 자리표가 있는 번호만 채운다. 여러 번 불러도 같다.
++pub(crate) fn projected_cell(
++    composed: &ComposedParagraph,
++    para: &Paragraph,
++) -> Option<ComposedParagraph> {
++    let owns = |control: &Control| {
++        matches!(control, Control::AutoNumber(number)
++            if !matches!(number.number_type, AutoNumberType::Page | AutoNumberType::TotalPage))
++    };
++    if !para.controls.iter().any(owns) {
++        return None;
++    }
++    let sources = para.control_source_positions();
++    let mut projected = composed.clone();
++    let mut changed = false;
++    for (index, control) in para.controls.iter().enumerate() {
++        let (Control::AutoNumber(number), Some(source)) = (control, sources.get(index)) else {
++            continue;
++        };
++        if !owns(control) || !source.owns_char {
++            continue;
++        }
++        let style = super::find_active_char_shape(&para.char_shapes, source.utf16);
++        changed |= project_placeholder(&mut projected, source.char_index, number, style);
++    }
++    changed.then_some(projected)
++}
++
+ fn project_where(
+     composed: &mut ComposedParagraph,
+     para: &Paragraph,
+diff --git a/src/renderer/layout.rs b/src/renderer/layout.rs
+index 16fcd49..25e5733 100644
+--- a/src/renderer/layout.rs
++++ b/src/renderer/layout.rs
+@@ -4605,6 +4605,7 @@ mod column_separators;
+ mod fill_background;
+ mod fixed_textbox_flow;
+ mod floating_equation;
++mod footnote_floats; // OPENDURU PATCH 0047
+ mod footnote_frames;
+ mod footnote_marker_geometry;
+ mod header_footer_layout;
+diff --git a/src/renderer/layout/footnote_floats.rs b/src/renderer/layout/footnote_floats.rs
+new file mode 100644
+index 0000000..e54e968
+--- /dev/null
++++ b/src/renderer/layout/footnote_floats.rs
+@@ -0,0 +1,140 @@
++//! OPENDURU PATCH 0047: 각주 문단에 붙은 떠 있는 표.
++//!
++//! 글자처럼 놓인 표와 표 하나뿐인 문단은 `picture_footnote`가 이미 그린다. 여기서는 그 밖의
++//! 표(글이 있는 문단의 표, 한 문단의 여러 표, 캡션이 달린 표, 글 앞뒤의 표)를 맡는다.
++//! 높이 셈과 그리기가 같은 `NoteFloats`를 쓰므로 쪽 나눔과 그림이 어긋나지 않는다.
++
++use super::LayoutEngine;
++use crate::model::control::{AutoNumberType, Control};
++use crate::model::paragraph::Paragraph;
++use crate::model::shape::{TextWrap, VertAlign, VertRelTo};
++use crate::model::table::Table;
++use crate::renderer::height_measurer::MeasuredTable;
++use crate::renderer::hwpunit_to_px;
++use crate::renderer::style_resolver::ResolvedStyleSet;
++
++/// 주석 번호가 문단이 아니라 표의 칸 안에 있는가. 그러면 번호는 그 칸이 그리므로
++/// 첫 문단 앞에 한 번 더 그리지 않는다.
++pub(super) fn number_is_in_table(paragraphs: &[Paragraph]) -> bool {
++    fn holds(para: &Paragraph, inside: bool, depth: usize) -> (bool, bool) {
++        let mut found = (false, false); // (문단에 바로, 표 안에)
++        for control in &para.controls {
++            match control {
++                Control::AutoNumber(number)
++                    if matches!(
++                        number.number_type,
++                        AutoNumberType::Footnote | AutoNumberType::Endnote
++                    ) =>
++                {
++                    if inside {
++                        found.1 = true;
++                    } else {
++                        found.0 = true;
++                    }
++                }
++                Control::Table(table) if depth < 8 => {
++                    for cell in &table.cells {
++                        for para in &cell.paragraphs {
++                            found.1 |= holds(para, true, depth + 1).1;
++                        }
++                    }
++                }
++                _ => {}
++            }
++        }
++        found
++    }
++    let mut in_table = false;
++    for para in paragraphs {
++        let found = holds(para, false, 0);
++        if found.0 {
++            return false;
++        }
++        in_table |= found.1;
++    }
++    in_table
++}
++
++pub(super) struct NoteFloat<'a> {
++    pub control_index: usize,
++    pub table: &'a Table,
++    pub measured: MeasuredTable,
++    /// 글을 밀어내는 표의 (표 위끝, 바깥 여백까지의 위끝, 아래끝). 문단 위끝에서 잰다.
++    /// 글 앞뒤에 놓이거나 종이를 기준으로 놓인 표는 자리를 차지하지 않아 없다.
++    pub band: Option<(f64, f64, f64)>,
++}
++
++#[derive(Default)]
++pub(super) struct NoteFloats<'a> {
++    pub items: Vec<NoteFloat<'a>>,
++}
++
++impl NoteFloats<'_> {
++    /// `y`에 놓으려는 높이 `height`의 줄이 표와 겹치면 표 아래로 내린 자리.
++    pub fn clear(&self, mut y: f64, height: f64) -> f64 {
++        // 표가 겹쳐 있어도 표 수만큼만 내려가면 끝난다.
++        for _ in 0..self.items.len() {
++            let hit = self
++                .items
++                .iter()
++                .filter_map(|item| item.band)
++                .find(|band| y + height > band.1 + 0.01 && y < band.2 - 0.01);
++            let Some(band) = hit else { break };
++            y = band.2;
++        }
++        y
++    }
++
++    /// 표들의 아래끝. 문단은 적어도 여기까지 차지한다.
++    pub fn bottom(&self) -> f64 {
++        self.items
++            .iter()
++            .filter_map(|item| item.band)
++            .fold(0.0, |bottom, band| bottom.max(band.2))
++    }
++}
++
++impl LayoutEngine {
++    pub(super) fn footnote_floats<'a>(
++        &self,
++        para: &'a Paragraph,
++        styles: &ResolvedStyleSet,
++    ) -> NoteFloats<'a> {
++        let mut floats = NoteFloats::default();
++        let stored = !crate::renderer::para_has_no_stored_line_segs(para)
++            && !para.stored_text_partition_is_dirty();
++        for (control_index, control) in para.controls.iter().enumerate() {
++            let Control::Table(table) = control else {
++                continue;
++            };
++            if table.common.treat_as_char || table.row_count == 0 || table.col_count == 0 {
++                continue;
++            }
++            let measured = self.footnote_measure_table(table, styles);
++            let pushes = match table.common.text_wrap {
++                TextWrap::TopAndBottom => true,
++                // 저장된 줄은 이미 표 옆으로 좁혀 나눈 것이다. 줄이 없으면 옆에 흘릴 폭을
++                // 알 수 없으므로 겹치지 않게 표 아래에 둔다.
++                TextWrap::BehindText | TextWrap::InFrontOfText => false,
++                _ => !stored,
++            } && matches!(table.common.vert_rel_to, VertRelTo::Para)
++                && matches!(table.common.vert_align, VertAlign::Top | VertAlign::Inside);
++            let band = pushes.then(|| {
++                let offset = hwpunit_to_px(table.common.vertical_offset as i32, self.dpi).max(0.0);
++                let above = hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi);
++                let below = hwpunit_to_px(i32::from(table.outer_margin_bottom), self.dpi);
++                // 같은 자리를 가리키는 앞 표와 겹치지 않게 그 아래로 쌓는다.
++                let height = above + measured.total_height + below;
++                let top = floats.clear(offset, height);
++                (top + above, top, top + height)
++            });
++            floats.items.push(NoteFloat {
++                control_index,
++                table: table.as_ref(),
++                measured,
++                band,
++            });
++        }
++        floats
++    }
++}
+diff --git a/src/renderer/layout/paragraph_layout.rs b/src/renderer/layout/paragraph_layout.rs
+index fb6c881..df5193d 100644
+--- a/src/renderer/layout/paragraph_layout.rs
++++ b/src/renderer/layout/paragraph_layout.rs
+@@ -6599,6 +6599,12 @@ impl LayoutEngine {
+         stored_cell_content_origin: Option<f64>,
+         cell_line_wrap_squeeze: bool,
+     ) -> f64 {
++        // OPENDURU PATCH 0047: 칸 안의 그림·표·주석 번호.
++        let cell_numbers = cell_ctx
++            .as_ref()
++            .and(para)
++            .and_then(|para| crate::renderer::composer::projected_cell_auto_numbers(composed, para));
++        let composed = cell_numbers.as_ref().unwrap_or(composed);
+         // 원본이 저장한 줄은 기존 저장 줄 배치 규칙을 따른다. 편집으로 생성한
+         // 줄과 HWPX로 저장하면서 줄 정보가 생략된 문단은 같은 셀 정책으로 맞춘다.
+         let squeeze_reflowed_cell = cell_line_wrap_squeeze
+diff --git a/src/renderer/layout/picture_footnote.rs b/src/renderer/layout/picture_footnote.rs
+index 3728f83..2ec5f34 100644
+--- a/src/renderer/layout/picture_footnote.rs
++++ b/src/renderer/layout/picture_footnote.rs
+@@ -51,6 +51,13 @@ struct FootnoteParagraphPlacement<'a> {
+     route: FootnoteParagraphRoute,
+     spacing: ParagraphVerticalSpacing,
+     block_table: Option<FootnoteBlockTableFrame<'a>>,
++    /// OPENDURU PATCH 0047: 글을 밀어내거나 겹쳐 놓이는 표. 문단의 첫 줄이 든 조각만 가진다.
++    floats: super::footnote_floats::NoteFloats<'a>,
++}
++
++struct FootnoteFloatLines {
++    tops: Vec<f64>,
++    advance: f64,
+ }
+ 
+ struct FootnoteLineMetrics {
+@@ -181,8 +188,12 @@ fn compose_footnote_paragraph(
+     // 저장 줄이 없는 실제 빈 각주 문단도 원본 글자모양의 줄 상자를 소유한다.
+     // 본문은 같은 재조판 경로를 쓰는데, 각주만 400HU로 줄이면 앞 각주의
+     // 예약 높이와 구분선 원점까지 작아진다. 문단 자체가 없는 입력은 제외한다.
+-    let has_paragraph_line =
+-        !para.text.is_empty() || (para.char_count > 0 && para.controls.is_empty());
++    // OPENDURU PATCH 0047: 글 없이 글자처럼 놓인 표만 있는 문단도 그 표의 줄을 가진다.
++    let has_paragraph_line = !para.text.is_empty()
++        || (para.char_count > 0 && para.controls.is_empty())
++        || para.controls.iter().any(
++            |control| matches!(control, Control::Table(table) if table.common.treat_as_char),
++        );
+     if para.line_segs.is_empty() && has_paragraph_line && content_width_px > 0.0 {
+         let para_style = styles.para_styles.get(para.para_shape_id as usize);
+         let margin_left = para_style.map(|s| s.margin_left).unwrap_or(0.0);
+@@ -1762,6 +1773,10 @@ impl LayoutEngine {
+             // A sole table that owns a saved outer-box line is instead classified
+             // as a block by that path. The note must consume the same owned line
+             // rather than reserving its height while dropping its table.
++            // OPENDURU PATCH 0047: 저장된 줄이 없으면 표가 곧 그 문단의 줄이다.
++            if crate::renderer::para_has_no_stored_line_segs(para) {
++                return Some(table);
++            }
+             if para.stored_text_partition_is_dirty()
+                 || !(Self::tac_stored_band_is_outer_box(para, table)
+                     || Self::footnote_sole_line_is_table_box(para, table))
+@@ -1775,7 +1790,7 @@ impl LayoutEngine {
+         Some(table)
+     }
+ 
+-    fn footnote_measure_table(
++    pub(super) fn footnote_measure_table(
+         &self,
+         table: &crate::model::table::Table,
+         styles: &ResolvedStyleSet,
+@@ -1912,6 +1927,10 @@ impl LayoutEngine {
+                 .or_else(|| {
+                     Self::footnote_sole_line_is_table_box(para, table)
+                         .then(|| hwpunit_to_px(table.outer_margin_top as i32, self.dpi))
++                })
++                .or_else(|| {
++                    crate::renderer::para_has_no_stored_line_segs(para)
++                        .then(|| hwpunit_to_px(table.outer_margin_top as i32, self.dpi))
+                 })?
+         } else {
+             hwpunit_to_px(table.common.vertical_offset as i32, self.dpi)
+@@ -1999,10 +2018,16 @@ impl LayoutEngine {
+                 block.advance = block.advance.max(number_line_height);
+             }
+         }
++        let floats = if block_table.is_none() && selected.start == 0 {
++            self.footnote_floats(para, styles)
++        } else {
++            Default::default()
++        };
+         FootnoteParagraphPlacement {
+             route,
+             spacing,
+             block_table,
++            floats,
+         }
+     }
+ 
+@@ -2136,7 +2161,7 @@ impl LayoutEngine {
+         );
+         let mut total = origin_y;
+         let mut flat_line = 0usize;
+-        let mut number_drawn = false;
++        let mut number_drawn = super::footnote_floats::number_is_in_table(paragraphs);
+         for para in paragraphs {
+             let composed = compose_footnote_paragraph(para, area_width, styles, self.dpi);
+             let line_count = composed.lines.len().max(1);
+@@ -2165,6 +2190,17 @@ impl LayoutEngine {
+                 }
+             } else if placement.route == FootnoteParagraphRoute::StoredEmpty {
+                 total += hwpunit_to_px(composed.lines[0].line_height, self.dpi);
++            } else if !placement.floats.items.is_empty() {
++                total += self
++                    .footnote_float_lines(
++                        para,
++                        &composed,
++                        styles,
++                        &placement.floats,
++                        selected_start..selected_end,
++                        end_line - para_start,
++                    )
++                    .advance;
+             } else if composed.lines.is_empty() {
+                 total += hwpunit_to_px(400, self.dpi);
+             } else {
+@@ -2182,6 +2218,38 @@ impl LayoutEngine {
+         total - origin_y
+     }
+ 
++    /// OPENDURU PATCH 0047: 떠 있는 표가 든 각주 문단에서 줄마다의 위끝과 문단이 차지하는 높이.
++    /// `end`는 이 문단에서 센 각주 끝 줄이다. 그 줄 뒤에는 줄 간격을 두지 않는다.
++    fn footnote_float_lines(
++        &self,
++        para: &Paragraph,
++        composed: &ComposedParagraph,
++        styles: &ResolvedStyleSet,
++        floats: &super::footnote_floats::NoteFloats<'_>,
++        selected: std::ops::Range<usize>,
++        end: usize,
++    ) -> FootnoteFloatLines {
++        let mut y = 0.0;
++        let mut tops = Vec::new();
++        for index in selected.start..selected.end.min(composed.lines.len()) {
++            let metrics = self.footnote_line_metrics(para, composed, index, styles);
++            let empty_host = para.text.is_empty() && composed.lines.len() == 1;
++            // 글 없는 문단의 줄은 표를 거는 자리일 뿐이라 표 아래로 밀지 않는다.
++            if !empty_host {
++                y = floats.clear(y, metrics.box_height);
++            }
++            tops.push(y);
++            y += metrics.flow_height;
++            if index + 1 < end {
++                y += metrics.spacing;
++            }
++        }
++        FootnoteFloatLines {
++            tops,
++            advance: y.max(floats.bottom()),
++        }
++    }
++
+     pub(crate) fn footnote_with_block_table_content_height(
+         &self,
+         footnote: &crate::model::footnote::Footnote,
+@@ -2193,6 +2261,12 @@ impl LayoutEngine {
+             .paragraphs
+             .iter()
+             .any(|para| {
++                // OPENDURU PATCH 0047: 떠 있는 표도 저장 줄 높이만으로는 잴 수 없다.
++                if para.controls.iter().any(
++                    |control| matches!(control, Control::Table(table) if !table.common.treat_as_char),
++                ) {
++                    return true;
++                }
+                 Self::footnote_block_table(para, &(0..1)).is_some()
+                     && compose_footnote_paragraph(para, area_width, styles, self.dpi)
+                         .lines
+@@ -2269,7 +2343,7 @@ impl LayoutEngine {
+                 footnote_composed_line_count(fn_paras, fn_area.width, styles, self.dpi),
+             );
+             let mut flat_line = 0usize;
+-            let mut number_drawn = false;
++            let mut number_drawn = super::footnote_floats::number_is_in_table(fn_paras);
+ 
+             for (p_idx, para) in fn_paras.iter().enumerate() {
+                 let composed = compose_footnote_paragraph(para, fn_area.width, styles, self.dpi);
+@@ -2456,6 +2530,151 @@ impl LayoutEngine {
+                     )
+                 })
+                 .flatten();
++                // OPENDURU PATCH 0047: 표가 비켜 준 자리마다 줄 묶음을 나눠 그린다.
++                if !placement.floats.items.is_empty() {
++                    let lines = self.footnote_float_lines(
++                        para,
++                        &composed,
++                        styles,
++                        &placement.floats,
++                        selected_start..selected_end,
++                        fragment_end - para_start,
++                    );
++                    let anchor_y = y + placement.spacing.before;
++                    let style = styles.para_styles.get(composed.para_style_id as usize);
++                    let draw_tables = |tree: &mut PageLayoutContext,
++                                       fn_node: &mut RenderNode,
++                                       in_front: bool| {
++                        for item in &placement.floats.items {
++                            if matches!(item.table.common.text_wrap, TextWrap::InFrontOfText)
++                                != in_front
++                            {
++                                continue;
++                            }
++                            self.layout_table(
++                                tree,
++                                fn_node,
++                                item.table,
++                                marker_section,
++                                styles,
++                                0,
++                                fn_area,
++                                anchor_y,
++                                bin_data_content,
++                                Some(&item.measured),
++                                0,
++                                Some((marker_para, item.control_index)),
++                                style.map_or(Alignment::Left, |style| style.alignment),
++                                None,
++                                style.map_or(0.0, |style| style.margin_left),
++                                style.map_or(0.0, |style| style.margin_right),
++                                None,
++                                None,
++                                Some(anchor_y),
++                                None,
++                                false,
++                                false,
++                                0.0,
++                                item.band.map(|band| (None, anchor_y + band.0)),
++                                Self::standalone_table_char_border_fill(
++                                    Some(para),
++                                    item.table,
++                                    styles,
++                                ),
++                            );
++                        }
++                    };
++                    draw_tables(tree, fn_node, false);
++                    if draw_number && numbered.is_none() {
++                        let first_top = lines.tops.first().copied().unwrap_or(0.0);
++                        self.layout_footnote_paragraph_with_number(
++                            tree,
++                            fn_node,
++                            &composed,
++                            para,
++                            styles,
++                            fn_area,
++                            anchor_y + first_top,
++                            &number_text,
++                            fn_ref.number,
++                            marker_section,
++                            marker_para,
++                            base_cs_id,
++                            selected_start,
++                            selected_end,
++                            is_last_selected_line,
++                            shape.number_code_superscript,
++                        );
++                    } else {
++                        let composed = numbered.as_ref().unwrap_or(&composed);
++                        let first_new_child = fn_node.children.len();
++                        let mut start = selected_start;
++                        while start < selected_start + lines.tops.len() {
++                            let top_of = |index: usize| lines.tops[index - selected_start];
++                            let mut end = start + 1;
++                            // 표를 만나 내려간 줄부터 새 묶음이다.
++                            while end < selected_start + lines.tops.len() {
++                                let metrics =
++                                    self.footnote_line_metrics(para, composed, end - 1, styles);
++                                let next = top_of(end - 1) + metrics.flow_height + metrics.spacing;
++                                if (top_of(end) - next).abs() > 0.05 {
++                                    break;
++                                }
++                                end += 1;
++                            }
++                            // 문단 위 간격은 첫 줄이 든 묶음에서 줄 배치가 스스로 더한다.
++                            let base = if start == 0 { y } else { anchor_y };
++                            self.layout_composed_paragraph_in_frame(
++                                None,
++                                tree,
++                                fn_node,
++                                composed,
++                                styles,
++                                fn_area,
++                                base + top_of(start),
++                                start,
++                                end,
++                                marker_section,
++                                marker_para,
++                                None,
++                                false,
++                                false,
++                                0.0,
++                                Some(para),
++                                Some(bin_data_content),
++                                None,
++                                false,
++                                false,
++                                Some(placement.spacing),
++                                None,
++                                false,
++                            );
++                            start = end;
++                        }
++                        if shape.number_code_superscript && numbered.is_some() {
++                            shrink_footnote_number(
++                                &mut fn_node.children[first_new_child..],
++                                paragraph_number.trim_end(),
++                            );
++                        }
++                        self.layout_footnote_line_owned_tac_tables(
++                            tree,
++                            fn_node,
++                            first_new_child,
++                            para,
++                            composed,
++                            styles,
++                            fn_area,
++                            selected_start..selected_end,
++                            marker_section,
++                            marker_para,
++                            bin_data_content,
++                        );
++                    }
++                    draw_tables(tree, fn_node, true);
++                    y = anchor_y + lines.advance + placement.spacing.after;
++                    continue;
++                }
+                 if !draw_number
+                     && composed.lines.len() == 1
+                     && selected_start == 0
+diff --git a/src/renderer/pagination.rs b/src/renderer/pagination.rs
+index 59d513c..a1ddf76 100644
+--- a/src/renderer/pagination.rs
++++ b/src/renderer/pagination.rs
+@@ -1848,6 +1848,65 @@ pub(crate) fn is_routable_anchored_picture_or_shape(control: &Control) -> bool {
+     common.treat_as_char || matches!(common.vert_rel_to, crate::model::shape::VertRelTo::Paper)
+ }
+ 
++/// OPENDURU PATCH 0047: 문단이 쪽을 넘을 때 문단 기준으로 놓인 떠 있는 개체가 있을 쪽.
++/// 한/글은 개체를 문단이 **시작한** 쪽에 둔다(S+T+E+P 상자: 문단 첫 줄 아래 6453HU).
++///
++/// 글 앞·뒤 개체는 흐름을 쓰지 않으므로 늘 그렇다. 글을 밀어내는 개체는 문단이 시작한 쪽에
++/// 온전히 들어갈 때만이다. 한 문단에 여럿이 쌓여 쪽마다 나뉘는 그림(#2814)은 부르는 쪽이 뺀다.
++pub(crate) fn stays_on_paragraph_opening_page(
++    control: &Control,
++    host_top: f64,
++    available: f64,
++    dpi: f64,
++) -> bool {
++    use crate::model::shape::{TextWrap, VertRelTo};
++    let common = match control {
++        Control::Picture(picture) => &picture.common,
++        Control::Shape(shape) => shape.common(),
++        _ => return false,
++    };
++    if common.treat_as_char || !matches!(common.vert_rel_to, VertRelTo::Para) {
++        return false;
++    }
++    if matches!(
++        common.text_wrap,
++        TextWrap::InFrontOfText | TextWrap::BehindText
++    ) {
++        return true;
++    }
++    let bottom = crate::renderer::float_placement::signed_hwpunit(common.vertical_offset)
++        .saturating_add(common.height.min(i32::MAX as u32) as i32);
++    host_top + crate::renderer::hwpunit_to_px(bottom, dpi) <= available + 0.5
++}
++
++/// `find_inline_control_target_page`의 짝. 개체가 달린 글자가 아니라 문단의 첫 조각이 놓인 쪽을
++/// 찾는다. 그 쪽이 지금 쪽이면 `None`.
++pub(crate) fn find_paragraph_opening_page(
++    pages: &[PageContent],
++    current_items: &[PageItem],
++    para_idx: usize,
++) -> Option<(usize, usize)> {
++    let opens = |item: &PageItem| match item {
++        PageItem::FullParagraph { para_index } => *para_index == para_idx,
++        PageItem::PartialParagraph {
++            para_index,
++            start_line,
++            ..
++        } => *para_index == para_idx && *start_line == 0,
++        _ => false,
++    };
++    if current_items.iter().any(opens) {
++        return None;
++    }
++    pages.iter().enumerate().rev().find_map(|(page, content)| {
++        content
++            .column_contents
++            .iter()
++            .position(|column| column.items.iter().any(opens))
++            .map(|column| (page, column))
++    })
++}
++
+ pub(crate) fn is_routable_treat_as_char_picture_or_shape(control: &Control) -> bool {
+     match control {
+         Control::Picture(picture) => picture.common.treat_as_char,
+diff --git a/src/renderer/typeset/controls.rs b/src/renderer/typeset/controls.rs
+index 45905b1..875be7a 100644
+--- a/src/renderer/typeset/controls.rs
++++ b/src/renderer/typeset/controls.rs
+@@ -626,6 +626,49 @@ pub(super) fn place_table_host_shape_with_storage<S: crate::storage::Storage>(
+             return Ok(());
+         }
+     }
++    // OPENDURU PATCH 0047: 표가 앞서 쪽을 넘겼어도 글 앞·뒤에 놓인 개체는 문단이 시작한 쪽에 남는다.
++    // 종이 기준 개체는 달린 글자의 줄이 놓인 쪽을 따른다(글 문단의 배치와 같다).
++    {
++        use crate::model::shape::{TextWrap, VertRelTo};
++        let overlay = match ctrl {
++            Control::Picture(picture) => Some(&picture.common),
++            Control::Shape(shape) => Some(shape.common()),
++            _ => None,
++        }
++        .filter(|common| {
++            !common.treat_as_char
++                && matches!(
++                    common.text_wrap,
++                    TextWrap::InFrontOfText | TextWrap::BehindText
++                )
++        });
++        let opening = overlay.and_then(|common| match common.vert_rel_to {
++            VertRelTo::Para => crate::renderer::pagination::find_paragraph_opening_page(
++                &st.pages,
++                &st.current_items,
++                para_idx,
++            ),
++            VertRelTo::Paper => crate::renderer::pagination::find_inline_control_target_page(
++                &st.pages,
++                &st.current_items,
++                para_idx,
++                ctrl_idx,
++                para,
++            ),
++            _ => None,
++        });
++        if let Some((page, column)) = opening {
++            st.append_routed_item(
++                page,
++                column,
++                crate::renderer::pagination::PageItem::Shape {
++                    para_index: para_idx,
++                    control_index: ctrl_idx,
++                },
++            );
++            return Ok(());
++        }
++    }
+     // [#8660] 쪽 영역 안으로 제한한 문단 기준 개체가 본문 아래 끝을 넘으면 개체만 다음 쪽
+     // 본문 맨 위에 놓는다. 표를 품은 기준 문단도 본문 문단과 같다(표 칸 안 개체는 무관).
+     if st.col_count == 1 {
+diff --git a/src/renderer/typeset/section/controls.rs b/src/renderer/typeset/section/controls.rs
+index 0aeac9c..9523a55 100644
+--- a/src/renderer/typeset/section/controls.rs
++++ b/src/renderer/typeset/section/controls.rs
+@@ -472,6 +472,34 @@ impl TypesetEngine {
+                                     ctrl_idx,
+                                     para,
+                                 )
++                            } else if pushdown_topbottom_ctrl_count < 3
++                                && crate::renderer::pagination::stays_on_paragraph_opening_page(
++                                    ctrl,
++                                    picture_host_origin.2,
++                                    st.available_height(),
++                                    self.dpi,
++                                )
++                            {
++                                // OPENDURU PATCH 0047
++                                let opening =
++                                    crate::renderer::pagination::find_paragraph_opening_page(
++                                        &st.pages,
++                                        &st.current_items,
++                                        para_idx,
++                                    );
++                                if let Some((page_idx, col_idx)) = opening {
++                                    st.append_routed_item(
++                                        page_idx,
++                                        col_idx,
++                                        PageItem::Shape {
++                                            para_index: para_idx,
++                                            control_index: ctrl_idx,
++                                        },
++                                    );
++                                    // 이미 지나온 쪽의 개체라 지금 쪽의 글을 밀지 않는다.
++                                    continue;
++                                }
++                                None
+                             } else {
+                                 None
+                             };

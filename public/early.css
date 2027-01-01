@@ -1,0 +1,7 @@
+/* HTML 안의 <style>로 두지 않는다: Tauri가 보안 표식을 붙이면서 화면의 style="…"이 앱에서만 모두 막힌다(압축 목록이 겹치던 까닭) */
+/* 시작 화면: 꾸밈과 글꼴이 오기 전의 흐트러진 모습을 가린다. 준비되면 html에 on이 붙는다. 무엇이 잘못되어도 15초 뒤에는 걷힌다 */
+html:not(.on)::before, html:not(.on)::after { content: ""; position: fixed; z-index: 2147483647; animation: od-off 0s 15s forwards; }
+html:not(.on)::before { inset: 0; background: #17483B url(logo.png) center / 88px no-repeat; }
+html:not(.on)::after { left: calc(50% - 11px); top: calc(50% + 72px); width: 22px; height: 22px; box-sizing: border-box; border: 2.5px solid #ffffff40; border-top-color: #fff; border-radius: 50%; animation: od-spin .9s linear infinite, od-off 0s 15s forwards; }
+@keyframes od-spin { to { transform: rotate(1turn); } } @keyframes od-off { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { html:not(.on)::after { animation: od-off 0s 15s forwards; } }

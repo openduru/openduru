@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob: asset: http://asset.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data: blob:; media-src 'self' blob: asset: http://asset.localhost; connect-src 'self' blob: data: ipc: http://ipc.localhost https://openduru.com/latest.json ws://localhost:5173; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<link rel="icon" href="./favicon.png" />
+<title>두루두루 (OpenDuru)</title>
+<meta name="claude:search" content="두루두루(OpenDuru)는 광고 없는 무료 오픈소스 파일 오프너의 웹 데모입니다. HWP·HWPX 한글 문서를 열어 쪽을 넘기고 확대하며 찾기·바꾸기를 하고, PDF 쪽을 돌리고 지우고 순서를 바꾸고 합칠 수 있습니다. 왼쪽 쪽 목록, 위 도구줄, 가운데 문서로 된 한컴오피스·PDF 뷰어 같은 화면입니다." />
+<link rel="stylesheet" href="/src/style.css" />
+<script src="./early.js"></script>
+<link rel="stylesheet" href="/early.css" />
+</head>
+<body>
+<header id="toolbar">
+  <nav id="tabbar" aria-label="열린 문서">
+    <button class="brand" id="brand" title="홈"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name" data-app-name>두루두루</span></button>
+    <div id="tablist" role="tablist"></div>
+    <button id="tab-new" title="파일 열기 (Ctrl+O)" aria-label="파일 열기" data-icon="open"></button>
+  </nav>
+  <div class="rb-top">
+    <div class="rb-tabs" role="tablist" aria-label="도구 모음">
+      <button role="tab" id="rbt-home" data-rb="home" aria-selected="true" aria-controls="rb-home">홈</button>
+      <button role="tab" id="rbt-edit" data-rb="edit" aria-selected="false" aria-controls="rb-edit" hidden>편집</button>
+      <button role="tab" id="rbt-textedit" data-rb="textedit" aria-selected="false" aria-controls="rb-textedit" hidden>편집</button>
+      <button role="tab" id="rbt-pdfedit" data-rb="pdfedit" aria-selected="false" aria-controls="rb-pdfedit" hidden>편집</button>
+      <button role="tab" id="rbt-view" data-rb="view" aria-selected="false" aria-controls="rb-view" hidden>보기</button>
+      <button role="tab" id="rbt-insert" data-rb="insert" aria-selected="false" aria-controls="rb-insert" hidden>입력</button>
+      <button role="tab" id="rbt-format" data-rb="format" aria-selected="false" aria-controls="rb-format" hidden>서식</button>
+      <button role="tab" id="rbt-pagetab" data-rb="pagetab" aria-selected="false" aria-controls="rb-pagetab" hidden>쪽</button>
+      <button role="tab" id="rbt-mark" data-rb="mark" aria-selected="false" aria-controls="rb-mark" hidden>주석</button>
+      <button role="tab" id="rbt-page" data-rb="page" aria-selected="false" aria-controls="pdf-tools" hidden>쪽</button>
+      <button role="tab" id="rbt-security" data-rb="security" aria-selected="false" aria-controls="rb-security" hidden>보안</button>
+      <button role="tab" id="rbt-review" data-rb="review" aria-selected="false" aria-controls="rb-review" hidden>검토</button>
+      <button role="tab" id="rbt-tools" data-rb="tools" aria-selected="false" aria-controls="rb-tools" hidden>한글 도구</button>
+      <button role="tab" id="rbt-archive" data-rb="archive" class="rb-ctx" aria-selected="false" aria-controls="rb-archive" hidden>압축 도구</button>
+      <button role="tab" id="rbt-photo" data-rb="photo" class="rb-ctx" aria-selected="false" aria-controls="rb-photo" hidden>사진 도구</button>
+      <button role="tab" id="rbt-table" data-rb="table" class="rb-ctx" aria-selected="false" aria-controls="rb-table" hidden>표</button>
+      <button role="tab" id="rbt-slide" data-rb="slide" class="rb-ctx" aria-selected="false" aria-controls="rb-slide" hidden>슬라이드</button>
+      <button role="tab" id="rbt-files" data-rb="files" aria-selected="false" aria-controls="rb-files">도구</button>
+      <button role="tab" id="rbt-help" data-rb="help" aria-selected="false" aria-controls="rb-help">도움말</button>
+    </div>
+    <span class="grow"></span>
+    <span id="doc-name" hidden></span>
+    <button id="rb-collapse" class="rb-icon" title="도구 모음 접기 (Ctrl+F1)" aria-label="도구 모음 접기" aria-expanded="true" data-icon="collapse"></button>
+  </div>
+  <div class="rb-panel" id="rb-home" role="tabpanel" aria-labelledby="rbt-home">
+    <div class="rb-group"><div class="rb-items">
+      <button id="btn-new" class="rb-big" data-icon="newdoc" title="새 문서 (Alt+N)"><span>새 문서</span></button>
+      <button id="btn-open" class="rb-big" data-icon="open" title="파일 열기 (Ctrl+O, Alt+O)" data-words="불러오기"><span>파일 열기</span></button>
+      <button id="btn-save" class="rb-big" data-icon="save" title="저장하기 (Ctrl+S, Alt+S)" disabled><span>저장</span></button>
+      <button id="btn-saveas" class="rb-big" data-icon="saveas" title="다른 이름으로 저장 (F12, Alt+V)" disabled><span>다른 이름으로</span></button>
+      <button id="btn-export" class="rb-big" data-icon="export" title="다른 형식으로 저장" data-words="다른 형식으로 저장: 한글·워드·PDF·웹 문서·텍스트·그림" disabled><span>변환</span></button>
+      <button id="btn-browser" class="rb-big" data-icon="browser" title="웹 브라우저로 보기" data-words="문서를 웹 문서로 바꿔 웹 브라우저에서 보기 (이 컴퓨터에서만 보입니다)" disabled><span>브라우저로</span></button>
+      <button id="btn-print" class="rb-big" data-icon="print" title="인쇄 (Ctrl+P, Alt+P)" data-words="인쇄: 종이에 놓일 모양을 보고 찍습니다. 모아 찍기, 소책자, 워터마크도 됩니다 (Ctrl+P, Alt+P)" disabled><span>인쇄</span></button>
+    </div><div class="rb-label">파일</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button id="btn-to-pdf" class="rb-big" data-icon="topdf" title="한글·워드 → PDF" data-words="PDF로 변환: HWP·HWPX·DOCX를 PDF로 (여러 파일·폴더, 한 PDF로 합치기)"><span>한글·워드 → PDF</span></button>
+      <button id="btn-shrink" class="rb-big" data-icon="shrink" title="용량 줄이기" data-words="PDF·HWP·HWPX 용량 줄이기 (새 파일로 저장)"><span>용량 줄이기</span></button>
+      <button id="btn-more-tools" class="rb-big" data-icon="more" title="PDF 도구 더 보기" data-words="PDF 합치기·페이지 편집·이미지 변환·암호 설정 등 더 보기 (도구 탭)"><span>더 보기</span></button>
+    </div><div class="rb-label">PDF</div></div>
+    <div class="rb-group" id="rb-pages"><div class="rb-items rb-row">
+      <button id="btn-prev" class="rb-icon" data-icon="prev" title="이전 쪽 (PageUp)" aria-label="이전 쪽" disabled></button>
+      <input id="page-input" type="number" min="1" value="1" disabled aria-label="쪽 번호" title="쪽 번호 (Alt+G 찾아가기)" />
+      <span id="page-total">/ 0</span>
+      <button id="btn-next" class="rb-icon" data-icon="next" title="다음 쪽 (PageDown)" aria-label="다음 쪽" disabled></button>
+    </div><div class="rb-label">쪽</div></div>
+    <div class="rb-group" id="rb-zoom"><div class="rb-items rb-row">
+      <button id="btn-zoom-out" class="rb-icon" data-icon="zoomout" title="축소 (Ctrl -)" aria-label="축소" disabled></button>
+      <select id="sel-zoom" disabled aria-label="배율">
+        <option value="fit">폭 맞춤</option><option value="page">쪽 맞춤</option>
+        <option value="0.25">25%</option><option value="0.35">35%</option>
+        <option value="0.5">50%</option><option value="0.75">75%</option>
+        <option value="1" selected>100%</option><option value="1.25">125%</option>
+        <option value="1.5">150%</option><option value="2">200%</option>
+      </select>
+      <button id="btn-zoom-in" class="rb-icon" data-icon="zoomin" title="확대 (Ctrl +)" aria-label="확대" disabled></button>
+    </div><div class="rb-label">배율</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button id="btn-find" class="rb-big" data-icon="find" title="찾기 (Ctrl+F), 찾아 바꾸기 (Ctrl+H)" data-words="찾기 (Ctrl+F, Ctrl+Q F) · 찾아 바꾸기 (Ctrl+H, Ctrl+F2)" disabled><span>찾기</span></button>
+      <button id="btn-find-files" class="rb-big" data-icon="findfiles" title="문서 찾기" data-words="폴더 안의 한글·워드·PDF 문서를 그 안에 적힌 글로 찾습니다"><span>문서 찾기</span></button>
+      <button id="btn-settings" class="rb-big" data-icon="settings" title="설정 (Ctrl+,)"><span>설정</span></button>
+    </div><div class="rb-label">찾기·설정</div></div>
+    <div class="rb-group" id="rb-mine" hidden><div class="rb-items"></div><div class="rb-label">내 도구</div></div>
+  </div>
+  <!-- 탭과 단추의 차례는 한글(한컴오피스)과 같게 하고, 그림은 오픈두루 것을 쓴다. 아직 없는 기능의 단추는 두지 않는다 (docs/EDITING.md) -->
+  <div class="rb-panel" id="rb-edit" role="tabpanel" aria-labelledby="rbt-edit" hidden>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="cut" data-icon="cut" title="오려 두기 (Ctrl+X)"><span>오려 두기</span></button>
+      <button class="rb-big" data-ed="copy" data-icon="copy" title="복사하기 (Ctrl+C)"><span>복사하기</span></button>
+      <button class="rb-big" data-ed="paste" data-icon="paste" title="붙이기 (Ctrl+V)"><span>붙이기</span></button>
+      <button class="rb-big" data-ed="brush" data-icon="brush" title="모양 복사 (Alt+C)" data-words="커서 자리의 모양을 담아 두고, 글이나 셀을 고른 뒤 다시 누르면 입힙니다"><span>모양 복사</span></button>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="paste-special" data-icon="pastespecial" title="골라 붙이기 (Ctrl+Alt+V)" data-words="서식 없이, 그림으로 등"><span>골라 붙이기</span></button>
+        <button class="rb-sm" data-ed="codes" data-icon="codes" title="조판 부호 지우기" data-words="탭·쪽 나눔·책갈피·각주 등을 골라 지웁니다"><span>조판 부호 지우기</span></button>
+        <button class="rb-sm" data-ed="save-block" data-icon="saveblock" title="블록 저장" data-words="고른 글이나 표만 새 파일로 저장합니다"><span>블록 저장</span></button>
+      </div>
+    </div><div class="rb-label">고치기</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="charshape" data-icon="charshape" title="글자 모양 (Alt+L)" data-words="글꼴·크기·장평·자간·색"><span>글자 모양</span></button>
+      <button class="rb-big" data-ed="parashape" data-icon="parashape" title="문단 모양 (Alt+T)" data-words="정렬·여백·들여쓰기·줄 간격"><span>문단 모양</span></button>
+      <button class="rb-big" data-ed="style" data-icon="style" title="스타일 (F6)" data-words="고르기·만들기·고치기·지우기"><span>스타일</span></button>
+    </div><div class="rb-label">모양</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="portrait" data-icon="portrait" title="세로" data-words="지금 구역의 용지를 세로로 놓습니다"><span data-en="Portrait">세로</span></button>
+      <button class="rb-big" data-ed="landscape" data-icon="landscape" title="가로" data-words="지금 구역의 용지를 가로로 놓습니다"><span data-en="Landscape">가로</span></button>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="margins" data-icon="margins" title="쪽 여백" data-words="많이 쓰는 여백에서 고르거나 직접 적습니다"><span>쪽 여백</span></button>
+        <button class="rb-sm" data-ed="master" data-icon="masterpage" title="바탕쪽" data-words="쪽마다 똑같이 깔리는 글"><span>바탕쪽</span></button>
+        <button class="rb-sm" data-ed="columns" data-icon="columns" title="단" data-words="지금 구역을 여러 단으로 나눕니다"><span>단</span></button>
+      </div>
+    </div><div class="rb-label">쪽</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="shape" data-icon="shape" title="도형" data-words="네모·타원·선" aria-haspopup="menu"><span>도형</span></button>
+      <button class="rb-big" data-ed="picture" data-icon="picture" title="그림 넣기 (Ctrl+N 다음 I)" data-words="PNG·JPG·GIF·BMP"><span>그림</span></button>
+      <button class="rb-big" data-ed="table" data-icon="table" title="표 만들기 (Ctrl+N 다음 T)"><span>표</span></button>
+      <button class="rb-big" data-ed="chart" data-icon="chart" title="차트" data-words="값을 적어 막대·꺾은선·원 차트를 넣습니다. 표의 칸을 고르고 누르면 그 값으로 만듭니다"><span>차트</span></button>
+    </div><div class="rb-label">넣기</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="object-lock" data-icon="objectlock" title="개체 보호" data-words="고른 개체를 옮기거나 바꾸지 못하게 하고, 다시 누르면 풉니다"><span>개체 보호</span></button>
+    </div><div class="rb-label">개체</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="find" data-icon="find" title="찾기 (Ctrl+F)"><span>찾기</span></button>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="letters" data-icon="letters" title="글자 바꾸기 (Alt+Shift+F9)" data-words="글자 바꾸기: 대문자·소문자, 전각·반각, 히라가나·가타카나, 간체·번체(Alt+Shift+F9)"><span>글자 바꾸기</span></button>
+        <button class="rb-sm" data-ed="sort" data-icon="sort" title="정렬" data-words="고른 문단이나 표의 줄을 차례대로 놓습니다"><span data-en="Sort">정렬</span></button>
+        <button class="rb-sm" data-ed="old-hangul" data-icon="oldhangul" title="옛한글 코드 바꾸기" data-words="옛 코드로 적힌 옛한글을 지금 쓰는 코드(유니코드)로 바꿉니다"><span>옛한글 코드 바꾸기</span></button>
+      </div>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="replace" data-icon="replace" title="찾아 바꾸기 (Ctrl+H)"><span>바꾸기</span></button>
+        <button class="rb-sm" data-ed="goto" data-icon="goto" title="찾아가기 (Alt+G)" data-words="쪽·구역·줄·조판 부호·스타일·책갈피"><span>찾아가기</span></button>
+        <button class="rb-sm" data-ed="cellselect" data-icon="cellselect" title="칸 단위 블록 (F4)" data-words="여러 줄에서 같은 자리만 세로로 고릅니다"><span>칸 단위 블록</span></button>
+      </div>
+    </div><div class="rb-label">찾기</div></div>
+  </div>
+  <!-- 텍스트(TXT)와 마크다운(MD)의 편집 탭 -->
+  <div class="rb-panel" id="rb-textedit" role="tabpanel" aria-labelledby="rbt-textedit" hidden>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-tx="undo" data-icon="undo" title="되돌리기 (Ctrl+Z)"><span>되돌리기</span></button>
+      <button class="rb-big" data-tx="redo" data-icon="redo" title="다시 실행 (Ctrl+Y)"><span>다시 실행</span></button>
+    </div><div class="rb-label">되돌리기</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-tx="cut" data-icon="cut" title="오려 두기 (Ctrl+X)"><span>오려 두기</span></button>
+      <button class="rb-big" data-tx="copy" data-icon="copy" title="복사하기 (Ctrl+C)"><span>복사하기</span></button>
+      <button class="rb-big" data-tx="paste" data-icon="paste" title="붙이기 (Ctrl+V)"><span>붙이기</span></button>
+    </div><div class="rb-label">고치기</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-tx="find" data-icon="find" title="찾기 (Ctrl+F)"><span>찾기</span></button>
+      <button class="rb-big" data-tx="swap" data-icon="replace" title="찾아 바꾸기 (Ctrl+H)"><span>찾아 바꾸기</span></button>
+    </div><div class="rb-label">찾기</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-tx="doc" data-icon="tohangul" title="한글 문서로 변환" data-words="이 글로 새 한글 문서를 만듭니다"><span>한글 문서로</span></button>
+    </div><div class="rb-label">변환</div></div>
+  </div>
+  <div class="rb-panel" id="rb-view" role="tabpanel" aria-labelledby="rbt-view" hidden>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-view="read" data-icon="outline" title="읽기 (Ctrl+E)" aria-pressed="false"><span>읽기</span></button>
+      <button class="rb-big" data-view="write" data-icon="textedit" title="쓰기 (Ctrl+E)" aria-pressed="false"><span>쓰기</span></button>
+      <button class="rb-big" data-view="wrap" data-icon="linespacing" title="자동 줄 바꿈" data-words="긴 줄을 창 폭에 맞춰 접습니다" aria-pressed="false"><span>자동 줄 바꿈</span></button>
+    </div><div class="rb-label">글</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-view="outline" data-icon="outline" title="쪽 윤곽 (Ctrl+G L)" data-words="끄면 위아래 여백과 머리말·꼬리말을 접고 본문만 보입니다" aria-pressed="true" disabled><span>쪽 윤곽</span></button>
+    </div><div class="rb-label">쪽</div></div>
+    <div class="rb-group" id="rb-marks"><div class="rb-items">
+      <div class="rb-col">
+        <button class="rb-sm" data-view="marks" data-icon="marks" title="문단 부호 (Ctrl+G T)" data-words="문단 끝 표시. 화면에만 보이고 인쇄되지 않습니다" aria-pressed="false" disabled><span>문단 부호</span></button>
+        <button class="rb-sm" data-view="ctrls" data-icon="ctrls" title="조판 부호 (Ctrl+G C)" data-words="표·그림·탭 같은 부호의 자리. 화면에만 보이고 인쇄되지 않습니다" aria-pressed="false" disabled><span>조판 부호</span></button>
+        <button class="rb-sm" data-view="lines" data-icon="lines" title="투명 선" data-words="표의 보이지 않는 선을 점선으로 보입니다" aria-pressed="false" disabled><span>투명 선</span></button>
+      </div>
+      <div class="rb-col">
+        <button class="rb-sm" data-view="pics" data-icon="picture" title="그림" data-words="끄면 그림 자리만 보입니다. 인쇄에는 늘 나옵니다" aria-pressed="true" disabled><span>그림</span></button>
+        <button class="rb-sm" data-view="memo-menu" data-icon="memo" title="메모" data-words="모든 메모 표시, 메모 안내선 표시" aria-haspopup="menu" disabled><span>메모</span></button>
+        <button class="rb-sm" data-view="sound-menu" data-icon="hanja" title="한자 발음" data-words="한자 위나 아래에 소리를 보입니다" aria-haspopup="menu" disabled><span>한자 발음</span></button>
+      </div>
+    </div><div class="rb-label">보이기</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-view="color-menu" data-icon="viewcolor" title="문서 보기 색" data-words="회색조, 고대비, 어둡게, 사용자 색" aria-haspopup="menu" disabled><span>보기 색</span></button>
+    </div><div class="rb-label">색</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-view="thumbs" data-icon="thumbs" title="쪽 목록" data-words="왼쪽 쪽 목록 보이기·숨기기" aria-pressed="true"><span>쪽 목록</span></button>
+      <div class="rb-col">
+        <button class="rb-sm" data-view="ruler" data-icon="ruler" title="눈금자" data-words="여백과 들여쓰기를 cm 자로 보입니다" aria-pressed="false" disabled><span>눈금자</span></button>
+        <button class="rb-sm" data-view="grid" data-icon="grid" title="격자" data-words="점이나 선을 보이고, 개체를 끌 때 맞춥니다" aria-pressed="false" disabled><span>격자</span></button>
+        <button class="rb-sm" data-view="guides-menu" data-icon="guides" title="안내선" data-words="쪽 가운데의 그리기 안내선, 개체 이동 안내선, 격자 설정" aria-haspopup="menu" disabled><span>안내선</span></button>
+      </div>
+    </div><div class="rb-label">화면</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-view="toc" data-icon="toc" title="목차 (Ctrl+Q T)" data-words="목차: 제목을 눌러 그 자리로 가기 (Ctrl+Q T)" aria-pressed="false" disabled><span>목차</span></button>
+      <button class="rb-big" data-view="task-menu" data-icon="taskpane" title="작업 창" data-words="스타일·책갈피·클립보드·메모를 오른쪽에 펼쳐 둡니다" aria-haspopup="menu" aria-pressed="false" disabled><span>작업 창</span></button>
+    </div><div class="rb-label" id="rb-task-name">작업 창</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-view="split-menu" data-icon="side" title="화면 나누기" data-words="한 문서를 위아래나 좌우 두 칸으로, 또는 열어 둔 두 문서를 나란히" aria-pressed="false" aria-haspopup="menu" disabled><span>화면 나누기</span></button>
+      <button class="rb-big" data-view="fullscreen" data-icon="fullscreen" title="전체 화면 (F11, Ctrl+G Z)" data-words="전체 화면: 창 테두리 없이 넓게 봅니다 (F11, Ctrl+G Z)" aria-pressed="false"><span>전체 화면</span></button>
+      <button class="rb-big" data-view="present" data-icon="present" title="발표 화면 (Ctrl+G R)" data-words="발표 화면: 지금 쪽부터 한 쪽씩 크게 보입니다 (Ctrl+G R)" disabled><span>발표</span></button>
+    </div><div class="rb-label">창</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-view="zoomout" data-icon="zoomout" title="축소 (Ctrl+-)" disabled><span>축소</span></button>
+      <button class="rb-big" data-view="zoomin" data-icon="zoomin" title="확대 (Ctrl++)" disabled><span>확대</span></button>
+      <button class="rb-big" data-view="100" data-icon="zoom100" title="100% (Ctrl+G Q)" disabled><span>100%</span></button>
+      <button class="rb-big" data-view="page" data-icon="fitpage" title="쪽 맞춤 (Ctrl+G P)" disabled><span>쪽 맞춤</span></button>
+      <button class="rb-big" data-view="fit" data-icon="fitwidth" title="폭 맞춤 (Ctrl+G W)" disabled><span>폭 맞춤</span></button>
+      <div class="rb-row rb-pages"><select id="sel-columns" aria-label="쪽 배열" title="쪽 배열"><option value="auto">자동</option><option value="1">한 쪽</option><option value="2">두 쪽</option></select></div>
+    </div><div class="rb-label" id="rb-size-name">배율</div></div>
+    <div class="rb-group" data-only="archive"><div class="rb-items">
+      <button class="rb-big" data-arc="tree" data-icon="foldertree" title="폴더 목록" data-words="왼쪽에 폴더 목록 보이기" aria-pressed="false"><span>폴더 목록</span></button>
+      <button class="rb-big" data-arc="flat" data-icon="flatlist" title="한꺼번에" data-words="폴더에 들어가지 않고 안에 든 파일을 한꺼번에 보기" aria-pressed="false"><span>모든 파일</span></button>
+      <div class="rb-stack"><select id="arc-charset" aria-label="이름 글자표" title="파일 이름 글자표"><option value="">이름: 자동</option><option value="ko">이름: 한국어</option><option value="ja">이름: 일본어</option><option value="zh">이름: 중국어 간체</option><option value="tw">이름: 중국어 번체</option><option value="utf8">이름: UTF-8</option></select>
+      <button data-arc="settings" data-icon="settings" title="압축 설정" data-words="풀 자리, 같은 이름, 압축 형식"><span>압축 설정</span></button></div>
+    </div><div class="rb-label">목록</div></div>
+    <div class="rb-group" data-only="photo"><div class="rb-items">
+      <button class="rb-big" data-pic="prev" data-icon="prev" title="이전 (←)"><span>이전</span></button>
+      <button class="rb-big" data-pic="next" data-icon="next" title="다음 (→)"><span>다음</span></button>
+      <button class="rb-big" data-pic="fit" data-icon="fitpage" title="화면에 맞춤 (0)"><span>맞춤</span></button>
+      <button class="rb-big" data-pic="in" data-icon="zoomin" title="크게 (+)"><span>크게</span></button>
+      <button class="rb-big" data-pic="out" data-icon="zoomout" title="작게 (-)"><span>작게</span></button>
+      <button class="rb-big" data-pic="full" data-icon="fullscreen" title="전체 화면 (F)"><span>전체 화면</span></button>
+    </div><div class="rb-label">사진</div></div>
+  </div>
+  <div class="rb-panel" id="rb-insert" role="tabpanel" aria-labelledby="rbt-insert" hidden>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="textbox" data-icon="textbox" title="글상자 (Ctrl+N 다음 B)" data-words="넣을 자리에서 끌기"><span>글상자</span></button>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="line" data-icon="line" title="선" data-words="넣을 자리에서 끌기"><span>선</span></button>
+        <button class="rb-sm" data-ed="rectangle" data-icon="rectangle" title="네모" data-words="넣을 자리에서 끌기"><span>네모</span></button>
+        <button class="rb-sm" data-ed="ellipse" data-icon="ellipse" title="타원" data-words="넣을 자리에서 끌기"><span>타원</span></button>
+      </div>
+      <button class="rb-big" data-ed="shape" data-icon="shape" title="도형" data-words="호·다각형·곡선·자유선·연결선" aria-haspopup="menu"><span>다른 도형</span></button>
+    </div><div class="rb-label">도형</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="picture" data-icon="picture" title="그림 넣기 (Ctrl+N 다음 I)" data-words="PNG·JPG·GIF·BMP"><span>그림</span></button>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="shelf" data-icon="shelf" title="그림 모음" data-words="자주 쓰는 그림과 도형을 담아 두고 꺼내 씁니다"><span>그림 모음</span></button>
+        <button class="rb-sm" data-ed="capture" data-icon="capture" title="화면 갈무리" data-words="화면이나 창을 찍어 넣습니다"><span>화면 갈무리</span></button>
+        <button class="rb-sm" data-ed="photo-fix" data-icon="photofix" title="사진 보정" data-words="고른 그림의 밝기·색·꾸미기"><span>사진 보정</span></button>
+      </div>
+      <button class="rb-big" data-ed="table" data-icon="table" title="표 만들기 (Ctrl+N 다음 T)"><span>표</span></button>
+      <button class="rb-big" data-ed="chart" data-icon="chart" title="차트" data-words="값을 적어 막대·꺾은선·원 차트를 넣습니다. 표의 칸을 고르고 누르면 그 값으로 만듭니다"><span>차트</span></button>
+      <button class="rb-big" data-ed="text-art" data-icon="textart" title="글맵시" data-words="글자를 물결·활·원 같은 모양으로 꾸며 넣습니다"><span>글맵시</span></button>
+      <button class="rb-big" data-ed="video" data-icon="video" title="동영상·소리" data-words="MP4·WebM·MP3·WAV·M4A 파일을 문서에 담습니다. 두 번 누르면 재생합니다"><span>동영상·소리</span></button>
+      <button class="rb-big" data-ed="equation" data-icon="equation" title="수식 (Ctrl+N 다음 M)" data-words="넣기, 커서 옆 수식 고치기"><span>수식</span></button>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="text2table" data-icon="text2table" title="문자열을 표로" data-words="탭·쉼표·빈칸으로 나뉜 글을 표로 바꿉니다"><span>문자열을 표로</span></button>
+        <button class="rb-sm" data-ed="table2text" data-icon="table2text" title="표를 문자열로" data-words="커서가 든 표를 글로 바꿉니다"><span>표를 문자열로</span></button>
+      </div>
+    </div><div class="rb-label">개체</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="clickhere" data-icon="clickhere" title="누름틀 넣기 (Ctrl+K 다음 E)" data-words="눌러서 채우는 칸"><span>누름틀</span></button>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="autotext" data-icon="autotext" title="자동으로 바뀌는 글" data-words="문서 제목·지은이·날짜·파일 이름·쪽 번호" aria-haspopup="menu"><span>자동으로 바뀌는 글</span></button>
+        <button class="rb-sm" data-ed="forms" data-icon="forms" title="양식 개체" data-words="선택 상자·라디오 단추·목록·입력 상자·명령 단추" aria-haspopup="menu"><span>양식 개체</span></button>
+      </div>
+    </div><div class="rb-label">누름틀</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="footnote" data-icon="footnote" title="각주 (Ctrl+N 다음 N)" data-words="쪽 아래에 설명을 달기"><span>각주</span></button>
+      <button class="rb-big" data-ed="endnote" data-icon="endnote" title="미주 (Ctrl+N 다음 E)" data-words="문서 끝에 설명을 달기"><span>미주</span></button>
+      <button class="rb-big" data-ed="memo" data-icon="memo" title="메모" data-words="고른 글에 쪽지를 달기"><span>메모</span></button>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="noteshape" data-icon="noteshape" title="각주/미주 모양" data-words="번호 모양·구분선·여백·번호 매기기"><span>각주/미주 모양</span></button>
+        <button class="rb-sm" data-ed="notes" data-icon="notes" title="주석 바꾸기·저장" data-words="각주와 미주를 서로 바꾸고, 주석만 파일로 저장합니다" aria-haspopup="menu"><span>주석 바꾸기·저장</span></button>
+        <button class="rb-sm" data-ed="memo-shape" data-icon="memoshape" title="메모 모양" data-words="메모 상자의 너비·색·테두리"><span>메모 모양</span></button>
+      </div>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="hidden" data-icon="hidden" title="숨은 설명" data-words="화면과 인쇄에 보이지 않는 설명을 달기"><span>숨은 설명</span></button>
+        <button class="rb-sm" data-ed="hiddens" data-icon="hiddens" title="숨은 설명 보기" data-words="문서의 숨은 설명을 모두 보고 고칩니다"><span>숨은 설명 보기</span></button>
+      </div>
+    </div><div class="rb-label">주석</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="bookmark" data-icon="bookmark" title="책갈피 (Ctrl+K 다음 B)"><span>책갈피</span></button>
+      <button class="rb-big" data-ed="crossref" data-icon="crossref" title="상호 참조 (Ctrl+K 다음 R)" data-words="표·그림·각주·제목의 번호나 쪽을 본문에 적습니다"><span>상호 참조</span></button>
+      <button class="rb-big" data-ed="link" data-icon="link" title="하이퍼링크 (Ctrl+K 다음 H)"><span>하이퍼링크</span></button>
+    </div><div class="rb-label">참조</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="symbol" data-icon="symbol" title="문자표 (Ctrl+F10)" data-words="기호·원 문자·단위"><span>문자표</span></button>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="phrase" data-icon="phrase" title="상용구 (Alt+I)" data-words="준말 뒤에서 누르면 본말로, 글을 고르고 누르면 등록합니다"><span>상용구</span></button>
+        <button class="rb-sm" data-ed="phrases" data-icon="phrases" title="상용구 목록 (Ctrl+F3)" data-words="넣기·고치기·파일로 저장"><span>상용구 목록</span></button>
+        <button class="rb-sm" data-ed="date" data-icon="date" title="날짜/시간 (Ctrl+K 다음 F), 바로 넣기 (Ctrl+K 다음 D)" data-words="날짜/시간 (Ctrl+K 다음 F). 바로 넣기는 Ctrl+K 다음 D"><span>날짜/시간</span></button>
+      </div>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="ruby" data-icon="ruby" title="덧말 넣기" data-words="글자 위나 아래에 작은 글을 달기"><span>덧말</span></button>
+        <button class="rb-sm" data-ed="overlap" data-icon="overlap" title="글자 겹치기" data-words="글자를 동그라미·네모 안에 넣습니다"><span>글자 겹치기</span></button>
+      </div>
+      <button class="rb-big" data-ed="hanja" data-icon="hanja" title="한자로 바꾸기 (F9)" data-words="커서 앞의 한글을 한자로, 한자를 한글로"><span>한자</span></button>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="to-hangul" data-icon="tohangul" title="한글로 바꾸기 (Alt+F9)" data-words="고른 글의 한자를 모두 한글로"><span>한글로 바꾸기</span></button>
+        <button class="rb-sm" data-ed="hanja-mean" data-icon="hanjamean" title="한자 찾아 넣기 (Ctrl+Shift+F9)" data-words="뜻과 소리, 부수와 획수로 찾아 넣습니다"><span>한자 찾기</span></button>
+        <button class="rb-sm" data-ed="hanja-mine" data-icon="hanjamine" title="한자 낱말 등록" data-words="자주 쓰는 이름이나 낱말의 한자를 등록합니다"><span>한자 낱말 등록</span></button>
+      </div>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="romanize" data-icon="romanize" title="로마자·외래어 표기" data-words="한글을 로마자로 적고, 틀리기 쉬운 외래어를 알려 줍니다"><span>로마자 표기</span></button>
+        <button class="rb-sm" data-ed="calc-text" data-icon="calctext" title="고른 숫자 셈하기" data-words="본문에 적은 숫자의 합계·평균이나 셈식의 답을 넣습니다"><span>숫자 셈하기</span></button>
+      </div>
+    </div><div class="rb-label">글자</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="insert-file" data-icon="insertfile" title="문서 끼워 넣기" data-words="다른 한글 문서를 커서 자리에 넣습니다"><span>끼워 넣기</span></button>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="ccl" data-icon="ccl" title="CCL 넣기" data-words="저작물을 어떻게 써도 되는지 크리에이티브 커먼즈 조건을 적습니다"><span>CCL 넣기</span></button>
+        <button class="rb-sm" data-ed="kogl" data-icon="kogl" title="공공누리 넣기" data-words="공공저작물의 이용 조건을 적습니다"><span>공공누리 넣기</span></button>
+      </div>
+    </div><div class="rb-label">문서</div></div>
+  </div>
+  <div class="rb-panel" id="rb-format" role="tabpanel" aria-labelledby="rbt-format" hidden>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="style" data-icon="style" title="스타일 (F6)" data-words="고르기·만들기·고치기·지우기"><span>스타일</span></button>
+      <button class="rb-big" data-ed="charshape" data-icon="charshape" title="글자 모양 (Alt+L)" data-words="글꼴·크기·장평·자간·색"><span>글자 모양</span></button>
+      <button class="rb-big" data-ed="parashape" data-icon="parashape" title="문단 모양 (Alt+T)" data-words="정렬·여백·들여쓰기·줄 간격"><span>문단 모양</span></button>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="style-sets" data-icon="stylesets" title="스타일마당" data-words="바탕글·본문·개요의 모양을 한 번에 바꿉니다"><span>스타일마당</span></button>
+        <button class="rb-sm" data-ed="band" data-icon="band" title="문단 띠" data-words="문단 사이에 장식 선을 넣습니다"><span>문단 띠</span></button>
+      </div>
+    </div><div class="rb-label">모양</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="outlinenum" data-icon="outlinenum" title="개요 번호 모양" data-words="개요 스타일을 쓴 제목의 번호"><span>개요 번호 모양</span></button>
+      <button class="rb-big" data-ed="bullet" data-icon="bullet" title="글머리표 넣기·빼기 (Ctrl+Shift+Delete)"><span>글머리표</span></button>
+      <button class="rb-big" data-ed="numbering" data-icon="numbering" title="문단 번호 넣기·빼기 (Ctrl+Shift+Insert)"><span>문단 번호</span></button>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="heads" data-icon="heads" title="글머리표·문단 번호 모양 (Ctrl+K 다음 N)" data-words="글머리표·문단 번호 모양 고르기 (Ctrl+K 다음 N)"><span>모양 고르기</span></button>
+        <button class="rb-sm" data-ed="number-restart" data-icon="newnum" title="문단 번호 새로 시작 (Alt+Shift+Insert)" data-words="여기부터 문단 번호를 1부터 새로 매깁니다 (Alt+Shift+Insert)"><span>새 번호로 시작</span></button>
+      </div>
+    </div><div class="rb-label">개요·글머리표·번호</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="level-up" data-icon="levelup" title="한 수준 위로 (Ctrl+숫자판 +)"><span>한 수준 위로</span></button>
+      <button class="rb-big" data-ed="level-down" data-icon="leveldown" title="한 수준 아래로 (Ctrl+숫자판 -)"><span>한 수준 아래로</span></button>
+    </div><div class="rb-label">수준</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="dropcap" data-icon="dropcap" title="문단 첫 글자 장식" data-words="첫 글자를 두세 줄 크기로 키우기"><span>첫 글자 장식</span></button>
+      <button class="rb-big" data-ed="brush" data-icon="brush" title="모양 복사 (Alt+C)" data-words="커서 자리의 모양을 담아 두고, 글이나 셀을 고른 뒤 다시 누르면 입힙니다"><span>모양 복사</span></button>
+    </div><div class="rb-label">꾸미기</div></div>
+  </div>
+  <div class="rb-panel" id="rb-pagetab" role="tabpanel" aria-labelledby="rbt-pagetab" hidden>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="pagesetup" data-icon="pagesetup" title="편집 용지 (F7)" data-words="용지 종류·방향·여백·제본"><span>편집 용지</span></button>
+      <button class="rb-big" data-ed="portrait" data-icon="portrait" title="세로" data-words="지금 구역의 용지를 세로로 놓습니다"><span data-en="Portrait">세로</span></button>
+      <button class="rb-big" data-ed="landscape" data-icon="landscape" title="가로" data-words="지금 구역의 용지를 가로로 놓습니다"><span data-en="Landscape">가로</span></button>
+      <button class="rb-big" data-ed="margins" data-icon="margins" title="쪽 여백" data-words="많이 쓰는 여백에서 고르거나 직접 적습니다"><span>쪽 여백</span></button>
+    </div><div class="rb-label">용지</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="master" data-icon="masterpage" title="바탕쪽" data-words="쪽마다 똑같이 깔리는 글"><span>바탕쪽</span></button>
+      <button class="rb-big" data-ed="header" data-icon="header" title="머리말 (Ctrl+N 다음 H)" data-words="쪽마다 위에 나오는 글"><span>머리말</span></button>
+      <button class="rb-big" data-ed="footer" data-icon="footer" title="꼬리말" data-words="쪽마다 아래에 나오는 글"><span>꼬리말</span></button>
+      <button class="rb-big" data-ed="headset" data-icon="headset" title="머리말/꼬리말 마당" data-words="쪽 번호와 글이 든 모양에서 고릅니다"><span>머리말 마당</span></button>
+      <button class="rb-big" data-ed="pageborder" data-icon="pageborder" title="쪽 테두리/배경" data-words="쪽 둘레의 선과 바탕색"><span>쪽 테두리</span></button>
+      <button class="rb-big" data-ed="pagenum" data-icon="pagenum" title="쪽 번호 매기기 (Ctrl+N 다음 P)"><span>쪽 번호</span></button>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="newnum" data-icon="newnum" title="쪽 번호 새로 시작" data-words="커서가 있는 쪽부터 쪽 번호를 새로 매깁니다"><span>새 번호로 시작</span></button>
+        <button class="rb-sm" data-ed="pagehide" data-icon="pagehide" title="현재 쪽만 감추기 (Ctrl+N 다음 S)" data-words="표지에서 머리말·쪽 번호를 뺍니다"><span>현재 쪽만 감추기</span></button>
+        <button class="rb-sm" data-ed="linenum" data-icon="linenum" title="줄 번호" data-words="본문 줄마다 왼쪽에 번호를 달기"><span>줄 번호</span></button>
+      </div>
+    </div><div class="rb-label">쪽 꾸미기</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="pagebreak" data-icon="pagebreak" title="쪽 나누기 (Ctrl+Enter)"><span>쪽 나누기</span></button>
+      <button class="rb-big" data-ed="colbreak" data-icon="colbreak" title="단 나누기 (Ctrl+Shift+Enter)" data-words="커서 뒤를 다음 단으로 넘기기"><span>단 나누기</span></button>
+    </div><div class="rb-label" data-en="Breaks">나누기</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="columns" data-icon="columns" title="단" data-words="지금 구역을 여러 단으로 나눕니다"><span>단</span></button>
+      <button class="rb-big" data-ed="multicol" data-icon="multicol" title="단 설정 나누기" data-words="커서 뒤부터 단의 수를 다르게 할 수 있습니다"><span>단 설정 나누기</span></button>
+    </div><div class="rb-label">단</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="section" data-icon="section" title="구역 나누기 (Alt+Shift+Enter)" data-words="여기부터 용지·머리말을 다르게 할 수 있습니다"><span>구역 나누기</span></button>
+        <button class="rb-sm" data-ed="section-join" data-icon="sectionjoin" title="구역 합치기" data-words="지금 구역을 앞 구역에 합치기, 용지와 머리말은 앞 구역을 따릅니다"><span>구역 합치기</span></button>
+        <button class="rb-sm" data-ed="sectionset" data-icon="sectionset" title="구역 설정" data-words="시작 번호, 첫 쪽에서 감출 것, 글자 방향(세로쓰기)"><span>구역 설정</span></button>
+      </div>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="page-copy" data-icon="pagecopy" title="쪽 복사하기" data-words="커서가 있는 쪽을 바로 뒤에 한 번 더 넣습니다"><span>쪽 복사하기</span></button>
+        <button class="rb-sm" data-ed="page-del" data-icon="pagedel" title="쪽 지우기" data-words="커서가 있는 쪽의 본문을 지웁니다"><span>쪽 지우기</span></button>
+      </div>
+    </div><div class="rb-label">구역</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="labels" data-icon="labels" title="라벨 문서" data-words="만들기: 이름표 용지에 맞춘 새 문서"><span>라벨 문서</span></button>
+        <button class="rb-sm" data-ed="manuscript" data-icon="manuscript" title="원고지 새 문서" data-words="한 칸에 한 글자씩"><span>원고지</span></button>
+        <button class="rb-sm" data-ed="madang" data-icon="madang" title="문서마당 (Ctrl+Alt+N)" data-words="서식을 골라 새 문서를 만듭니다"><span>문서마당</span></button>
+      </div>
+    </div><div class="rb-label">새 문서</div></div>
+  </div>
+  <div class="rb-panel" id="rb-security" role="tabpanel" aria-labelledby="rbt-security" hidden>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="password" data-icon="lockdoc" title="문서 암호" data-words="암호를 알아야 열 수 있게 해요(HWPX)"><span>문서 암호</span></button>
+      <button class="rb-big" data-ed="write-password" data-icon="lockwrite" title="쓰기 암호" data-words="누구나 볼 수 있지만 암호를 알아야 고칠 수 있게 해요(HWPX)"><span>쓰기 암호</span></button>
+      <button class="rb-big" data-ed="distribute" data-icon="distdoc" title="배포용 문서로 저장" data-words="받는 사람이 보기만 할 수 있는 HWP를 새로 만듭니다"><span>배포용 저장</span></button>
+    </div><div class="rb-label">문서</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="privacy" data-icon="privacy" title="개인 정보 가리기" data-words="주민등록번호·전화번호·전자 우편 같은 글을 찾아 가립니다"><span>개인 정보 가리기</span></button>
+    </div><div class="rb-label">개인 정보</div></div>
+  </div>
+  <div class="rb-panel" id="rb-review" role="tabpanel" aria-labelledby="rbt-review" hidden>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="compare" data-icon="compare" title="문서 비교" data-words="두 한글 문서의 다른 곳을 찾습니다"><span>문서 비교</span></button>
+    </div><div class="rb-label">비교</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="track-record" data-icon="track-rec" aria-pressed="false" title="변경 내용 추적" data-words="켜 두면 넣고 지운 글과 표·그림을 이름·때와 함께 남깁니다"><span>변경 내용 추적</span></button>
+      <button class="rb-big" data-ed="track-list" data-icon="track" title="변경 내용 목록" data-words="기록을 모아 보고 받아들이거나 되돌립니다"><span>변경 내용 목록</span></button>
+      <button class="rb-big" data-ed="track-accept" data-icon="track-accept" title="받아들이기" data-words="커서 자리의 변경을 받아들이고 다음 변경으로 갑니다"><span>받아들이기</span></button>
+      <button class="rb-big" data-ed="track-reject" data-icon="track-reject" title="변경 되돌리기" data-words="커서 자리의 변경을 고치기 전으로 되돌리고 다음 변경으로 갑니다"><span>변경 되돌리기</span></button>
+      <button class="rb-big" data-ed="track-prev" data-icon="track-prev" title="이전 변경" data-words="으로 갑니다"><span>이전 변경</span></button>
+      <button class="rb-big" data-ed="track-next" data-icon="track-next" title="다음 변경" data-words="으로 갑니다"><span>다음 변경</span></button>
+      <button class="rb-big" data-ed="track-changes" data-icon="compare" title="정리한 새 문서" data-words="고른 대로 정리한 문서를 새 탭에 엽니다. 머리말·각주의 변경도 정리합니다"><span>정리한 새 문서</span></button>
+    </div><div class="rb-label">변경 추적</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="memo" data-icon="memo" title="메모" data-words="고른 글에 쪽지를 달기"><span>새 메모</span></button>
+    </div><div class="rb-label">메모</div></div>
+  </div>
+  <div class="rb-panel" id="rb-tools" role="tabpanel" aria-labelledby="rbt-tools" hidden>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="spell" data-icon="spell" title="맞춤법 검사 (F8)" data-words="틀린 곳을 하나씩 보며 고칩니다"><span>맞춤법</span></button>
+    </div><div class="rb-label">언어</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="merge" data-icon="mailmerge" title="메일 머지 만들기 (Alt+M)" data-words="엑셀·CSV 자료로 사람마다 다른 문서를 만듭니다"><span>메일 머지</span></button>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="merge-mark" data-icon="mergemark" title="메일 머지 표시 달기" data-words="자료가 들어갈 자리를 정합니다"><span>머지 표시 달기</span></button>
+        <button class="rb-sm" data-ed="address-book" data-icon="addressbook" title="주소록" data-words="메일 머지에 쓸 사람들을 적어 둡니다"><span>주소록</span></button>
+      </div>
+    </div><div class="rb-label">메일 머지</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="toc" data-icon="toc" title="차례 만들기" data-words="제목·표·그림의 쪽 번호를 모아 적습니다"><span>차례</span></button>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="title-mark" data-icon="titlemark" title="제목 차례 표시" data-words="문단을 차례에 넣거나 뺍니다"><span>제목 차례 표시</span></button>
+        <button class="rb-sm" data-ed="refs-update" data-icon="refreshrefs" title="차례·참조 새로 고침" data-words="차례와 상호 참조의 번호·쪽을 지금 문서에 맞춥니다"><span>차례·참조 새로 고침</span></button>
+      </div>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="indexmark" data-icon="indexmark" title="찾아보기 표시 (Ctrl+K 다음 I)" data-words="찾아보기에 넣을 낱말에 표시를 달기"><span>찾아보기 표시</span></button>
+        <button class="rb-sm" data-ed="index" data-icon="index" title="찾아보기 만들기" data-words="표시한 낱말과 쪽 번호를 모아 커서 자리에 넣습니다"><span>찾아보기 만들기</span></button>
+      </div>
+      <button class="rb-big" data-ed="sources" data-icon="sources" title="참고 문헌" data-words="자료를 모아 두고 인용과 목록을 넣습니다"><span>참고 문헌</span></button>
+    </div><div class="rb-label">차례·찾아보기</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="stats" data-icon="stats" title="문서 통계" data-words="글자·낱말·줄·원고지 수"><span>문서 통계</span></button>
+      <button class="rb-big" data-cmd="settings" data-icon="settings" title="환경 설정 (Ctrl+,)"><span>환경 설정</span></button>
+    </div><div class="rb-label">문서</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="macro" data-icon="macro" title="매크로 실행 (Alt+Shift+L)" data-words="기록해 둔 일을 다시 하거나 고칩니다"><span>매크로 실행</span></button>
+      <button class="rb-big" data-ed="macro-rec" data-icon="macrorec" title="매크로 기록 (Alt+Shift+H, 중지 Alt+Shift+X)" data-words="글쇠와 도구 단추로 하는 일을 기록합니다"><span>매크로 기록</span></button>
+    </div><div class="rb-label">매크로</div></div>
+  </div>
+  <div class="rb-panel" id="rb-table" role="tabpanel" aria-labelledby="rbt-table" hidden>
+    <div class="rb-group"><div class="rb-items">
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="row-above" data-icon="rowabove" title="위에 줄" data-words="위쪽에 줄 추가하기"><span>위에 줄</span></button>
+        <button class="rb-sm" data-ed="row-below" data-icon="rowbelow" title="아래쪽에 줄 추가하기 (Ctrl+Enter)"><span>아래에 줄</span></button>
+      </div>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="col-left" data-icon="colleft" title="왼쪽에 칸" data-words="추가하기"><span>왼쪽에 칸</span></button>
+        <button class="rb-sm" data-ed="col-right" data-icon="colright" title="오른쪽에 칸" data-words="추가하기"><span>오른쪽에 칸</span></button>
+      </div>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="row-delete" data-icon="rowdel" title="줄 지우기 (Ctrl+Backspace)"><span>줄 지우기</span></button>
+        <button class="rb-sm" data-ed="col-delete" data-icon="coldel" title="칸 지우기"><span>칸 지우기</span></button>
+        <button class="rb-sm" data-ed="table-delete" data-icon="tabledel" title="표 지우기"><span>표 지우기</span></button>
+      </div>
+    </div><div class="rb-label">줄·칸</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="cell-merge" data-icon="cellmerge" title="셀 합치기 (셀을 고르고 M)"><span>합치기</span></button>
+      <button class="rb-big" data-ed="cell-split" data-icon="cellsplit" title="셀 나누기 (셀을 고르고 S)"><span>나누기</span></button>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="same-height" data-icon="sameheight" title="셀 높이를 같게 (셀을 고르고 H)"><span>높이 같게</span></button>
+        <button class="rb-sm" data-ed="same-width" data-icon="samewidth" title="셀 너비를 같게 (셀을 고르고 W)"><span>너비 같게</span></button>
+      </div>
+    </div><div class="rb-label">셀</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="cell-props" data-icon="cellprops" title="표/셀 속성 (셀을 고르고 P)"><span>표/셀 속성</span></button>
+      <button class="rb-big" data-ed="table-looks" data-icon="tablelooks" title="표마당" data-words="표의 선·배경·글자를 한꺼번에 꾸미기"><span>표마당</span></button>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="cell-border" data-icon="cellborder" title="셀 테두리 (셀을 고르고 L)"><span>테두리</span></button>
+        <button class="rb-sm" data-ed="cell-fill" data-icon="cellfill" title="셀 배경 (셀을 고르고 C)"><span>배경</span></button>
+      </div>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="shade-up" data-icon="shadeup" title="음영 진하게" data-words="고른 셀이나 도형의 색을 한 단계씩 진하게"><span data-en="Darker">진하게</span></button>
+        <button class="rb-sm" data-ed="shade-down" data-icon="shadedown" title="음영 옅게" data-words="고른 셀이나 도형의 색을 한 단계씩 옅게"><span>옅게</span></button>
+      </div>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="cell-diagonal" data-icon="celldiag" title="대각선" data-words="셀 대각선·중심선"><span>대각선</span></button>
+        <button class="rb-sm" data-ed="valign" data-icon="cellalign" title="세로 맞춤" data-words="셀 안 글의 세로 자리: 위·가운데·아래"><span>세로 맞춤</span></button>
+      </div>
+    </div><div class="rb-label">모양</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-ed="calc-menu" data-icon="calc" title="계산식" data-words="·합계·평균·쉼표"><span>계산식</span></button>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="autofill" data-icon="autofill" title="자동 채우기 (셀을 고르고 A)" data-words="앞 셀을 보고 이어서 채우기 (셀을 고르고 A)"><span>자동 채우기</span></button>
+      </div>
+    </div><div class="rb-label">계산</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="table-split" data-icon="tablesplit" title="표 나누기 (Ctrl+N, A)" data-words="커서가 있는 줄부터 새 표로 (Ctrl+N, A)"><span>표 나누기</span></button>
+        <button class="rb-sm" data-ed="table-join" data-icon="tablejoin" title="표 붙이기 (Ctrl+N, Z)" data-words="바로 아래 표를 이어 붙이기 (Ctrl+N, Z)"><span>표 붙이기</span></button>
+      </div>
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="table-transpose" data-icon="transpose" title="줄/칸 바꾸기" data-words="줄과 칸을 서로 바꾸기"><span>줄/칸 바꾸기</span></button>
+        <button class="rb-sm" data-ed="table-caption" data-icon="caption" title="캡션 (Ctrl+N, C)" data-words="표 번호와 설명 (Ctrl+N, C)"><span>캡션</span></button>
+      </div>
+    </div><div class="rb-label">표</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <div class="rb-col">
+        <button class="rb-sm" data-ed="select-cell" data-icon="cellblock" title="셀 고르기 (F5)" data-words="셀 고르기 (F5, 두 번 누르면 화살표로 늘리기, Ctrl+누르기로 띄엄띄엄)"><span>셀 고르기</span></button>
+        <button class="rb-sm" data-ed="select-table" data-icon="selectall" title="셀 전체 (F5 세 번)" data-words="표의 모든 셀 고르기 (F5 세 번)"><span>셀 전체</span></button>
+        <button class="rb-sm" data-ed="select-object" data-icon="tableobj" title="표 고르기 (F11)" data-words="표를 통째로 고르기 (F11, 또는 바깥 테두리 누르기)"><span>표 고르기</span></button>
+      </div>
+    </div><div class="rb-label">고르기</div></div>
+  </div>
+  <div class="rb-panel" id="rb-archive" role="tabpanel" aria-labelledby="rbt-archive" hidden>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-arc="all" data-icon="unpack" title="모두 풀기" data-words="풀 자리는 설정에서 정합니다. 처음에는 흩어질 파일이면 새 폴더를 만들어 풉니다"><span>모두 풀기</span></button>
+      <button class="rb-big" data-arc="some" data-icon="unpacksome" title="고른 것 풀기 (Ctrl+E)"><span>고른 것 풀기</span></button>
+      <div class="rb-col" data-app>
+        <button class="rb-sm" data-arc="here" title="압축 파일 옆에" data-words="압축 파일이 있는 폴더에 그대로 풉니다"><span>압축 파일 옆에</span></button>
+        <button class="rb-sm" data-arc="folder" title="파일 이름 폴더에" data-words="압축 파일 이름의 폴더를 만들어 풉니다"><span>파일 이름 폴더에</span></button>
+        <button class="rb-sm" data-arc="to"><span>다른 폴더에…</span></button>
+      </div>
+    </div><div class="rb-label">풀기</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-arc="open" data-icon="open" title="고른 것 열기 (Enter)" data-words="문서와 사진은 새 탭으로, 다른 파일은 이 PC의 기본 앱으로 엽니다"><span>열기</span></button>
+    </div><div class="rb-label">열기</div></div>
+    <div class="rb-group" data-app><div class="rb-items">
+      <button class="rb-big" data-arc="add" data-icon="insertfile" title="파일 넣기" data-words="지금 보는 폴더에 넣습니다. 끌어다 놓아도 됩니다 (ZIP)"><span>파일 넣기</span></button>
+      <button class="rb-big" data-arc="add-folder" data-icon="folderadd" title="폴더 넣기" data-words="폴더를 통째로 넣습니다 (ZIP)"><span>폴더 넣기</span></button>
+      <button class="rb-big" data-arc="rename" data-icon="textedit" title="이름 바꾸기 (F2)" data-words="이름 바꾸기 (F2, ZIP)"><span>이름 바꾸기</span></button>
+      <button class="rb-big" data-arc="remove" data-icon="del" title="지우기 (Delete)" data-words="고른 것을 압축 파일에서 지우기 (Delete, ZIP)"><span>지우기</span></button>
+    </div><div class="rb-label">고치기</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-arc="test" data-icon="arctest" title="검사" data-words="깨진 곳이 없는지 끝까지 풀어 보기만 합니다"><span>검사</span></button>
+      <button class="rb-big" data-arc="hash" data-icon="checksum" title="체크섬" data-words="받은 파일이 보낸 것과 같은지 견주는 값(CRC32·MD5·SHA-1·SHA-256)" data-app><span>체크섬</span></button>
+      <button class="rb-big" data-arc="info" data-icon="info" title="정보" data-words="형식, 크기, 설명"><span>정보</span></button>
+    </div><div class="rb-label" data-en="Check">확인</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-arc="pack" data-icon="archive" title="새로 압축" data-words="파일과 폴더를 ZIP·7Z 하나로 묶기"><span>새로 압축</span></button>
+    </div><div class="rb-label">만들기</div></div>
+  </div>
+  <div class="rb-panel" id="rb-photo" role="tabpanel" aria-labelledby="rbt-photo" hidden>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-pic="edit:crop" data-icon="crop" title="자르기"><span>자르기</span></button>
+      <button class="rb-big" data-pic="edit:hide" data-icon="facehide" title="가리기"><span>가리기</span></button>
+      <button class="rb-big" data-pic="edit:text" data-icon="textbox" title="글상자"><span>글상자</span></button>
+      <button class="rb-big" data-pic="edit:arrow" data-icon="arrowmark" title="화살표"><span>화살표</span></button>
+      <button class="rb-big" data-pic="edit:box" data-icon="boxmark" title="네모"><span>네모</span></button>
+    </div><div class="rb-label">고치기</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-pic="edit:faces" data-icon="privacy" title="얼굴 찾아 가리기"><span>얼굴</span></button>
+      <button class="rb-big" data-pic="edit:names" data-icon="ocr" title="글자 찾아 가리기"><span data-en="Text">글자</span></button>
+    </div><div class="rb-label">찾아 가리기</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-pic="left" data-icon="rotl" title="왼쪽으로 돌리기 (Shift+R)"><span>왼쪽으로</span></button>
+      <button class="rb-big" data-pic="right" data-icon="rotr" title="오른쪽으로 돌리기 (R)"><span>오른쪽으로</span></button>
+    </div><div class="rb-label">돌리기</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-pic="tool:photos" data-icon="photos" title="사진 줄이기·바꾸기"><span>줄이기·바꾸기</span></button>
+      <button class="rb-big" data-pic="tool:img2pdf" data-icon="img2pdf" title="이미지 → PDF"><span>이미지 → PDF</span></button>
+      <button class="rb-big" data-pic="tool:album" data-icon="album" title="활동 사진첩"><span>사진첩</span></button>
+    </div><div class="rb-label" data-en="Convert">바꾸기</div></div>
+  </div>
+  <div class="rb-panel" id="rb-files" role="tabpanel" aria-labelledby="rbt-files" hidden>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-cmd="to-pdf" data-icon="topdf" title="한글·워드 → PDF" data-words="PDF로 변환: HWP·HWPX·DOCX를 PDF로 (여러 파일·폴더, 한 PDF로 합치기)"><span>한글·워드 → PDF</span></button>
+    </div><div class="rb-label">PDF 변환</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-tool="merge" data-icon="merge" title="PDF 합치기" data-words="여러 PDF를 차례대로 한 파일로"><span>PDF 합치기</span></button>
+      <button class="rb-big" data-tool="pages" data-icon="pages" title="페이지 편집" data-words="PDF를 열어 페이지 지우기·순서 바꾸기·돌리기"><span>페이지 편집</span></button>
+    </div><div class="rb-label">PDF 엮기</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-tool="pdf2img" data-icon="pdf2img" title="PDF → 이미지" data-words="PDF 페이지를 PNG·JPG 이미지로"><span>PDF → 이미지</span></button>
+      <button class="rb-big" data-tool="img2pdf" data-icon="img2pdf" title="이미지 → PDF" data-words="사진·스캔 이미지 여러 장을 한 PDF로"><span>이미지 → PDF</span></button>
+    </div><div class="rb-label">PDF와 이미지</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-tool="encrypt" data-icon="lock" title="암호 설정" data-words="열 때 암호를 묻는 PDF로 (AES-256)"><span>암호 설정</span></button>
+      <button class="rb-big" data-tool="shrink" data-icon="shrink" title="용량 줄이기" data-words="PDF·HWP·HWPX 용량 줄이기"><span>용량 줄이기</span></button>
+    </div><div class="rb-label">PDF 암호·용량</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-tool="pdf2hwp" data-icon="pdf2hwp" title="PDF → 한글·워드 (실험)" data-words="PDF를 한글·워드 문서(HWPX·DOCX)로 변환"><span>PDF → 한글·워드</span></button>
+    </div><div class="rb-label">PDF (실험)</div></div>
+    <div class="rb-group" data-format="archive"><div class="rb-items">
+      <button class="rb-big" id="btn-unpack" data-icon="unpack" title="압축 파일 열기" data-words="압축 파일을 풀지 않고 안을 보고, 문서를 바로 열고, 골라서 풉니다 (ZIP·7Z·RAR·EGG·ALZ 등)"><span>압축 파일 열기</span></button>
+      <button class="rb-big" data-tool="pack" data-icon="archive" title="새로 압축" data-words="여러 파일이나 폴더를 ZIP·7Z 하나로 압축합니다. 암호를 걸고 크기로 나눌 수 있습니다"><span>새로 압축</span></button>
+    </div><div class="rb-label">압축</div></div>
+    <div class="rb-group" data-format="photo"><div class="rb-items">
+      <button class="rb-big" data-tool="photos" data-icon="photos" title="줄이기·바꾸기" data-words="사진 여러 장의 크기를 줄이고 형식과 이름을 한꺼번에 바꿉니다. 아이폰 사진(HEIC)을 JPG로"><span>줄이기·바꾸기</span></button>
+      <button class="rb-big" data-tool="photo-hide" data-icon="facehide" title="가리기·꾸미기" data-words="사진에서 얼굴과 이름을 찾아 가리고, 자르고, 글과 화살표를 넣습니다"><span>가리기·꾸미기</span></button>
+      <button class="rb-big" data-tool="album" data-icon="album" title="활동 사진첩" data-words="사진 여러 장을 한 쪽에 모아 한글 문서나 PDF로 만듭니다"><span>활동 사진첩</span></button>
+    </div><div class="rb-label">사진</div></div>
+    <div class="rb-group" data-format="sound"><div class="rb-items">
+      <button class="rb-big" data-tool="sound" data-icon="sound" title="소리 자르기·잇기" data-words="소리를 듣고, 앞뒤를 자르고, 여러 개를 잇습니다. 점점 작게 하거나 크기를 고르게 하고 MP3로 바꿉니다"><span>소리 자르기·잇기</span></button>
+    </div><div class="rb-label">소리</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-cmd="find-files" data-icon="findfiles" title="문서 찾기" data-words="폴더 안의 한글·워드·PDF 문서를 그 안에 적힌 글로 찾습니다"><span>문서 찾기</span></button>
+      <button class="rb-big" data-cmd="checksum" data-icon="checksum" title="체크섬" data-words="받은 파일이 보낸 것과 같은지 견주는 값(CRC32·MD5·SHA-1·SHA-256)"><span>체크섬</span></button>
+      <button class="rb-big" data-cmd="settings" data-icon="settings" title="설정 (Ctrl+,)"><span>설정</span></button>
+    </div><div class="rb-label">파일·설정</div></div>
+  </div>
+  <div class="rb-panel" id="rb-help" role="tabpanel" aria-labelledby="rbt-help" hidden>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" id="btn-commands" data-icon="commandfind" title="명령 찾기 (Ctrl+Q Q)" data-words="하고 싶은 일을 이름으로 찾아 바로 하기 (Ctrl+Q Q)"><span>명령 찾기</span></button>
+      <button class="rb-big" id="btn-keys" data-icon="keys" title="단축키 목록" data-words="(Ctrl+F1은 도구 모음 접기)"><span>단축키</span></button>
+      <button class="rb-big" id="btn-docinfo" data-icon="info" title="문서 정보 (Ctrl+Q I)" disabled><span>문서 정보</span></button>
+      <button class="rb-big" id="btn-trouble" data-icon="stats" title="오류 로그" data-words="문제 알리기 버그 신고 문의 기록"><span>오류 로그</span></button>
+      <button class="rb-big" id="btn-about" data-icon="info" title="두루두루 정보" data-words="두루두루에 대하여" data-app-name><span data-app-name>두루두루 정보</span></button>
+    </div><div class="rb-label">도움말</div></div>
+  </div>
+  <div class="rb-panel" id="pdf-tools" role="tabpanel" aria-labelledby="rbt-page" hidden>
+    <div class="rb-group"><div class="rb-items rb-row">
+      <button id="pdf-undo" class="rb-icon" data-icon="undo" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기" disabled></button>
+      <button id="pdf-redo" class="rb-icon" data-icon="redo" title="다시 실행 (Ctrl+Shift+Z)" aria-label="다시 실행" disabled></button>
+    </div><div class="rb-label">되돌리기</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button id="pdf-rot-left" class="rb-big" data-icon="rotl" title="왼쪽으로" data-words="고른 페이지(없으면 지금 페이지)를 왼쪽으로 돌리기"><span>왼쪽으로</span></button>
+      <button id="pdf-rot-right" class="rb-big" data-icon="rotr" title="오른쪽으로" data-words="고른 페이지(없으면 지금 페이지)를 오른쪽으로 돌리기"><span>오른쪽으로</span></button>
+    </div><div class="rb-label">돌리기</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button id="pdf-delete" class="rb-big danger" data-icon="del" aria-pressed="false" title="페이지 지우기 (Delete)" data-words="지울 페이지를 여러 개 골라 지우기 (Delete)"><span class="lbl">페이지 지우기</span></button>
+      <button id="pdf-extract" class="rb-big" data-icon="extract" aria-pressed="false" title="페이지 선택 저장" data-words="여러 페이지를 골라 새 PDF로 저장"><span>페이지 선택 저장</span></button>
+      <div id="pdf-pick" class="pdf-pick" role="group" aria-label="페이지 고르기" hidden>
+        <button id="pdf-pick-all" class="rb-big" data-icon="selectall" title="모두 고르기 (Ctrl+A)" data-words="모든 페이지 고르기·풀기 (Ctrl+A)"><span>모두 고르기</span></button>
+        <div class="pdf-pick-act"><div><button id="pdf-pick-go" class="primary">지우기</button><button id="pdf-pick-cancel" title="고르기 취소 (Esc)" data-words="고르기 그만두기 (Esc)">취소</button></div><p id="pdf-pick-say" aria-live="polite"></p></div>
+      </div>
+      <button id="pdf-merge" class="rb-big" data-icon="addpdf" title="다른 파일 붙이기" data-words="다른 PDF나 그림 파일을 맨 앞·맨 뒤·원하는 페이지 뒤에 붙이기"><span>다른 파일 붙이기</span></button>
+    </div><div class="rb-label">페이지</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button id="mk-number" class="rb-big" data-icon="pagenum" title="쪽 번호" data-words="쪽마다 번호 넣기"><span>쪽 번호</span></button>
+      <button id="mk-water" class="rb-big" data-icon="watermark" title="워터마크" data-words="쪽마다 옅은 글이나 그림 넣기"><span>워터마크</span></button>
+      <button id="mk-crop" class="rb-big" data-icon="crop" title="여백 자르기" data-words="쪽 둘레의 여백 자르기"><span>여백 자르기</span></button>
+    </div><div class="rb-label">쪽 꾸미기</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-tool="pdf2img" data-icon="pdf2img" title="PDF → 이미지" data-words="이 PDF의 페이지를 PNG·JPG 이미지로"><span>PDF → 이미지</span></button>
+      <button class="rb-big" data-tool="encrypt" data-icon="lock" title="암호 설정" data-words="열 때 암호를 묻는 PDF를 새 파일로"><span>암호 설정</span></button>
+      <button class="rb-big" data-tool="pdf2hwp" data-icon="pdf2hwp" title="PDF → 한글·워드 (실험)" data-words="이 PDF를 한글·워드 문서로 변환"><span>PDF → 한글·워드</span></button>
+    </div><div class="rb-label">변환·보호</div></div>
+    <div class="rb-note"><span>고른 페이지: <b id="sel-count">0</b></span></div>
+  </div>
+  <div class="rb-panel" id="rb-slide" role="tabpanel" aria-labelledby="rbt-slide" hidden>
+  </div>
+  <!-- PDF의 편집과 주석. 되돌리기(mk-back)와 모양(mk-look)은 하나를 두 탭이 함께 쓴다(src/main.js selectRibbon) -->
+  <div class="rb-panel" id="rb-pdfedit" role="tabpanel" aria-labelledby="rbt-pdfedit" hidden>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-mk="edit" data-icon="textedit" aria-pressed="false" title="글 고치기 (실험)" data-words="PDF에 있는 글을 눌러 고치고, 끌어서 옮기기"><span>글 고치기</span></button>
+      <button class="rb-big" data-mk="rd" data-icon="redact" aria-pressed="false" title="가리기" data-words="없앨 글이나 자리를 끌어서 표시하기"><span>가리기</span></button>
+      <button id="mk-redact" class="rb-big" data-icon="redactsave" title="가리고 저장" data-words="표시한 곳을 파일에서 없앤 새 PDF로 저장"><span>가리고 저장</span></button>
+    </div><div class="rb-label">내용 고치기</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-mk="text" data-icon="textbox" aria-pressed="false" title="글 쓰기" data-words="빈 곳에 글 쓰기"><span>글 쓰기</span></button>
+      <button class="rb-big" data-mk="check" data-icon="checkmark" aria-pressed="false" title="체크 표시"><span>체크</span></button>
+      <button class="rb-big" data-mk="cross" data-icon="crossmark" aria-pressed="false" title="가위표"><span>가위표</span></button>
+      <button class="rb-big" data-mk="circle" data-icon="circlemark" aria-pressed="false" title="동그라미"><span>동그라미</span></button>
+      <button class="rb-big" data-mk="img" data-icon="sign" aria-pressed="false" title="서명·도장 그림" data-words="서명이나 도장 그림 놓기(전자 서명은 아닙니다)"><span>서명·도장</span></button>
+    </div><div class="rb-label">채우기</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button id="mk-ocr" class="rb-big" data-icon="ocr" title="스캔 글자 읽기" data-words="스캔한 쪽의 글자를 이 PC 안에서 읽어 찾고 복사할 수 있게"><span>스캔 글자 읽기</span></button>
+    </div><div class="rb-label">글자</div></div>
+  </div>
+  <div class="rb-panel" id="rb-mark" role="tabpanel" aria-labelledby="rbt-mark" hidden>
+    <div class="rb-group" id="mk-back"><div class="rb-items rb-row">
+      <button id="mk-undo" class="rb-icon" data-icon="undo" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기" disabled></button>
+      <button id="mk-redo" class="rb-icon" data-icon="redo" title="다시 실행 (Ctrl+Shift+Z)" aria-label="다시 실행" disabled></button>
+    </div><div class="rb-label">되돌리기</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-mk="hl" data-icon="marker" aria-pressed="false" title="형광펜" data-words="고른 글에 형광펜. 글이 없는 곳은 네모로 칠합니다"><span>형광펜</span></button>
+      <button class="rb-big" data-mk="ul" data-icon="underline" aria-pressed="false" title="밑줄" data-words="고른 글에 밑줄"><span>밑줄</span></button>
+      <button class="rb-big" data-mk="st" data-icon="strike" aria-pressed="false" title="취소선" data-words="고른 글에 취소선"><span>취소선</span></button>
+    </div><div class="rb-label">글에 표시</div></div>
+    <div class="rb-group"><div class="rb-items">
+      <button class="rb-big" data-mk="note" data-icon="memo" aria-pressed="false" title="메모" data-words="누른 곳에 메모 붙이기"><span>메모</span></button>
+      <button class="rb-big" data-mk="ink" data-icon="pen" aria-pressed="false" title="펜" data-words="마우스·펜·손가락으로 그리기"><span>펜</span></button>
+      <button class="rb-big" data-mk="erase" data-icon="eraser" aria-pressed="false" title="지우개" data-words="넣은 표시를 문질러 지우기"><span>지우개</span></button>
+    </div><div class="rb-label">메모·그리기</div></div>
+    <div class="rb-group" id="mk-look"><div class="rb-items rb-row">
+      <button id="mk-color" class="rb-icon mk-color" title="색" aria-label="색"><i></i></button>
+      <div class="rb-stack"><select id="mk-width" title="펜 굵기" aria-label="펜 굵기"><option value="1">얇게</option><option value="2">보통</option><option value="4" data-en="Thick">굵게</option><option value="8">아주 굵게</option></select>
+      <select id="mk-size" title="글자 크기" aria-label="글자 크기"><option value="8">8pt</option><option value="10">10pt</option><option value="12">12pt</option><option value="14">14pt</option><option value="18">18pt</option><option value="24">24pt</option><option value="36">36pt</option></select></div>
+      <button id="mk-delete" class="rb-icon" data-icon="del" title="고른 표시 지우기 (Delete)" aria-label="고른 표시 지우기" disabled></button>
+    </div><div class="rb-label">모양</div></div>
+  </div>
+  <!-- 서식 도구 줄(편집 탭일 때): 되돌리기 | 스타일 | 글꼴 묶음 | 글꼴 | 크기 | 굵게·기울임·밑줄·취소선 | 글자 색 | 정렬 | 줄 간격 -->
+  <div id="fmt-bar" class="fmt-bar off" role="toolbar" aria-label="서식 도구" hidden>
+    <button id="fb-undo" class="fb-btn" data-ed="undo" data-icon="undo" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기"></button>
+    <button id="fb-redo" class="fb-btn" data-ed="redo" data-icon="redo" title="다시 실행 (Ctrl+Shift+Z)" aria-label="다시 실행"></button>
+    <span class="fb-sep" aria-hidden="true"></span>
+    <select id="fb-style" class="fb-style" title="스타일 (F6)" aria-label="스타일"></select>
+    <select id="fb-lang" class="fb-lang" title="글꼴 묶음" aria-label="글꼴 묶음">
+      <option value="-1">대표</option><option value="0">한글</option><option value="1">영문</option><option value="2">한자</option><option value="3">일어</option><option value="4">외국어</option><option value="5">기호</option><option value="6">사용자</option>
+    </select>
+    <span class="fb-fontwrap">
+      <button id="fb-font" class="fb-font" aria-haspopup="listbox" aria-expanded="false" title="글꼴"></button>
+      <div id="fb-font-pop" class="fb-font-pop" hidden>
+        <input id="fb-font-input" placeholder="글꼴 이름 찾기·적기" aria-label="글꼴 이름" autocomplete="off" />
+        <ul id="fb-font-list" role="listbox" aria-label="글꼴"></ul>
+      </div>
+    </span>
+    <span class="fb-size nb"></span>
+    <span class="fb-sep" aria-hidden="true"></span>
+    <button class="fb-btn" data-ed="bold" data-icon="bold" title="굵게 (Ctrl+B)" aria-label="굵게" aria-pressed="false"></button>
+    <button class="fb-btn" data-ed="italic" data-icon="italic" title="기울임 (Ctrl+I)" aria-label="기울임" aria-pressed="false"></button>
+    <button class="fb-btn" data-ed="underline" data-icon="underline" title="밑줄 (Ctrl+U)" aria-label="밑줄" aria-pressed="false"></button>
+    <button class="fb-btn" data-ed="strikethrough" data-icon="strike" title="취소선" aria-label="취소선" aria-pressed="false"></button>
+    <span class="fb-color"><button id="fb-color-apply" class="fb-btn" data-icon="textcolor" title="글자 색 입히기" aria-label="글자 색 입히기"></button><button id="fb-color" class="fb-drop" title="글자 색 고르기" aria-label="글자 색 고르기" aria-haspopup="dialog">▾</button></span>
+    <span class="fb-color"><button id="fb-mark-apply" class="fb-btn" data-icon="marker" title="형광펜 칠하기" aria-label="형광펜 칠하기" style="--swatch:#ffff00"></button><button id="fb-mark" class="fb-drop" title="형광펜 색 고르기" aria-label="형광펜 색 고르기" aria-haspopup="dialog">▾</button></span>
+    <span class="fb-sep" aria-hidden="true"></span>
+    <button class="fb-btn" data-ed="align-justify" data-icon="alignjustify" title="양쪽 정렬 (Ctrl+Shift+M)" aria-label="양쪽 정렬" aria-pressed="false"></button>
+    <button class="fb-btn" data-ed="align-left" data-icon="alignleft" title="왼쪽 정렬 (Ctrl+Shift+L)" aria-label="왼쪽 정렬" aria-pressed="false"></button>
+    <button class="fb-btn" data-ed="align-center" data-icon="aligncenter" title="가운데 정렬 (Ctrl+Shift+C)" aria-label="가운데 정렬" aria-pressed="false"></button>
+    <button class="fb-btn" data-ed="align-right" data-icon="alignright" title="오른쪽 정렬 (Ctrl+Shift+R)" aria-label="오른쪽 정렬" aria-pressed="false"></button>
+    <button class="fb-btn" data-ed="align-distribute" data-icon="aligndistribute" title="배분 정렬 (Ctrl+Shift+T)" aria-label="배분 정렬" aria-pressed="false"></button>
+    <button class="fb-btn" data-ed="align-split" data-icon="alignsplit" title="나눔 정렬 (Ctrl+Shift+N)" aria-label="나눔 정렬" aria-pressed="false"></button>
+    <span class="fb-sep" aria-hidden="true"></span>
+    <span class="fb-ls"><span class="fb-ls-ic" data-icon="linespacing" aria-hidden="true"></span><span class="nb"></span></span>
+  </div>
+</header>
+<div id="hwpx-bar" hidden></div>
+
+<main id="main">
+  <aside id="sidebar" hidden></aside>
+  <aside id="tocpanel" hidden aria-labelledby="toc-title">
+    <header><h3 id="toc-title">목차</h3><button id="toc-close" class="link" aria-label="목차 닫기" title="닫기">✕</button></header>
+    <div id="toc-note" class="toc-note"></div>
+    <ul id="toc-list" role="tree"></ul>
+  </aside>
+  <section id="sheet-page" aria-label="엑셀 시트" hidden></section>
+  <section id="text-page" aria-label="텍스트" hidden></section>
+  <section id="media-page" aria-label="사진·영상·소리 보기" hidden></section>
+  <section id="archive-page" aria-label="압축 파일" hidden></section>
+  <section id="settings-page" aria-label="설정" hidden></section>
+  <div id="docs">
+  <canvas id="ruler-x" class="ruler" aria-hidden="true"></canvas><canvas id="ruler-y" class="ruler" aria-hidden="true"></canvas>
+  <section id="viewer">
+    <div id="welcome">
+      <div class="home">
+        <header class="home-head"><img class="logo" src="/logo.png" alt="" /><h1><span data-app-name>두루두루</span> <small>오픈소스 파일 오프너</small></h1></header>
+        <div class="home-start">
+          <button id="btn-new-big" class="home-act primary" data-icon="newdoc"><span>새 문서</span></button>
+          <button id="btn-open-big" class="home-act" data-icon="open"><span>파일 열기</span></button>
+          <button id="btn-home-pdf" class="home-act" data-icon="topdf"><span>한글·워드 → PDF</span></button>
+          <button id="btn-madang-big" class="home-act" data-icon="madang" title="문서마당 (Ctrl+Alt+N)" data-words="서식을 골라 새 문서를 만듭니다 (Ctrl+Alt+N)"><span>문서마당</span><span class="exp-badge">실험</span></button>
+        </div>
+        <section class="home-box home-left" id="home-left" aria-label="저장하지 못한 문서" hidden><span></span><button id="left-restore" class="link">되살리기</button><button id="left-drop" class="link">모두 지우기</button></section>
+        <section class="home-box" id="home-recent" aria-labelledby="recent-title">
+          <header><h2 id="recent-title">최근 문서</h2><button id="recent-clear" class="link">목록 지우기</button></header>
+          <ul id="recent-list"></ul>
+          <p class="home-empty" id="recent-empty">최근 문서 없음 <button id="btn-sample" class="link">예제 문서 열기</button></p>
+        </section>
+        <section class="home-box" aria-label="도구">
+          <div id="home-tools"></div>
+        </section>
+      </div>
+    </div>
+    <div id="pages" hidden></div>
+  </section>
+  <section id="split" hidden aria-label="나란히 보는 문서">
+    <div class="split-bar">
+      <select id="split-doc" aria-label="나란히 볼 문서"></select>
+      <label class="chk"><input type="checkbox" id="split-sync" /> 함께 넘기기</label>
+      <span id="split-page" class="split-page"></span>
+      <button id="split-close" class="link" aria-label="나란히 보기 닫기" title="닫기">✕</button>
+    </div>
+    <div id="viewer2"><div id="pages2"></div></div>
+  </section>
+  </div>
+  <aside id="taskpane" hidden aria-label="작업 창"></aside>
+  <aside id="findpanel" hidden>
+    <h3>찾기·바꾸기</h3>
+    <div class="row find-row">
+      <input id="find-q" placeholder="찾을 내용" aria-label="찾을 내용" />
+      <button id="find-prev" title="이전 (Shift+Enter)" aria-label="이전">◀</button>
+      <button id="find-next" title="다음 (Enter)" aria-label="다음">▶</button>
+    </div>
+    <input id="find-r" placeholder="바꿀 내용" aria-label="바꿀 내용" />
+    <div class="row">
+      <button id="replace-one">바꾸기</button>
+      <button id="find-go">다음 찾기</button>
+      <button id="replace-all">모두 바꾸기</button>
+    </div>
+    <fieldset id="find-opts"><legend>선택 사항</legend>
+      <label><input type="checkbox" id="find-case" /> 대소문자 구별</label>
+      <label><input type="checkbox" id="find-word" /> 온전한 낱말</label>
+      <label><input type="checkbox" id="find-many" /> 여러 단어 찾기</label>
+      <label><input type="checkbox" id="find-spaces" /> 띄어쓰기 무시</label>
+      <label><input type="checkbox" id="find-wild" /> 아무개 문자 (?, *)</label>
+      <label><input type="checkbox" id="find-jamos" /> 자소 단위 찾기</label>
+      <label><input type="checkbox" id="find-hanja" /> 한글로 한자 찾기</label>
+      <label><input type="checkbox" id="find-regex" /> 조건식 사용</label>
+      <label><input type="checkbox" id="find-josa" /> 조사 자동 교정</label>
+    </fieldset>
+    <fieldset id="find-dir"><legend>찾을 방향</legend>
+      <label><input type="radio" name="find-dir" value="down" /> 아래로</label><label><input type="radio" name="find-dir" value="up" /> 위로</label><label><input type="radio" name="find-dir" value="all" checked /> 문서 전체</label>
+    </fieldset>
+    <details id="find-fmt"><summary>찾을 서식</summary><div class="ff" id="find-cond"></div><div class="row"><button id="find-pick" title="커서 자리 서식" data-words="커서가 있는 글의 모양을 그대로 넣습니다">커서 자리 서식</button><button id="find-clear">지우기</button></div></details>
+    <details id="rep-fmt"><summary>바꿀 서식</summary><div class="ff" id="rep-cond"></div><div class="row"><button id="rep-clear">지우기</button></div></details>
+    <datalist id="ff-fonts"></datalist>
+    <div id="find-result"></div>
+    <button id="find-close" class="link">닫기</button>
+  </aside>
+</main>
+<div id="statusbar"><div id="status"></div><div id="where" hidden><span></span><button type="button" title="삽입 · 수정 바꾸기 (Insert)">삽입</button></div></div>
+<div id="busy" hidden><div id="busy-page" hidden></div><div class="spinner"></div><span id="busy-text">여는 중</span><button id="busy-stop" type="button" hidden>취소</button></div>
+
+<input type="file" id="file-input" multiple hidden />
+<input type="file" id="merge-input" accept=".pdf,.png,.jpg,.jpeg,.bmp,.gif,.webp" multiple hidden />
+<input type="file" id="font-input" accept=".ttf,.otf,.ttc,.woff,.woff2" multiple hidden />
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,363 @@
+diff -ruN a/rxls/src/format.rs b/rxls/src/format.rs
+--- a/rxls/src/format.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/rxls/src/format.rs	2026-12-30 05:02:03.157998800 +0900
+@@ -193,29 +193,53 @@
+     }
+ }
+ 
++// OPENDURU PATCH (rxls 0003): 엑셀은 번호만 적고 뜻은 엑셀의 언어를 따른다. 한국어판의 뜻으로 읽는다
+ pub(crate) fn built_in_format_code(ifmt: u16) -> Option<&'static str> {
+     match ifmt {
+-        1 => Some("0"),
+-        2 => Some("0.00"),
+-        3 => Some("#,##0"),
+-        4 => Some("#,##0.00"),
+-        9 => Some("0%"),
+-        10 => Some("0.00%"),
++        1 | 59 => Some("0"),
++        2 | 60 => Some("0.00"),
++        3 | 61 => Some("#,##0"),
++        4 | 62 => Some("#,##0.00"),
++        5 | 63 => Some("\"₩\"#,##0;-\"₩\"#,##0"),
++        6 | 64 => Some("\"₩\"#,##0;[Red]-\"₩\"#,##0"),
++        7 | 65 => Some("\"₩\"#,##0.00;-\"₩\"#,##0.00"),
++        8 | 66 => Some("\"₩\"#,##0.00;[Red]-\"₩\"#,##0.00"),
++        9 | 67 => Some("0%"),
++        10 | 68 => Some("0.00%"),
+         11 => Some("0.00E+00"),
+-        12 => Some("# ?/?"),
+-        13 => Some("# ??/??"),
+-        14 => Some("m/d/yy"),
+-        15 => Some("d-mmm-yy"),
+-        16 => Some("d-mmm"),
+-        17 => Some("mmm-yy"),
++        12 | 69 => Some("# ?/?"),
++        13 | 70 => Some("# ??/??"),
++        14 | 35 | 53 | 56 | 71 | 72 => Some("yyyy\\-mm\\-dd"),
++        15 => Some("dd\\-mmm\\-yy"),
++        16 => Some("dd\\-mmm"),
++        17 | 75 => Some("mmm\\-yy"),
+         18 => Some("h:mm AM/PM"),
+         19 => Some("h:mm:ss AM/PM"),
+         20 => Some("h:mm"),
+         21 => Some("h:mm:ss"),
+-        22 => Some("m/d/yy h:mm"),
++        22 | 78 => Some("yyyy\\-mm\\-dd h:mm"),
++        23 => Some("\\$#,##0_);(\\$#,##0)"),
++        24 => Some("\\$#,##0_);[Red](\\$#,##0)"),
++        25 => Some("\\$#,##0.00_);(\\$#,##0.00)"),
++        26 => Some("\\$#,##0.00_);[Red](\\$#,##0.00)"),
++        27 | 36 | 50 | 57 => Some("yyyy\"年\" mm\"月\" dd\"日\""),
++        28 | 29 | 51 | 54 | 58 => Some("mm\\-dd"),
++        30 => Some("mm\\-dd\\-yy"),
++        31 => Some("yyyy\"년\" mm\"월\" dd\"일\""),
++        32 => Some("h\"시\" mm\"분\""),
++        33 => Some("h\"시\" mm\"분\" ss\"초\""),
++        34 | 52 | 55 => Some("yyyy\\/mm\\/dd"),
++        37 => Some("#,##0;-#,##0"),
++        38 => Some("#,##0;[Red]-#,##0"),
++        39 => Some("#,##0.00;-#,##0.00"),
++        40 => Some("#,##0.00;[Red]-#,##0.00"),
++        41 => Some("_-* #,##0_-;-* #,##0_-;_-* \"-\"_-;_-@_-"),
++        42 => Some("_-\"₩\"* #,##0_-;-\"₩\"* #,##0_-;_-\"₩\"* \"-\"_-;_-@_-"),
++        43 => Some("_-* #,##0.00_-;-* #,##0.00_-;_-* \"-\"??_-;_-@_-"),
++        44 => Some("_-\"₩\"* #,##0.00_-;-\"₩\"* #,##0.00_-;_-\"₩\"* \"-\"??_-;_-@_-"),
+         45 => Some("mm:ss"),
+         46 => Some("[h]:mm:ss"),
+-        47 => Some("mm:ss.0"),
++        47 | 81 => Some("mm:ss.0"),
+         48 => Some("##0.0E+0"),
+         49 => Some("@"),
+         _ => None,
+diff -ruN a/rxls/src/model/style/components.rs b/rxls/src/model/style/components.rs
+--- a/rxls/src/model/style/components.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/rxls/src/model/style/components.rs	2027-01-01 08:03:22.639338400 +0900
+@@ -135,6 +135,10 @@
+     Center,
+     /// Right-aligned.
+     Right,
++    /// Both edges, words spread (OPENDURU PATCH rxls 0004).
++    Justify,
++    /// Both edges, characters spread (OPENDURU PATCH rxls 0004).
++    Distributed,
+ }
+ 
+ impl HAlign {
+@@ -144,6 +148,8 @@
+             Self::Center => "center",
+             Self::Left => "left",
+             Self::Right => "right",
++            Self::Justify => "justify",
++            Self::Distributed => "distributed",
+         }
+     }
+ }
+@@ -162,8 +168,10 @@
+ 
+     fn try_from(s: &str) -> Result<Self, Self::Error> {
+         match s {
+-            "left" | "start" | "justify" => Ok(HAlign::Left),
+-            "center" | "centerContinuous" | "distributed" => Ok(HAlign::Center),
++            "left" | "start" => Ok(HAlign::Left),
++            "justify" => Ok(HAlign::Justify),
++            "distributed" => Ok(HAlign::Distributed),
++            "center" | "centerContinuous" => Ok(HAlign::Center),
+             "right" | "end" => Ok(HAlign::Right),
+             _ => Err(format!("invalid horizontal alignment '{s}'")),
+         }
+@@ -239,6 +247,8 @@
+ pub struct Alignment {
+     /// Horizontal alignment.
+     pub horizontal: Option<HAlign>,
++    /// Centre across the empty cells to the right that say the same (OPENDURU PATCH rxls 0005).
++    pub across: bool,
+     /// Vertical alignment.
+     pub vertical: Option<VAlign>,
+     /// Wrap long text within the cell (essential for long Korean `공고명`).
+@@ -411,6 +421,25 @@
+     Thick,
+     /// Double edge.
+     Double,
++    // OPENDURU PATCH 0001: 점선 테두리의 종류를 버리지 않는다
++    /// Hair edge.
++    Hair,
++    /// Dotted edge.
++    Dotted,
++    /// Dashed edge.
++    Dashed,
++    /// DashDot edge.
++    DashDot,
++    /// DashDotDot edge.
++    DashDotDot,
++    /// MediumDashed edge.
++    MediumDashed,
++    /// MediumDashDot edge.
++    MediumDashDot,
++    /// MediumDashDotDot edge.
++    MediumDashDotDot,
++    /// SlantDashDot edge.
++    SlantDashDot,
+ }
+ 
+ /// Cell borders (per edge).
+diff -ruN a/rxls/src/ods/style.rs b/rxls/src/ods/style.rs
+--- a/rxls/src/ods/style.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/rxls/src/ods/style.rs	2027-01-01 08:03:30.878720300 +0900
+@@ -245,6 +245,7 @@
+             || self.shrink_to_fit.is_some();
+         let align = has_alignment.then(|| Alignment {
+             horizontal: self.horizontal,
++            across: false,
+             vertical: self.vertical,
+             wrap: self.wrap.unwrap_or(false),
+             rotation: self.rotation.unwrap_or(0),
+@@ -936,9 +937,14 @@
+             style = Some(BorderStyle::Thin);
+         } else if part.eq_ignore_ascii_case("double") {
+             style = Some(BorderStyle::Double);
++        // OPENDURU PATCH 0001: 점선 테두리의 종류를 버리지 않는다
++        } else if part.eq_ignore_ascii_case("dotted") {
++            style = Some(BorderStyle::Dotted);
++        } else if part.eq_ignore_ascii_case("dashed") {
++            style = Some(BorderStyle::Dashed);
+         } else if matches!(
+             part.to_ascii_lowercase().as_str(),
+-            "dotted" | "dashed" | "groove" | "ridge" | "inset" | "outset"
++            "groove" | "ridge" | "inset" | "outset"
+         ) {
+             style = Some(BorderStyle::Thin);
+             add_ods_style_loss(losses, StyleLossKind::UnsupportedProperty, 1);
+@@ -954,7 +960,10 @@
+         add_ods_style_loss(losses, StyleLossKind::UnsupportedProperty, 1);
+         return None;
+     };
+-    if style != BorderStyle::Double && (saw_width || width != 0.75) {
++    if style == BorderStyle::Dashed && width >= 1.25 {
++        style = BorderStyle::MediumDashed;
++    }
++    if style == BorderStyle::Thin && (saw_width || width != 0.75) {
+         style = if width >= 2.0 {
+             BorderStyle::Thick
+         } else if width >= 1.25 {
+diff -ruN a/rxls/src/write/styles.rs b/rxls/src/write/styles.rs
+--- a/rxls/src/write/styles.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/rxls/src/write/styles.rs	2026-12-30 04:11:58.174354600 +0900
+@@ -24,6 +24,16 @@
+         BorderStyle::Medium => "medium",
+         BorderStyle::Thick => "thick",
+         BorderStyle::Double => "double",
++        // OPENDURU PATCH 0001: 점선 테두리의 종류를 버리지 않는다
++        BorderStyle::Hair => "hair",
++        BorderStyle::Dotted => "dotted",
++        BorderStyle::Dashed => "dashed",
++        BorderStyle::DashDot => "dashDot",
++        BorderStyle::DashDotDot => "dashDotDot",
++        BorderStyle::MediumDashed => "mediumDashed",
++        BorderStyle::MediumDashDot => "mediumDashDot",
++        BorderStyle::MediumDashDotDot => "mediumDashDotDot",
++        BorderStyle::SlantDashDot => "slantDashDot",
+     }
+ }
+ 
+diff -ruN a/rxls/src/xls/style.rs b/rxls/src/xls/style.rs
+--- a/rxls/src/xls/style.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/rxls/src/xls/style.rs	2027-01-01 08:03:22.672393000 +0900
+@@ -362,6 +362,7 @@
+ fn parse_biff8_alignment(align1: u8, rotation: u8, align2: u8) -> Alignment {
+     Alignment {
+         horizontal: biff_horizontal_alignment(align1 & 0x07),
++        across: align1 & 0x07 == 6,
+         vertical: biff_vertical_alignment((align1 >> 4) & 0x07),
+         wrap: align1 & 0x08 != 0,
+         rotation: biff_text_rotation(rotation),
+@@ -373,6 +374,7 @@
+ fn parse_biff5_alignment(align1: u8, orientation: u8) -> Alignment {
+     Alignment {
+         horizontal: biff_horizontal_alignment(align1 & 0x07),
++        across: align1 & 0x07 == 6,
+         vertical: biff_vertical_alignment((align1 >> 4) & 0x07),
+         wrap: align1 & 0x08 != 0,
+         rotation: match orientation {
+@@ -388,8 +390,10 @@
+ fn biff_horizontal_alignment(value: u8) -> Option<HAlign> {
+     match value {
+         1 => Some(HAlign::Left),
+-        2 => Some(HAlign::Center),
++        2 | 6 => Some(HAlign::Center),
+         3 => Some(HAlign::Right),
++        5 => Some(HAlign::Justify),
++        7 => Some(HAlign::Distributed),
+         _ => None,
+     }
+ }
+@@ -417,6 +421,16 @@
+         2 => BorderStyle::Medium,
+         5 => BorderStyle::Thick,
+         6 => BorderStyle::Double,
++        // OPENDURU PATCH 0001: 점선 테두리의 종류를 버리지 않는다
++        3 => BorderStyle::Dashed,
++        4 => BorderStyle::Dotted,
++        7 => BorderStyle::Hair,
++        8 => BorderStyle::MediumDashed,
++        9 => BorderStyle::DashDot,
++        10 => BorderStyle::MediumDashDot,
++        11 => BorderStyle::DashDotDot,
++        12 => BorderStyle::MediumDashDotDot,
++        13 => BorderStyle::SlantDashDot,
+         _ => BorderStyle::None,
+     }
+ }
+diff -ruN a/rxls/src/xlsb/style.rs b/rxls/src/xlsb/style.rs
+--- a/rxls/src/xlsb/style.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/rxls/src/xlsb/style.rs	2027-01-01 08:03:22.673335000 +0900
+@@ -302,13 +302,21 @@
+         0 => BorderStyle::None,
+         1 => BorderStyle::Thin,
+         2 => BorderStyle::Medium,
+-        3 | 4 | 7 | 9 | 11 => BorderStyle::Thin,
+-        8 | 10 | 12 => BorderStyle::Medium,
+-        5 | 13 => BorderStyle::Thick,
++        5 => BorderStyle::Thick,
++        // OPENDURU PATCH 0001: 점선 테두리의 종류를 버리지 않는다
++        3 => BorderStyle::Dashed,
++        4 => BorderStyle::Dotted,
++        7 => BorderStyle::Hair,
++        8 => BorderStyle::MediumDashed,
++        9 => BorderStyle::DashDot,
++        10 => BorderStyle::MediumDashDot,
++        11 => BorderStyle::DashDotDot,
++        12 => BorderStyle::MediumDashDotDot,
++        13 => BorderStyle::SlantDashDot,
+         6 => BorderStyle::Double,
+         _ => BorderStyle::None,
+     };
+-    if !matches!(value, 0 | 1 | 2 | 5 | 6) {
++    if value > 13 {
+         add_style_loss(losses, StyleLossKind::UnsupportedProperty, 1);
+     }
+     style
+@@ -352,11 +360,13 @@
+     let horizontal_code = alignment_bits & 0x07;
+     let horizontal = match horizontal_code {
+         1 => Some(HAlign::Left),
+-        2 | 6 | 7 => Some(HAlign::Center),
++        2 | 6 => Some(HAlign::Center),
+         3 => Some(HAlign::Right),
++        5 => Some(HAlign::Justify),
++        7 => Some(HAlign::Distributed),
+         _ => None,
+     };
+-    if matches!(horizontal_code, 4..=7) {
++    if matches!(horizontal_code, 4 | 6) {
+         add_style_loss(losses, StyleLossKind::UnsupportedProperty, 1);
+     }
+     let vertical_code = (alignment_bits >> 3) & 0x07;
+@@ -401,6 +411,7 @@
+         fill: usize::from(u16le(p, 6).unwrap_or_default()),
+         border: usize::from(u16le(p, 8).unwrap_or_default()),
+         alignment: Alignment {
++            across: horizontal_code == 6,
+             horizontal,
+             vertical,
+             wrap: alignment_bits & (1 << 6) != 0,
+diff -ruN a/rxls/src/xlsx/style.rs b/rxls/src/xlsx/style.rs
+--- a/rxls/src/xlsx/style.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/rxls/src/xlsx/style.rs	2027-01-01 08:03:22.640339300 +0900
+@@ -1846,9 +1846,19 @@
+ 
+ fn border_style(value: Option<&str>) -> BorderStyle {
+     match value.unwrap_or("none") {
+-        "thin" | "hair" | "dotted" | "dashed" | "dashDot" | "dashDotDot" => BorderStyle::Thin,
+-        "medium" | "mediumDashed" | "mediumDashDot" | "mediumDashDotDot" => BorderStyle::Medium,
+-        "thick" | "slantDashDot" => BorderStyle::Thick,
++        "thin" => BorderStyle::Thin,
++        "medium" => BorderStyle::Medium,
++        "thick" => BorderStyle::Thick,
++        // OPENDURU PATCH 0001: 점선 테두리의 종류를 버리지 않는다
++        "hair" => BorderStyle::Hair,
++        "dotted" => BorderStyle::Dotted,
++        "dashed" => BorderStyle::Dashed,
++        "dashDot" => BorderStyle::DashDot,
++        "dashDotDot" => BorderStyle::DashDotDot,
++        "mediumDashed" => BorderStyle::MediumDashed,
++        "mediumDashDot" => BorderStyle::MediumDashDot,
++        "mediumDashDotDot" => BorderStyle::MediumDashDotDot,
++        "slantDashDot" => BorderStyle::SlantDashDot,
+         "double" => BorderStyle::Double,
+         _ => BorderStyle::None,
+     }
+@@ -1956,8 +1966,10 @@
+ fn parse_alignment(e: &quick_xml::events::BytesStart<'_>) -> Alignment {
+     let horizontal = match attr(e, b"horizontal").as_deref() {
+         Some("left") => Some(HAlign::Left),
+-        Some("center" | "centerContinuous" | "distributed") => Some(HAlign::Center),
++        Some("center" | "centerContinuous") => Some(HAlign::Center),
+         Some("right") => Some(HAlign::Right),
++        Some("justify") => Some(HAlign::Justify),
++        Some("distributed") => Some(HAlign::Distributed),
+         _ => None,
+     };
+     let vertical = match attr(e, b"vertical").as_deref() {
+@@ -1978,6 +1990,7 @@
+     };
+     Alignment {
+         horizontal,
++        across: attr(e, b"horizontal").as_deref() == Some("centerContinuous"),
+         vertical,
+         wrap: attr(e, b"wrapText").as_deref().is_some_and(attr_true),
+         rotation,
+diff -ruN a/rxls/src/xlsx/worksheet/rules.rs b/rxls/src/xlsx/worksheet/rules.rs
+--- a/rxls/src/xlsx/worksheet/rules.rs	2006-07-24 10:21:28.000000000 +0900
++++ b/rxls/src/xlsx/worksheet/rules.rs	2026-12-30 04:13:57.083224100 +0900
+@@ -189,7 +189,10 @@
+             unique: true,
+             fill: compatibility_fill,
+         },
+-        "expression" => PendingCfKind::Expression {
++        // OPENDURU PATCH 0002: 글·빈칸·오류·날짜 규칙에도 엑셀이 같은 뜻의 식을 적어 둔다
++        "expression" | "containsText" | "notContainsText" | "beginsWith" | "endsWith"
++        | "containsBlanks" | "notContainsBlanks" | "containsErrors" | "notContainsErrors"
++        | "timePeriod" => PendingCfKind::Expression {
+             fill: compatibility_fill,
+         },
+         _ => return None,

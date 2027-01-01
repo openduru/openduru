@@ -1,0 +1,40 @@
+diff --git a/src/renderer/layout/text_measurement.rs b/src/renderer/layout/text_measurement.rs
+index 81d8737..2585a00 100644
+--- a/src/renderer/layout/text_measurement.rs
++++ b/src/renderer/layout/text_measurement.rs
+@@ -2521,6 +2521,15 @@ fn measure_scalar_advance<'a>(
+         // 원본 글리프 소유가 남아 있고 유형이 미확정이면 종전 굵은 폭을 유지한다.
+         // 실제 TTF가 명시된 슬롯과 원본 프로그램 소유가 없는 슬롯은 기존 계약을 쓴다.
+         let source_hft = latin.map_or(style.source_font_is_hft, |slot| slot.source_font_is_hft);
++        // 비내장 HFT를 선언했지만 원본 프로그램을 선택하지 못하면
++        // 한글 2024의 대체 전진폭으로 원형 기호와 굵은 한글을 함께 잰다.
++        // 원본 프로그램이나 별도 공급자가 정한 폭은 그대로 유지한다.
++        let use_2024_hft_advance = style.hangul2024_layout
++            || (source_hft
++                && latin.is_none()
++                && style.hft_print_frame
++                && !style.source_hwp3_hft_bold
++                && style.selected_primary_font_program.is_none());
+         let source_ttf = latin.map_or(style.source_font_is_ttf, |slot| slot.source_font_is_ttf);
+         let regular_bold_advance = !source_hft && (source_ttf || original_glyph_face.is_none());
+         let implicit_symbol_em = font_metrics_data::implicit_symbol_advance_em(chars[i]);
+@@ -2657,7 +2666,9 @@ fn measure_scalar_advance<'a>(
+             && style.preserve_hwp2007_hft_round_marker
+             && style.letter_spacing < 0.0)
+             .then_some(1.0);
+-        let hangul2024_square_em = if style.hangul2024_layout {
++        let hangul2024_square_em = if style.hangul2024_layout
++            || (round_marker && use_2024_hft_advance)
++        {
+             // 지정된 공급자가 실제로 선택된 원형 기호만 그 프로그램의 폭을 쓴다.
+             (sinmyeongjo_symbol
+                 && (chars[i] == '\u{FFED}' && !style.bold
+@@ -3084,7 +3095,7 @@ fn measure_scalar_advance<'a>(
+                     && match metric.metric.name {
+                         "HanyangSinMyeongJo" => true,
+                         "HumanMyeongJo" => {
+-                            !style.hangul2024_layout && ('\u{AC00}'..='\u{D7A3}').contains(&c)
++                            !use_2024_hft_advance && ('\u{AC00}'..='\u{D7A3}').contains(&c)
+                         }
+                         _ => false,
+                     }
