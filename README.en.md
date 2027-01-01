@@ -7,9 +7,9 @@
 <p align="center"><b>One app for HWP, Word, Excel, PDF, photos, videos, and archives.</b><br>Open, edit, and convert. No ads, no sign-in.</p>
 
 <p align="center">
-  <a href="https://github.com/openduru/openduru/releases"><img src="docs/readme/btn-windows.en.webp" alt="Download for Windows" height="52"></a>&nbsp;
-  <a href="https://web.openduru.com"><img src="docs/readme/btn-web.en.webp" alt="Open in browser" height="52"></a>&nbsp;
-  <a href="https://openduru.com/en/#download"><img src="docs/readme/btn-android.en.webp" alt="Android" height="52"></a>
+  <a href="https://github.com/openduru/openduru/releases"><img src="docs/readme/btn-windows.webp" alt="Windows" height="52"></a>&nbsp;
+  <a href="https://web.openduru.com"><img src="docs/readme/btn-web.webp" alt="Web" height="52"></a>&nbsp;
+  <a href="https://openduru.com/en/#download"><img src="docs/readme/btn-android.webp" alt="Android" height="52"></a>
 </p>
 
 <p align="center">

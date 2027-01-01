@@ -7,16 +7,16 @@
 <p align="center"><b>한글, 워드, 엑셀, PDF부터 사진, 영상, 압축까지.</b><br>광고와 로그인 없이 열고, 고치고, 바꿉니다.</p>
 
 <p align="center">
-  <a href="https://github.com/openduru/openduru/releases"><img src="docs/readme/btn-windows.webp" alt="윈도우용 받기" height="52"></a>&nbsp;
-  <a href="https://web.openduru.com"><img src="docs/readme/btn-web.webp" alt="웹에서 바로 쓰기" height="52"></a>&nbsp;
-  <a href="https://openduru.com#download"><img src="docs/readme/btn-android.webp" alt="안드로이드" height="52"></a>
+  <a href="https://github.com/openduru/openduru/releases"><img src="docs/readme/btn-windows.webp" alt="Windows" height="52"></a>&nbsp;
+  <a href="https://web.openduru.com"><img src="docs/readme/btn-web.webp" alt="Web" height="52"></a>&nbsp;
+  <a href="https://openduru.com#download"><img src="docs/readme/btn-android.webp" alt="Android" height="52"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/openduru/openduru/releases"><img src="https://img.shields.io/github/v/release/openduru/openduru?include_prereleases&amp;label=%EB%B2%84%EC%A0%84&amp;color=17483B" alt="버전"></a>
-  <a href="https://github.com/openduru/openduru/releases"><img src="https://img.shields.io/github/downloads/openduru/openduru/total?label=%EB%82%B4%EB%A0%A4%EB%B0%9B%EA%B8%B0&amp;color=1F6A52" alt="내려받기"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4-MIT-FF9F43" alt="MIT"></a>
-  <img src="https://img.shields.io/badge/%EC%9C%88%EB%8F%84%EC%9A%B0%20%C2%B7%20%EC%95%88%EB%93%9C%EB%A1%9C%EC%9D%B4%EB%93%9C%20%C2%B7%20%EC%9B%B9-6B7F76" alt="Windows, Android, Web">
+  <a href="https://github.com/openduru/openduru/releases"><img src="https://img.shields.io/github/v/release/openduru/openduru?include_prereleases&amp;label=version&amp;color=17483B" alt="version"></a>
+  <a href="https://github.com/openduru/openduru/releases"><img src="https://img.shields.io/github/downloads/openduru/openduru/total?label=downloads&amp;color=1F6A52" alt="downloads"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-FF9F43" alt="MIT"></a>
+  <img src="https://img.shields.io/badge/Windows%20%C2%B7%20Android%20%C2%B7%20Web-6B7F76" alt="Windows, Android, Web">
 </p>
 
 <p align="center"><a href="https://openduru.com">홈페이지</a> · <a href="#할-수-있는-일">할 수 있는 일</a> · <a href="#설치">설치</a> · <a href="#개인정보">개인정보</a> · <a href="#자주-묻는-질문">자주 묻는 질문</a><br><b>한국어</b> · <a href="README.en.md">English</a></p>
